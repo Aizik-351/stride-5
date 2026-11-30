@@ -1014,7 +1014,8 @@ async function startTopic(id,again,practice){
   if(!again&&!practice){const run=getRun(id);if(run)return askResume(run,`You're ${runPct(run)}% through a lesson on ${esc(t.title)}.`,()=>resumeRun(id,run),()=>{dropRun(id);startTopic(id)})}
   if(!again&&!practice&&((quizReady(t)&&!quizPassed(t.id))||(S.runs&&S.runs['qz|'+t.id]))){await loadPQ(t.sub.id).catch(()=>{});return renderQuizIntro(t.id)}
   const p=P(t.id);S.cur=t.id;advance(t);
-  if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
+  if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){if(p.lvl>1&&askRedo(t,`Level ${p.lvl} isn't ready yet. Check back soon. Meanwhile, you can go over what you've done.`))return;
+    toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
   if(t.custom&&!t.levels[p.lvl-1]&&!again){try{const k=t.id+'-L'+p.lvl;let lv=t.unit?await fetchGen(k):null;
     if(!lv){lv=await build(t,p.lvl);if(t.unit){if(ADMIN)await putLesson(k,t.sub.id,lv);else await putGen(k,lv)}else t.levels[p.lvl-1]=lv}
     save();return startTopic(id,true)}catch(e){toast(errMsg(e));return}}
@@ -1025,10 +1026,33 @@ async function startTopic(id,again,practice){
   let per=3;if(t.unit&&!t.sub.builtin&&uSess(t.unit)){const [tot]=uItems(t.sub,t.unit);per=Math.max(1,Math.min(3,Math.round(tot/uSess(t.unit))))}
   const picks=take(norms,works.length?Math.min(2,per):per).concat(take(works,works.length&&per<2?1:2));
   const ids=new Set(picks.map(f=>f.id));
+  // nothing new to learn here right now: offer to redo a level instead
+  if(!picks.length&&askRedo(t,mastered(t)?'You\'ve learned everything in this topic.':'You\'ve learned everything that\'s ready in this topic so far.'))return;
   let rev=allFacts(t).filter(f=>!ids.has(f.id)&&seen(f)&&seen(f).due<=today()).sort((a,b)=>bx(a)-bx(b)).slice(0,2);
   if(!picks.length&&!rev.length)rev=shuffle(allFacts(t)).sort((a,b)=>bx(a)-bx(b)).slice(0,4);
   begin(picks.map(f=>({t,f})),rev.map(f=>({t,f})),t.id);
 }
+// A topic with nothing new to learn: redo any level already studied (its facts, worked examples and questions again),
+// or a quick practice of a few questions (due ones first). Returns false if no level has been studied yet.
+function quickPractice(t){const p=P(t.id),bx=f=>p.f[f.id]?p.f[f.id].b:0;
+  let rev=allFacts(t).filter(f=>p.f[f.id]&&p.f[f.id].due<=today()).sort((a,b)=>bx(a)-bx(b)).slice(0,4);
+  if(!rev.length)rev=shuffle(allFacts(t)).sort((a,b)=>bx(a)-bx(b)).slice(0,4);
+  begin([],rev.map(f=>({t,f})),t.id)}
+function askRedo(t,msg){const p=P(t.id);
+  const lv=t.levels.map((_,i)=>i+1).filter(L=>{const fs=facts(t,L);return fs.length&&fs.some(f=>p.f[f.id])});
+  if(!lv.length)return false;
+  const due=allFacts(t).filter(f=>p.f[f.id]&&p.f[f.id].due<=today()).length;
+  const m=document.createElement('div');
+  m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','rdh');
+  m.innerHTML=`<div class="mbox pop"><h3 id="rdh">${esc(t.title)}</h3><p>${esc(msg)}</p><div style="display:grid;gap:10px">
+    ${lv.map(L=>{const fs=facts(t,L),w=fs.filter(f=>f.w).length;return `<button class="btn blue" data-redo="${L}">Redo level ${L}<small style="display:block;font-weight:600;font-size:14px;opacity:.85">${fs.length-w} fact${fs.length-w===1?'':'s'}${w?` · ${w} worked example${w===1?'':'s'}`:''}</small></button>`}).join('')}
+    <button class="btn ghost" id="rdq">${due?`Review ${Math.min(due,4)} due question${Math.min(due,4)===1?'':'s'}`:'Quick practice · 4 questions'}</button>
+    <button class="linkb" id="rdx">Cancel</button></div></div>`;
+  const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
+  document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
+  m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();const L=+b.dataset.redo;begin(facts(t,L).map(f=>({t,f})),[],t.id)});
+  $('#rdq').onclick=()=>{close();quickPractice(t)};$('#rdx').onclick=close;
+  m.querySelector('[data-redo]').focus();return true}
 function begin(learn,rev,key){
   const steps=[],pool=[],ask=(x,q,o)=>Object.assign({k:'ask',q},x,o||{});
   learn.filter(x=>!x.f.w).forEach(x=>{steps.push(Object.assign({k:'learn',again:!!P(x.t.id).f[x.f.id]},x),ask(x,x.f.q[0]));if(x.f.q[1])pool.push(ask(x,x.f.q[1]))});
