@@ -162,6 +162,12 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .tgt.s3{border-color:var(--bad);background:var(--badbg);color:var(--bad)}.tgt.s3 h3{color:var(--bad)}.tgt.s3{animation:nudge 2.4s ease-in-out infinite}
 .tgt.ok{border-color:var(--ok);color:var(--ok)}
 .tgt .linkb{padding:0;min-height:32px}
+.fxwrap{position:fixed;left:-10000px;top:0}.fxdoc{width:182mm;background:#fff;color:#1b1d2a;font:15px/1.5 Nunito,sans-serif;padding:0 2mm}
+.fxdoc .fxh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #2446f5;padding-bottom:12px;margin-bottom:8px}.fxdoc .fxh img{width:52px;height:52px}
+.fxdoc .fxb{font:700 15px Fredoka,sans-serif;color:#2446f5;letter-spacing:.5px}.fxdoc h1{font:600 26px/1.15 Fredoka,sans-serif;margin:2px 0}.fxdoc .fxh p{margin:0;color:#5b6075;font-size:13px}
+.fxdoc h2{font:600 20px Fredoka,sans-serif;color:#2446f5;margin:20px 0 6px;padding-top:4px;border-top:1px solid #dfe3f0}
+.fxdoc .fxi{padding:9px 0;border-bottom:1px solid #eef0f6;break-inside:avoid;page-break-inside:avoid}.fxdoc .fxi b{font-weight:800}.fxdoc .fxf{margin:2px 0}.fxdoc .fxf .katex-display{margin:4px 0;text-align:left}.fxdoc .fxf .katex-display>.katex{text-align:left}
+.fxdoc .fxi p{margin:0;font-size:13px;color:#3d4256}.fxdoc .fxc{color:#6b7085!important;font-style:italic}
 .admsearch{margin:0 14px 14px}.admsearch .help{margin:6px 4px 0;min-height:0}.admsearch .help:empty{display:none}
 .tgl{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:4px}
 .tgs{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center;width:100%;background:none;border:0;padding:5px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
@@ -407,6 +413,7 @@ function merge(r){const s=Object.assign(fresh(),r);
   s.st=Object.assign({d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},s.st);s.tm=Object.assign({e:[0,0],m:[0,0],h:[0,0]},s.tm);s.plan=Object.assign({subs:[],tt:{},remind:false,own:{}},s.plan);s.plan.own=s.plan.own||{};s.um=s.um||{};s.day=s.day||{d:null,u:{}};s.tmet=s.tmet||{};s.pqs=s.pqs||{};s.quiz=s.quiz||{};s.runs=s.runs||{};return s}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY+'-'+UID));if(r&&r.v)return merge(r)}catch(e){}return fresh()}
 let NOTES={};   // extra notes per prepared level: "<unit id>-L<level>" -> Markdown
+let FORMS={};   // formula list per prepared level: "<unit id>-L<level>" -> [{name, formula, where}]
 let S=fresh(),R=null,pick=null,T=null,DB=null,USER=null,UID=null,ref=null,busy=false,again=false,boardTab='week',openSub=null,SUBS=[],LES={},LESIDS=new Set(),LOADED=new Set(),GEN={},ADMIN=false,PROFILE=null,pushT=null,CFG={},IMGS={},IMGLOADED=new Set(),PQ={},ALLOWED_IMG=new Set();
 const CP='content/main/';
 const chk=r=>{if(r&&r.error)throw{code:'db',message:r.error.message};return r};
@@ -434,7 +441,7 @@ async function getMat(id){let t=null;try{t=localStorage.getItem('stride-mat-'+id
 async function saveSubj(s){chk(await SB.from('subjects').upsert({id:s.id,title:s.title,cat:s.cat,color:s.color,units:s.units,mats:s.mats,exam_date:s.exam_date||null,session_min:s.session_min||15}))}
 async function putLesson(k,sid,fs){chk(await SB.from('lessons').upsert({id:k,subject_id:sid,f:fs}));LES[k]=fs;LESIDS.add(k)}
 async function loadSubjects(){const r=chk(await SB.from('subjects').select('*').order('created_at'));SUBS=r.data||[]}
-async function loadLessons(sid){if(LOADED.has(sid))return;await Promise.all([loadImages(sid).catch(()=>{}),loadPQ(sid).catch(()=>{})]);const r=chk(await SB.from('lessons').select('*').eq('subject_id',sid));(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id]});LOADED.add(sid)}
+async function loadLessons(sid){if(LOADED.has(sid))return;await Promise.all([loadImages(sid).catch(()=>{}),loadPQ(sid).catch(()=>{})]);const r=chk(await SB.from('lessons').select('*').eq('subject_id',sid));(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id];if(Array.isArray(x.formulas)&&x.formulas.length)FORMS[x.id]=x.formulas;else delete FORMS[x.id]});LOADED.add(sid)}
 async function loadLessonIds(){const r=chk(await SB.from('lessons').select('id'));(r.data||[]).forEach(x=>LESIDS.add(x.id))}
 async function putGen(k,fs){GEN[k]=fs;try{chk(await SB.from('gen').upsert({user_id:UID,key:k,f:fs}))}catch(e){}}
 async function fetchGen(k){if(GEN[k])return GEN[k];try{const r=chk(await SB.from('gen').select('f').eq('user_id',UID).eq('key',k).maybeSingle());if(r.data){GEN[k]=r.data.f;return GEN[k]}}catch(e){}return null}
@@ -560,7 +567,7 @@ function goHome(){renderHome();show('home')}
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}</span>${CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}${fxLink(t)}</span>${CHEV}</div>`}
   return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
@@ -614,6 +621,7 @@ function listClicks(root){
     if(e.target.closest('[data-reg]')){renderReg(false);return}
     const gl=e.target.closest('[data-goal]');if(gl){S.goal=+gl.dataset.goal;save();renderHome();return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
+    const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const t=byId(fx.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t]);return}
     const sc=e.target.closest('[data-s]');if(sc){renderSubj(sc.dataset.s);return}
     const c=e.target.closest('[data-t]');if(c)startTopic(c.dataset.t);
   });
@@ -628,7 +636,7 @@ function renderSubj(id){
   const {ln,tot}=subjStats(s);
   $('#subj').innerHTML=`<div class="subhead"><button class="back" id="sback" aria-label="Back">${BACK}</button><h1>${esc(s.title)} <span class="flag">${esc(s.cat)}</span></h1></div>
   ${s.builtin?`<div class="panel" style="margin-bottom:6px"><b>${ln} of ${tot} items learned</b><span class="prog" style="margin-top:8px"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></div>`:(()=>{const tot2=sTotal(s),dn=s.units.reduce((n,u)=>n+uDone(s,u,false),0),inPlan=S.plan.subs.includes(s.id);
-    return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p><p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button></div>`})()}
+    return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p><p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button>${s.units.some(u=>fxHas(unitT(s,u)))||(AION()&&s.units.length)?'<button class="btn ghost" id="fxSub" style="width:100%;margin-top:10px">Download formulas (PDF)</button>':''}</div>`})()}
   ${pqPanel(s)}
   <h2>Units from the syllabus</h2><div class="tgrid">${s.units.map(u=>tcard(unitT(s,u))).join('')}</div>
   ${s.builtin?'<p class="sync">This is a built-in sample subject.</p>':ADMIN?'<div style="margin:18px 14px"><button class="btn ghost" id="toAdmin" style="width:100%">Manage this subject in Admin</button></div>':''}`;
@@ -638,6 +646,7 @@ function renderSubj(id){
   $('#subj').querySelectorAll('[data-prgo]').forEach(b=>b.onclick=()=>startPQ(s.id,null,b.dataset.prgo==='th'?'pth':'pmc'));
   const tg=$('#togPlan');if(tg)tg.onclick=()=>{if(!S.plan.subs.includes(s.id)){S.plan.subs.push(s.id);if(!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save()}renderPlan()};
   const ta=$('#toAdmin');if(ta)ta.onclick=renderAdmin;
+  const fb=$('#fxSub');if(fb)fb.onclick=()=>downloadFormulas(s,s.units.map(u=>unitT(s,u)));
   show('subj');
 }
 
@@ -1405,6 +1414,80 @@ function mdHtml(src){
   return out.join('\n').replace(/\u0001(\d+)\u0002/g,(_,n)=>keep[+n]);
 }
 const xnKey=(t,L)=>t.id+'-L'+L;
+/* ---------- formulas document ----------
+   Students download a PDF of a topic's formulas, or a whole subject's (one section per topic), with Stride's logo and
+   name watermarked on every page. Per topic, formulas come from (1) the formula lists in its prepared levels ("formulas"
+   in a course file), else (2) with AI on, a list Claude writes from the topic's lessons (saved per student, rewritten if
+   the lessons change), else (3) equations picked out of the lessons: facts, worked examples and extra notes. Picked-out
+   equations need letters on both sides, so worked-out numbers (n = 22/44 = 0.5) and chemical reactions are left out. */
+const H2PDF='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+const fxKey=t=>t.id+'-FX';
+const fxNorm=f=>String(f).replace(/\\[dt]frac/g,'\\frac').replace(/\\left|\\right|\\,|\;|\\!|\\ /g,'').replace(/\s+/g,'');
+// splits LaTeX at "=" signs outside braces
+function fxSides(tex){const out=[];let d=0,cur='';for(const ch of tex){if(ch==='{')d++;else if(ch==='}')d--;if(ch==='='&&d===0){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+const GREEK=/\\(alpha|beta|gamma|Gamma|delta|Delta|epsilon|varepsilon|zeta|eta|theta|Theta|kappa|lambda|Lambda|mu|nu|xi|pi|rho|sigma|Sigma|tau|phi|varphi|Phi|chi|psi|Psi|omega|Omega)(?![a-zA-Z])/g;
+function fxPlain(side){return side.replace(/\\(text|textrm|mathrm|operatorname|textbf|mathbf|unit)\s*\{[^{}]*\}/g,' ').replace(GREEK,' v ').replace(/[_^]\s*(\{[^{}]*\}|\\?[a-zA-Z0-9])/g,' ').replace(/\\[a-zA-Z]+/g,' ')}
+// The formula part of a maths expression ("v = u + at = 0 + 9.8 × 2" gives "v = u + at"), or null.
+function fxPick(tex){if(!tex.includes('=')||/\\ce\s*\{|\\begin\{/.test(tex))return null;
+  const sides=fxSides(tex.replace(/\\(le|ge|lt|gt|neq)(?![a-zA-Z])/g,'#')).map(x=>x.trim());if(sides.some(x=>x.includes('#')))return null;
+  const ok=[];for(const sd of sides){const pl=fxPlain(sd);if(/\d\s*\.\s*\d|\d\s*\d/.test(pl)||!sd)break;ok.push([sd,pl])}
+  if(ok.length<2)return null;
+  const letters=ok.map(([,pl])=>(pl.match(/[a-zA-Z]/g)||[]).length);
+  // every side needs a letter, except a lone 0 or 1 when the rest has several (sin²x + cos²x = 1)
+  if(!ok.every(([,pl],i)=>letters[i]>0||(/^\s*[01]\s*$/.test(pl)&&letters.reduce((a,b)=>a+b,0)>=2)))return null;
+  return ok.map(([sd])=>sd).join(' = ')}
+// Every formula in a piece of lesson text, with the sentence it came from.
+function fxFromText(txt,out){if(!txt)return;txt=String(txt);const RE=/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g;let m;
+  while((m=RE.exec(txt))){const f=fxPick((m[1]||m[2]||m[3]).trim());if(!f)continue;
+    const before=txt.slice(0,m.index),after=txt.slice(m.index+m[0].length);
+    const a=Math.max(before.lastIndexOf('. '),before.lastIndexOf('\n'))+1,bi=after.search(/\.(\s|$)|\n/),ctx=(before.slice(a)+m[0]+(bi<0?after:after.slice(0,bi+1))).trim();
+    // the sentence is kept only if it says something besides maths (at least 3 words) and holds no displayed equation
+    const words=ctx.replace(/\\\(([\s\S]+?)\\\)/g,' ').split(/\s+/).filter(w=>/[a-zA-Z]{2,}/.test(w)).length;
+    out.push({formula:f,ctx:ctx.length>260||words<3||/\\\[|\$\$/.test(ctx)?'':ctx})}}
+function fxLessonText(t){const parts=[];
+  [1,2,3].forEach(L=>{facts(t,L).forEach(f=>{parts.push(f.t,f.why,f.ex);if(f.w)parts.push(...f.w.steps,f.w.ans,f.w.why)});const n=NOTES[t.id+'-L'+L];if(n)parts.push(n)});
+  return parts.filter(Boolean)}
+function fxExtract(t){const out=[];fxLessonText(t).forEach(x=>fxFromText(x,out));return fxDedupe(out)}
+function fxDedupe(list){const seen=new Set();return list.filter(x=>{const k=fxNorm(x.formula);if(!k||seen.has(k))return false;seen.add(k);return true})}
+const fxCurated=t=>t.unit&&!t.sub.builtin?fxDedupe([1,2,3].flatMap(L=>FORMS[t.id+'-L'+L]||[])):[];
+// whether a topic can have a formulas document (decides if its link shows)
+const fxHas=t=>!!(t.unit&&!t.sub.builtin&&(fxCurated(t).length||fxExtract(t).length||(AION()&&fxLessonText(t).length)));
+const fxHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return String(h>>>0)};
+async function fxByAI(t){const txt=fxLessonText(t).join('\n').slice(0,24000);if(!txt.trim())return [];const h=fxHash(txt);
+  const old=await fetchGen(fxKey(t));if(old&&old.h===h&&Array.isArray(old.list))return old.list;
+  const r=await ai(`List the formulas a student needs for the topic "${t.title}", using only the lesson content below. Include every formula, law written as an equation, and standard relationship that appears in it. Leave out worked-out numbers and chemical reaction equations. For each, give "name" (short, e.g. "Number of moles"), "formula" (LaTeX without delimiters, e.g. n = \\dfrac{m}{M}) and "where" (what each symbol means, with units, writing symbols in LaTeX inside \\( \\)). Reply with JSON only: {"formulas":[{"name":"...","formula":"...","where":"..."}]}. Double every backslash, because it's JSON. If there are no formulas, reply {"formulas":[]}.\n\nLESSON CONTENT:\n${txt}`,{json:true});
+  const P={err:[]},list=impFormulas(Array.isArray(r&&r.formulas)?r.formulas:[],'',P)||[];
+  await putGen(fxKey(t),{h,list});return list}
+async function fxForTopic(t){const cur=fxCurated(t);if(cur.length)return cur;
+  if(AION()){try{const l=await fxByAI(t);if(l.length)return fxDedupe(l)}catch(e){if(e&&(e.code==='net'||e.code==='auth'))throw e}}
+  return fxExtract(t)}
+const toDataURL=src=>fetch(src).then(r=>r.blob()).then(b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)}));
+// Builds and downloads the PDF: one topic, or a whole subject split into topics.
+async function downloadFormulas(s,ts){
+  if(!s||!ts.length)return;loading(true,'Preparing formulas…');
+  try{if(!LOADED.has(s.id))await loadLessons(s.id);ts=ts.map(t=>byId(t.id)).filter(Boolean);
+    const secs=[];for(const [i,t] of ts.entries()){if(ts.length>1)loading(true,`Preparing formulas: topic ${i+1} of ${ts.length}…`);const list=await fxForTopic(t);if(list.length)secs.push({t,list})}
+    if(!secs.length){loading(false);toast(ts.length>1?`No formulas were found in ${s.title} yet.`:`No formulas were found in ${ts[0].title} yet.`);return}
+    loading(true,'Making the PDF…');
+    await loadJS(H2PDF);const logo=await toDataURL('/icon-512.png');
+    const one=ts.length===1,title=one?ts[0].title:s.title,d=new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+    const wrap=document.createElement('div'),el=document.createElement('div');wrap.className='fxwrap';el.className='fxdoc';wrap.append(el);
+    el.innerHTML=`<header class="fxh"><img src="${logo}" alt=""><div><span class="fxb">Stride</span><h1>Formulas: ${esc(title)}</h1><p>${one?`${esc(s.title)} · `:''}${secs.length>1?`${secs.length} topics · `:''}${secs.reduce((n,x)=>n+x.list.length,0)} formulas · ${esc(d)}</p></div></header>
+      ${secs.map(({t,list},k)=>`<section class="fxs">${one?'':`<h2>${k+1}. ${esc(t.title)}</h2>`}${list.map(x=>`<div class="fxi">${x.name?`<b>${esc(x.name)}</b>`:''}<div class="fxf">\\[${esc(x.formula)}\\]</div>${x.where?`<p>${esc(x.where)}</p>`:x.ctx?`<p class="fxc">${esc(x.ctx)}</p>`:''}</div>`).join('')}</section>`).join('')}`;
+    document.body.append(wrap);math(el);
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const file=`Stride formulas - ${(one?s.title+' - '+title:title).replace(/[\\/:*?"<>|]+/g,' ').trim()}.pdf`;
+    try{await html2pdf().set({margin:[16,14,16,14],filename:file,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,800),windowHeight:el.scrollHeight+400},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.fxi','h2']}})
+      .from(el).toPdf().get('pdf').then(pdf=>{const n=pdf.internal.getNumberOfPages(),W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
+        for(let i=1;i<=n;i++){pdf.setPage(i);
+          pdf.setGState(new pdf.GState({opacity:.07}));pdf.addImage(logo,'PNG',W/2-32,H/2-62,64,64);
+          pdf.setFont('helvetica','bold');pdf.setFontSize(72);pdf.setTextColor(36,70,245);pdf.text('Stride',W/2,H/2+30,{align:'center'});
+          pdf.setGState(new pdf.GState({opacity:1}));pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(120,124,140);
+          pdf.text(`Stride · Formulas: ${title} · Page ${i} of ${n}`,W/2,H-8,{align:'center'})}}).save()}
+    finally{wrap.remove()}
+    loading(false);toast('Formulas downloaded.')}
+  catch(e){loading(false);toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e))}}
+function fxLink(t){return fxHas(t)?`<span class="xnl"><button class="linkb" data-fx="${t.id}" aria-label="Download the formulas for ${esc(t.title)} as a PDF">Formulas (PDF)</button></span>`:''}
 function xnLinks(t){if(!t.unit||t.sub.builtin)return '';const ls=[1,2,3].filter(L=>NOTES[xnKey(t,L)]);if(!ls.length)return '';
   return `<span class="xnl">Extra notes:${ls.map(L=>`<button class="linkb" data-xn="${t.id}|${L}" aria-label="Extra notes for level ${L} of ${esc(t.title)}">Level ${L}</button>`).join('')}</span>`}
 // o: {next, auto}. auto = shown after finishing the level (Continue and Skip); otherwise opened from the topic card.
@@ -1773,6 +1856,16 @@ async function impLevel(lv,where,P){
 async function saveNotes(key,md,where,P){const r=await SB.from('lessons').update({notes:md}).eq('id',key);
   if(r.error){if(!P.notesErr){P.notesErr=1;P.err.push(`${where}: extra notes couldn't be saved (${r.error.message}). Run the latest supabase/schema.sql in Supabase, then import again.`)}return}
   NOTES[key]=md;P.notes=(P.notes||0)+1}
+// A level's formula list (optional "formulas" in a course file): [{name, formula, where}], formula in LaTeX.
+function impFormulas(v,where,P){if(!Array.isArray(v)){P.err.push(`${where}: "formulas" must be a list, so it was ignored.`);return null}
+  const out=[],bad=[];v.slice(0,80).forEach((x,i)=>{const o=typeof x==='string'?{formula:x}:x||{};
+    const f=String(o.formula||o.f||'').trim().replace(/^\\\(|\\\)$|^\\\[|\\\]$|^\$\$?|\$\$?$/g,'').trim().slice(0,600);
+    if(!f){bad.push(i+1);return}out.push({name:String(o.name||o.n||'').trim().slice(0,120),formula:f,where:String(o.where||o.w||'').trim().slice(0,600)})});
+  if(bad.length)P.err.push(`${where}: formula${bad.length>1?'s':''} ${bad.join(', ')} had no "formula", so ${bad.length>1?'they were':'it was'} left out.`);
+  return out}
+async function saveFormulas(key,list,where,P){const r=await SB.from('lessons').update({formulas:list.length?list:null}).eq('id',key);
+  if(r.error){if(!P.fxErr){P.fxErr=1;P.err.push(`${where}: formulas couldn't be saved (${r.error.message}). Run the latest supabase/schema.sql in Supabase, then import again.`)}return}
+  if(list.length)FORMS[key]=list;else delete FORMS[key];P.fx=(P.fx||0)+list.length}
 // Imports one course file into the chosen course, or (target 'auto') the course named in the file, creating it if needed.
 async function importCourse(data,label,target,files,P){
   if(!data||typeof data!=='object'||Array.isArray(data))throw 'This isn\'t a course file.';
@@ -1814,10 +1907,11 @@ async function importCourse(data,label,target,files,P){
       loading(true,`${label}: topic ${n+1} of ${plan.length}, level ${L}…`);
       const items=await impLevel(lv,where,P),key=u.id+'-L'+L;
       let xn=null;if(lv.extra_notes!=null){if(typeof lv.extra_notes!=='string')P.err.push(`${where}: "extra_notes" must be text, so it was ignored.`);else if(lv.extra_notes.trim())xn=lv.extra_notes.trim().slice(0,60000)}
-      if(!items.length&&xn&&LESIDS.has(key)){await saveNotes(key,xn,where,P);continue}   // notes only: keep the level, update its notes
+      const fx=lv.formulas!=null?impFormulas(lv.formulas,where,P):null;
+      if(!items.length&&(xn||fx)&&LESIDS.has(key)){if(xn)await saveNotes(key,xn,where,P);if(fx)await saveFormulas(key,fx,where,P);continue}   // notes or formulas only: keep the level, update them
       if(!items.length){if((lv.facts||[]).length||(lv.worked||[]).length)P.err.push(`${where}: nothing usable, so the level wasn't changed.`);continue}
       {const nf=items.filter(f=>!f.w).length;if(nf<3)P.err.push(`${where}: has ${nf} usable fact${nf===1?'':'s'}; 3 are expected.`)}
-      await putLesson(key,s.id,items);P.levels++;P.aiItems+=items.filter(f=>f.ai).length;if(xn)await saveNotes(key,xn,where,P)}}
+      await putLesson(key,s.id,items);P.levels++;P.aiItems+=items.filter(f=>f.ai).length;if(xn)await saveNotes(key,xn,where,P);if(fx)await saveFormulas(key,fx,where,P)}}
   // past questions, skipping any already in the course
   if(pqs.length){loading(true,`${label}: saving past questions…`);await loadPQ(s.id,true);
     const key=(p,o)=>norm(p)+'|'+o.map(norm).join('|'),have=new Set((PQ[s.id]||[]).map(r=>r.q&&r.q.k==='th'?norm(r.q.p)+'|th':r.q&&Array.isArray(r.q.o)?key(r.q.p,r.q.o):'')),rows=[];
@@ -1848,9 +1942,9 @@ async function runImport(){
     try{await importCourse(impParse(await src.get()),src.label,target,imgs,P)}
     catch(e){console.error('Course import failed',src.label,e);P.failed.push(`${src.label}: ${typeof e==='string'?e:errMsg(e)+(e&&e.message?` (${e.message})`:'')}`)}}
   loading(false);
-  const ok=P.levels||P.pq||P.topicsNew||P.faUpd||P.notes;
+  const ok=P.levels||P.pq||P.topicsNew||P.faUpd||P.notes||P.fx;
   out.innerHTML=`<div class="panel" style="margin-top:12px"><span class="lbl">${ok?'Imported':'Nothing imported'}</span>
-    ${ok?`<p class="help" style="margin:0 0 8px">${[...P.courses].map(esc).join(', ')}: ${P.topics} topic${P.topics===1?'':'s'}${P.topicsNew?` (${P.topicsNew} new)`:''}, ${P.levels} lesson level${P.levels===1?'':'s'}, ${P.pq} past question${P.pq===1?'':'s'}${P.dup?` (${P.dup} already there, skipped${P.faUpd?`; final answers added to ${P.faUpd}`:''})`:''}${P.imgs?`, ${P.imgs} picture${P.imgs===1?'':'s'}`:''}${P.notes?`, extra notes for ${P.notes} level${P.notes===1?'':'s'}`:''}.</p>
+    ${ok?`<p class="help" style="margin:0 0 8px">${[...P.courses].map(esc).join(', ')}: ${P.topics} topic${P.topics===1?'':'s'}${P.topicsNew?` (${P.topicsNew} new)`:''}, ${P.levels} lesson level${P.levels===1?'':'s'}, ${P.pq} past question${P.pq===1?'':'s'}${P.dup?` (${P.dup} already there, skipped${P.faUpd?`; final answers added to ${P.faUpd}`:''})`:''}${P.imgs?`, ${P.imgs} picture${P.imgs===1?'':'s'}`:''}${P.notes?`, extra notes for ${P.notes} level${P.notes===1?'':'s'}`:''}${P.fx?`, ${P.fx} formula${P.fx===1?'':'s'}`:''}.</p>
     ${P.aiItems?`<p class="help" style="margin:0 0 8px">${P.aiItems} fact${P.aiItems===1?'':'s'} and worked example${P.aiItems===1?' was':'s were'} written by AI rather than taken from your materials. Check them under Review lessons → Written by AI.</p>`:''}`:''}
     ${P.failed.map(x=>`<p class="warnt" style="margin:0 0 8px">${esc(x)}</p>`).join('')}
     ${P.err.length?`<details><summary>${P.err.length} problem${P.err.length===1?'':'s'} in the file</summary><p class="help">Everything else was imported. You can copy these and send them to the AI to fix just those parts.</p><ul class="bul">${P.err.slice(0,150).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${P.err.length>150?`<p class="help">…and ${P.err.length-150} more.</p>`:''}<button class="btn ghost" id="impcopy" style="width:100%">Copy problems</button></details>`:''}</div>`;
