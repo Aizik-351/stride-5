@@ -162,6 +162,7 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .tgt.s3{border-color:var(--bad);background:var(--badbg);color:var(--bad)}.tgt.s3 h3{color:var(--bad)}.tgt.s3{animation:nudge 2.4s ease-in-out infinite}
 .tgt.ok{border-color:var(--ok);color:var(--ok)}
 .tgt .linkb{padding:0;min-height:32px}
+.admsearch{margin:0 14px 14px}.admsearch .help{margin:6px 4px 0;min-height:0}.admsearch .help:empty{display:none}
 .tgl{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:4px}
 .tgs{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center;width:100%;background:none;border:0;padding:5px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .tgs .dot{width:10px;height:10px;border-radius:50%}
@@ -646,7 +647,8 @@ function renderAdmin(){
   $('#admin').innerHTML=`<div class="subhead"><button class="back" id="aback" aria-label="Back">${BACK}</button><h1>Admin</h1></div>
   <div style="margin:0 14px 14px"><button class="btn blue" id="toStu" style="width:100%">Students and activity</button></div>
   <p class="sync" style="margin:0 18px 14px">Only admins can see this page. Subjects, materials and prepared lessons here are shared with every student.${AION()?'':' AI is switched off (no Claude API key is set), so lessons and past questions come from imported course files.'}</p>
-  <h2 style="margin-top:6px">Add a subject</h2>
+  <div class="admsearch" id="admsearch" hidden><input class="txt" id="admq" type="search" autocomplete="off" placeholder="Search subjects by name or category" aria-label="Search subjects" aria-describedby="admqn"><p class="help" id="admqn" aria-live="polite"></p></div>
+  <div id="addsec"><h2 style="margin-top:6px">Add a subject</h2>
   <form class="panel" id="addf">
    <div class="field"><label for="an">Subject</label><input class="txt" id="an" required maxlength="50" placeholder="e.g. Chemistry"></div>
    <div class="field"><label for="ac">Category</label><p class="help">Students choose one category and see only its courses. Use the same spelling for courses in the same category.</p><input class="txt" id="ac" required maxlength="40" list="cats" placeholder="e.g. 100 Level"><datalist id="cats">${[...new Set(["JAMB & O'level",'100 Level','200 Level','300 Level','400 Level','500 Level','600 Level',...catList()])].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
@@ -654,22 +656,32 @@ function renderAdmin(){
    :`<div class="field"><label for="ap">Topics (optional)</label><p class="help">One per line, in syllabus order. You can leave this empty: topics also come from an imported course file.</p><textarea class="txt" id="ap" placeholder="Atomic structure&#10;Chemical bonding&#10;…"></textarea></div>`}
    <div class="field"><label for="am">Study materials (optional)</label><p class="help">${AION()?'Textbook chapters, notes or past questions. Facts are taken from these first. You can add more later.':'PDF or Word files. Their pictures are cropped out and saved, and their text goes into “Download for AI”. You can add more later.'}</p><input type="file" id="am" multiple accept=".pdf,.docx,.txt,.md,.json,application/json,image/*"></div>
    <button class="btn blue" style="width:100%">Create subject</button>
-  </form>
-  <h2>Manage subjects</h2><div id="admList"></div>
+  </form></div>
+  <h2>Manage subjects</h2>
+  <div id="admList"></div>
   ${importPanel()}
   <h2>Reminder setup</h2><div class="panel keys">${CFG.vapid?'<p class="help" style="margin:0">Phone reminders are set up. Students can turn them on from My study plan.</p>':`<p class="help">Reminders need three settings in Vercel. Generate them here, copy each into Vercel (Settings → Environment Variables), then redeploy. The README explains each step.</p><button class="btn blue" id="genKeys" style="width:100%">Generate reminder keys</button><div id="keysOut"></div>`}</div>`;
   const gk=$('#genKeys');if(gk)gk.onclick=genKeys;
   $('#aback').onclick=goHome;$('#toStu').onclick=renderStudents;$('#impgo').onclick=runImport;$('#impprompt').onclick=()=>exportForAI(null);
   $('#addf').onsubmit=async e=>{e.preventDefault();await createSubject($('#an').value.trim(),$('#ac').value.trim(),$('#as')?[...$('#as').files]:[],$('#ap').value.trim(),[...$('#am').files])};
+  const q=$('#admq');q.value=ADMQ;q.oninput=()=>{ADMQ=q.value;filterAdmin()};
   renderAdminList();show('admin');
   flagCounts().then(()=>document.querySelectorAll('[data-fc]').forEach(b=>{const n=FLAGN[b.dataset.fc];b.textContent='Flagged by students'+(n?` (${n})`:'')}));
 }
 let FLAGN={};   // open flags per subject, counted per item
 async function flagCounts(){try{const r=await SB.from('flags').select('subject_id,item').eq('status','open');if(r.error)return;const g={};(r.data||[]).forEach(x=>{(g[x.subject_id]=g[x.subject_id]||new Set()).add(x.item)});FLAGN={};Object.keys(g).forEach(k=>FLAGN[k]=g[k].size)}catch(e){}}
+// Search in Manage subjects: shows only subjects whose name or category contains every word typed.
+let ADMQ='';
+function filterAdmin(){const box=$('#admList'),n=$('#admqn');if(!box||!n)return;
+  $('#admsearch').hidden=SUBS.length<2;
+  const words=ADMQ.toLowerCase().split(/\s+/).filter(Boolean),ps=[...box.querySelectorAll('[data-sq]')];let shown=0;
+  ps.forEach(el=>{const ok=words.every(w=>el.dataset.sq.includes(w));el.hidden=!ok;if(ok)shown++});
+  $('#addsec').hidden=!!words.length;   // while searching, the matches sit right under the search box
+  n.textContent=!words.length?'':shown?`${shown} of ${ps.length} subjects`:`No subjects match “${ADMQ.trim()}”.`}
 function renderAdminList(){
   const box=$('#admList');if(!box)return;
   box.innerHTML=SUBS.length?SUBS.map(s=>{const ready=s.units.reduce((n,u)=>n+[1,2,3].filter(L=>LESIDS.has(u.id+'-L'+L)).length,0);
-    return `<div class="panel" style="margin-bottom:12px"><b style="font:600 19px Fredoka,sans-serif">${esc(s.title)}</b> <span class="flag">${esc(s.cat)}</span>
+    return `<div class="panel" style="margin-bottom:12px" data-sq="${esc((s.title+' '+s.cat).toLowerCase())}"><b style="font:600 19px Fredoka,sans-serif">${esc(s.title)}</b> <span class="flag">${esc(s.cat)}</span>
     <p class="help" style="margin-top:6px">${s.units.length} units · ${ready} of ${s.units.length*3} lesson levels prepared. ${AION()?"Levels you don't prepare are written the first time a student reaches them, just for that student.":"Levels that aren't prepared show as “not ready yet” to students."}${s.units.length?'':' Students won\'t see this course until it has topics.'}</p>
     <div class="field"><label for="cat-${s.id}">Category</label><input class="txt" id="cat-${s.id}" list="cats" maxlength="40" value="${esc(s.cat)}" style="margin-bottom:12px"><label for="ed-${s.id}">Finish-by date (not shown to students)</label><p class="help">Students' daily targets are set so they finish the course by this date, unless they choose their own exam time in their study plan. They see how many weeks away it is, not the date.</p><input type="date" class="txt" id="ed-${s.id}" value="${s.exam_date||''}"></div>
     <div class="field"><label for="sl-${s.id}">Typical session length</label><p class="help">Used for time estimates students see. Sessions are completed by content, not time.</p><select class="txt" id="sl-${s.id}" data-sl="${s.id}" data-old="${sLen(s)}">${[10,15,20,25,30].map(m=>`<option value="${m}" ${sLen(s)===m?'selected':''}>${m} minutes</option>`).join('')}</select></div>
@@ -683,6 +695,7 @@ function renderAdminList(){
     <span class="lbl">Study materials</span>${s.mats.length?`<ul class="mats">${s.mats.map(m=>`<li><span>${esc(m.name)}<br><small>${m.pages?`${m.pages} pages · `:''}${m.chars<1000?m.chars:Math.round(m.chars/1000)+'k'} characters</small></span><button class="linkb" data-mdel="${s.id}|${m.id}">Remove</button></li>`).join('')}</ul>`:'<p class="help">None yet, so lessons use standard textbook knowledge for the syllabus.</p>'}
     <label for="mf-${s.id}">Add materials</label><input type="file" id="mf-${s.id}" data-mf="${s.id}" multiple accept=".pdf,.docx,.txt,.md,.json,application/json,image/*">
     <button class="btn ghost" data-rm="${s.id}" style="width:100%;margin-top:14px">Remove subject</button></div>`}).join(''):'<p class="sync" style="margin-top:0">No subjects yet. Add one above.</p>';
+  filterAdmin();
   box.querySelectorAll('[data-sl]').forEach(sel=>sel.onchange=()=>{const old=+sel.dataset.old,nw=+sel.value;box.querySelectorAll(`[data-us="${sel.dataset.sl}"]`).forEach(i=>{if(+i.value>0)i.value=Math.max(1,Math.round(+i.value*old/nw))});sel.dataset.old=nw;sumS(sel.dataset.sl)});
   const sumS=id=>{const el=$('#st-'+id);if(el)el.textContent=[...box.querySelectorAll(`[data-us="${id}"]`)].filter(i=>!i.closest('.gone')).reduce((n,i)=>n+(+i.value||0),0)};
   const bindRow=r=>{r.querySelector('[data-udel]').onclick=()=>{const g=r.classList.toggle('gone');r.querySelector('[data-udel]').textContent=g?'Undo':'Remove';r.querySelectorAll('input').forEach(x=>x.disabled=g);sumS(r.dataset.urow)};r.querySelector('[data-us]').oninput=()=>sumS(r.dataset.urow)};
