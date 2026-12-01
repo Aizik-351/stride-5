@@ -166,7 +166,7 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .fxdoc .fxh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #2446f5;padding-bottom:12px;margin-bottom:8px}.fxdoc .fxh img{width:52px;height:52px}
 .fxdoc .fxb{font:700 15px Fredoka,sans-serif;color:#2446f5;letter-spacing:.5px}.fxdoc h1{font:600 26px/1.15 Fredoka,sans-serif;margin:2px 0}.fxdoc .fxh p{margin:0;color:#5b6075;font-size:13px}
 .fxdoc h2{font:600 20px Fredoka,sans-serif;color:#2446f5;margin:20px 0 6px;padding-top:4px;border-top:1px solid #dfe3f0}
-.fxdoc .fxi{padding:9px 0;border-bottom:1px solid #eef0f6;break-inside:avoid;page-break-inside:avoid}.fxdoc .fxi b{font-weight:800}.fxdoc .fxf{margin:2px 0}.fxdoc .fxf .katex-display{margin:4px 0;text-align:left}.fxdoc .fxf .katex-display>.katex{text-align:left}
+.fxdoc .fxi{padding:9px 0;border-bottom:1px solid #eef0f6;break-inside:avoid;page-break-inside:avoid}.fxdoc .fxi b{font-weight:800}.fxdoc .fxf{margin:2px 0}.fxdoc .fxf mjx-container[display="true"]{margin:6px 0!important;text-align:left!important}.fxdoc mjx-container svg{overflow:visible}
 .fxdoc .fxi p{margin:0;font-size:13px;color:#3d4256}.fxdoc .fxc{color:#6b7085!important;font-style:italic}
 .admsearch{margin:0 14px 14px}.admsearch .help{margin:6px 4px 0;min-height:0}.admsearch .help:empty{display:none}
 .tgl{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:4px}
@@ -1421,6 +1421,12 @@ const xnKey=(t,L)=>t.id+'-L'+L;
    the lessons change), else (3) equations picked out of the lessons: facts, worked examples and extra notes. Picked-out
    equations need letters on both sides, so worked-out numbers (n = 22/44 = 0.5) and chemical reactions are left out. */
 const H2PDF='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+// The PDF's maths is drawn by MathJax as plain SVG paths. The PDF maker redraws pages itself and gets KaTeX's stacked
+// pieces wrong (limits on top of Σ, tiny ∫, missing √, broken matrix brackets); SVG paths it copies exactly.
+const MJAX='https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js';
+async function loadMathJax(){if(window.MathJax&&MathJax.typesetPromise)return;
+  window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]'],['$$','$$']],autoload:{mhchem:['ce','pu']}},svg:{fontCache:'none'},options:{enableMenu:false,menuOptions:{settings:{assistiveMml:false}}},startup:{typeset:false}};
+  await loadJS(MJAX);await MathJax.startup.promise}
 const fxKey=t=>t.id+'-FX';
 const fxNorm=f=>String(f).replace(/\\[dt]frac/g,'\\frac').replace(/\\left|\\right|\\,|\;|\\!|\\ /g,'').replace(/\s+/g,'');
 // splits LaTeX at "=" signs outside braces
@@ -1474,7 +1480,10 @@ async function downloadFormulas(s,ts){
     const wrap=document.createElement('div'),el=document.createElement('div');wrap.className='fxwrap';el.className='fxdoc';wrap.append(el);
     el.innerHTML=`<header class="fxh"><img src="${logo}" alt=""><div><span class="fxb">Stride</span><h1>Formulas: ${esc(title)}</h1><p>${one?`${esc(s.title)} · `:''}${secs.length>1?`${secs.length} topics · `:''}${secs.reduce((n,x)=>n+x.list.length,0)} formulas · ${esc(d)}</p></div></header>
       ${secs.map(({t,list},k)=>`<section class="fxs">${one?'':`<h2>${k+1}. ${esc(t.title)}</h2>`}${list.map(x=>`<div class="fxi">${x.name?`<b>${esc(x.name)}</b>`:''}<div class="fxf">\\[${esc(x.formula)}\\]</div>${x.where?`<p>${esc(x.where)}</p>`:x.ctx?`<p class="fxc">${esc(x.ctx)}</p>`:''}</div>`).join('')}</section>`).join('')}`;
-    document.body.append(wrap);math(el);
+    document.body.append(wrap);await loadMathJax();await MathJax.typesetPromise([el]);
+    // sizes in pixels: MathJax gives them in ex, which the PDF maker measures wrongly and so clips the maths
+    el.querySelectorAll('mjx-assistive-mml').forEach(x=>x.remove());   // MathJax's hidden copy for screen readers: the PDF maker would draw it
+    el.querySelectorAll('mjx-container > svg').forEach(g=>{const r=g.getBoundingClientRect(),va=getComputedStyle(g).verticalAlign;g.setAttribute('width',r.width+'px');g.setAttribute('height',r.height+'px');g.style.width=r.width+'px';g.style.height=r.height+'px';if(va&&va!=='baseline')g.style.verticalAlign=va});
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     const file=`Stride formulas - ${(one?s.title+' - '+title:title).replace(/[\\/:*?"<>|]+/g,' ').trim()}.pdf`;
     try{await html2pdf().set({margin:[16,14,16,14],filename:file,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,800),windowHeight:el.scrollHeight+400},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.fxi','h2']}})
