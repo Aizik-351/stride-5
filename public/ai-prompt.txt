@@ -70,6 +70,8 @@ RULES
 
 13. Extra notes (optional). Each level may have "extra_notes": a Markdown string of 150–600 words that goes deeper than the facts: derivations, why methods work, background maths the level depends on, and connections between ideas. Use ## / ### headings, short paragraphs, lists and tables. Write maths in LaTeX with \( \) inline and \[ \] for displayed formulas (double the backslashes in JSON). Do not repeat the facts word for word.
 
+14. Formulas. Each level that uses formulas must have "formulas": a list of every formula, law written as an equation, and standard relationship that the level teaches or uses. Each item has "name" (short, e.g. "Number of moles"), "formula" (LaTeX without \( \) around it, e.g. "n = \dfrac{m}{M}"; double the backslashes in JSON) and "where" (what each symbol means, with units; symbols in LaTeX inside \( \)). Do not list worked numbers or chemical reaction equations. Students download these as a formulas sheet for the topic or the whole subject. A level with no formulas has "formulas": [].
+
 OUTPUT
 
 - Reply with only the JSON, inside one code block, in exactly this format:
@@ -100,6 +102,9 @@ OUTPUT
             }
           ],
           "worked": [],
+          "formulas": [
+            { "name": "Number of moles", "formula": "n = \\dfrac{m}{M}", "where": "\\(m\\) mass in g, \\(M\\) molar mass in g/mol" }
+          ],
           "extra_notes": "## Why it works\n\nA short explanation with inline maths \\(x^{2}\\) and a displayed formula:\n\n\\[ \\dfrac{a}{b} = c \\]\n\n| Quantity | Unit |\n|---|---|\n| Mass | kg |"
         },
         { "level": 2, "facts": [], "worked": [] },

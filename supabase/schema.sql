@@ -80,6 +80,7 @@ create table if not exists public.lessons (
   f jsonb not null
 );
 alter table public.lessons add column if not exists notes text;   -- optional extra notes for the level (Markdown with LaTeX)
+alter table public.lessons add column if not exists formulas jsonb;   -- optional formula list for the level: [{name, formula, where}] (LaTeX)
 
 -- images cut out of materials and past questions (files live in the "images" storage bucket)
 create table if not exists public.images (
