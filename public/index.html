@@ -1072,14 +1072,15 @@ function askRedo(t,msg){const p=P(t.id);
   m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','rdh');
   m.innerHTML=`<div class="mbox pop"><h3 id="rdh">${esc(t.title)}</h3><p>${esc(msg)}</p><div style="display:grid;gap:10px">
     ${lv.map(L=>{const fs=facts(t,L),w=fs.filter(f=>f.w).length;return `<button class="btn blue" data-redo="${L}">Redo level ${L}<small style="display:block;font-weight:600;font-size:14px;opacity:.85">${fs.length-w} fact${fs.length-w===1?'':'s'}${w?` · ${w} worked example${w===1?'':'s'}`:''}</small></button>`}).join('')}
+    <p class="help" style="margin:0;font-size:14px">Redoing a level doesn't earn XP.</p>
     <button class="btn ghost" id="rdq">${due?`Review ${Math.min(due,4)} due question${Math.min(due,4)===1?'':'s'}`:'Quick practice · 4 questions'}</button>
     <button class="linkb" id="rdx">Cancel</button></div></div>`;
   const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
   document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
-  m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();const L=+b.dataset.redo;begin(facts(t,L).map(f=>({t,f})),[],t.id)});
+  m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();const L=+b.dataset.redo;begin(facts(t,L).map(f=>({t,f})),[],t.id,{redo:true})});
   $('#rdq').onclick=()=>{close();quickPractice(t)};$('#rdx').onclick=close;
   m.querySelector('[data-redo]').focus();return true}
-function begin(learn,rev,key){
+function begin(learn,rev,key,meta){
   const steps=[],pool=[],ask=(x,q,o)=>Object.assign({k:'ask',q},x,o||{});
   learn.filter(x=>!x.f.w).forEach(x=>{steps.push(Object.assign({k:'learn',again:!!P(x.t.id).f[x.f.id]},x),ask(x,x.f.q[0]));if(x.f.q[1])pool.push(ask(x,x.f.q[1]))});
   const wk=learn.filter(x=>x.f.w);
@@ -1087,8 +1088,10 @@ function begin(learn,rev,key){
   wk.forEach(x=>x.f.q.forEach(q=>steps.push(ask(x,q,{practice:true}))));
   rev.forEach(x=>pool.push(ask(x,x.f.q[Math.random()*x.f.q.length|0],{rev:true})));
   steps.push(...shuffle(pool));
-  runSteps(steps,key);
+  runSteps(steps,key,meta);
 }
+// Redoing a level that's already been learned earns no XP (answers still update review timing).
+const noXP=()=>!!(R&&R.meta&&R.meta.redo);
 
 /* ---------- theory questions ----------
    The student writes an answer; it is marked against the question's final answer and its key points.
@@ -1140,7 +1143,7 @@ function thRender(s,view){
   $('#stage').innerHTML=`<div class="pop"><span class="kind">${view?'Looking back · ':''}Theory question · ${q.marks} mark${q.marks===1?'':'s'}<em>${s.d||q.d||'medium'}</em></span>${q.ctx?`<div class="thctx">${esc(q.ctx)}</div>`:''}<p class="qp">${esc(q.p)}</p>${figHtml(q.img)}
   <label class="lbl" for="tha" style="margin-top:12px">Final answer(s)</label>
   <textarea class="ans thans" id="tha" rows="7" placeholder="Type workings in full or part to earn more XP" aria-label="Final answer(s), with any workings">${esc(s.txt||'')}</textarea>
-  <p class="help" style="margin:6px 0 0">${view?'Re-marking doesn\'t change your score or XP.':(()=>{const w=thWork(q).length;return `The correct final answer alone earns ${TH_FA_XP} XP.${w?` Each of the ${w} key point${w===1?'':'s'} in your workings earns ${TH_XP} XP more.`:''}`})()}</p></div>`;
+  <p class="help" style="margin:6px 0 0">${view?'Re-marking doesn\'t change your score or XP.':noXP()?'Redoing a level doesn\'t earn XP.':(()=>{const w=thWork(q).length;return `The correct final answer alone earns ${TH_FA_XP} XP.${w?` Each of the ${w} key point${w===1?'':'s'} in your workings earns ${TH_XP} XP more.`:''}`})()}</p></div>`;
   math($('#stage'));
   a.innerHTML=`<button class="btn blue" id="chk" disabled>Mark my answer</button>${view?`<button class="linkb" id="vn" style="display:block;margin:8px auto 0">${view.nextTxt==='Next'?'Skip to next':view.nextTxt}</button>`:''}`;
   if(view)$('#vn').onclick=view.go;
@@ -1150,7 +1153,7 @@ function thRender(s,view){
     const r=thResult(q,res);let gain=0;
     if(!view){s.txt=text;record(s,r.ok,0);s.ans=true;setBack();
       if(r.ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++}else R.combo=0;
-      gain=r.xp;R.xp+=gain;bar(R.i+1)}
+      gain=noXP()?0:r.xp;R.xp+=gain;bar(R.i+1)}
     $('#stage').insertAdjacentHTML('beforeend',`<div class="explain pop">${r.html}</div>`);math($('#stage .explain'));
     const full=r.fin&&r.got===r.n,cls=full?'ok':r.fin||r.got?'sun':'bad';
     a.className='act '+(full?'ok':r.fin||r.got?'late':'bad');
@@ -1233,14 +1236,14 @@ function check(auto){auto=auto===true;   // true only from the timer; a click pa
   $('#stage').querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.v,isR=q.k==='mc'?+v===q.a:(v==='1')===!!q.a;if(isR)b.classList.add('right');else if(v===pick)b.classList.add('wrong')});
   record(s,ok,e);s.ans=true;setBack();
   let gain=0;
-  if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(inTime){gain=(s.retry?5:10)+(R.combo>=3?2:0);R.xp+=gain}else R.late++}
+  if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(inTime){if(!noXP()){gain=(s.retry?5:10)+(R.combo>=3?2:0);R.xp+=gain}}else R.late++}
   bar(R.i+1);$('#tmr').className='tmr'+(inTime?'':' over');$('#tmr').textContent=fmtS(e);
   const meta=`<p class="meta${inTime?'':' no'}">${ok&&!inTime?'Correct, but the timer ran out, so no XP. ':''}Answered in ${fmtS(e)} (limit ${T.lim}s).${note?' '+esc(note):''}</p>`;
   const sol=ok?`${q.sol?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4><p>${esc(q.sol)}</p></div>`:''}${q.steps&&q.steps.length?`<details style="margin-top:10px"><summary>See the full solution</summary>${solHtml(s)}</details>`:''}`:solHtml(s);
   $('#stage').insertAdjacentHTML('beforeend',`<div class="explain pop">${meta}${sol}</div>`);math($('#stage .explain'));
   const praise=['Nice!','Correct!','Spot on!','Great job!','You got it!'][Math.random()*5|0];
   const a=$('#act');a.className='act '+(ok?(inTime?'ok':'late'):'bad');
-  a.innerHTML=`<div class="fb"><h3>${ok?(inTime?praise+`<span class="gain">+${gain} XP</span>${R.combo>=3?`<span class="gain">${R.combo} in a row</span>`:''}`:'Correct, but too slow'):'Not quite. See why above.'}</h3></div><button class="btn ${ok?(inTime?'ok':'sun'):'bad'}" id="nx">Continue</button>`;
+  a.innerHTML=`<div class="fb"><h3>${ok?(inTime?praise+`${gain?`<span class="gain">+${gain} XP</span>`:''}${R.combo>=3?`<span class="gain">${R.combo} in a row</span>`:''}`:'Correct, but too slow'):'Not quite. See why above.'}</h3></div><button class="btn ${ok?(inTime?'ok':'sun'):'bad'}" id="nx">Continue</button>`;
   $('#nx').onclick=()=>{R.i++;step()};
   if(!ok)$('.explain').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1296,7 +1299,7 @@ function recSeen(fid,wrong,d){if(fid.startsWith('pq:')){const id=fid.slice(3),o=
   const tid=fid.split(':')[0],p=P(tid),old=p.f[fid];const b=wrong?0:old?Math.min(old.b+1,5):1;p.f[fid]={b,due:addDays(d,wrong?1:INT[b]),e:(old&&old.e)||(wrong?0:1)}}
 function finish(){
   const d=today(),before=S.hist[d]||0,perfect=R.wrong.size===0&&R.n>0&&R.late===0;
-  if(perfect)R.xp+=10;
+  if(perfect&&!noXP())R.xp+=10;
   const units=[...new Set(R.steps.map(x=>x.t).filter(t=>t.unit&&!t.sub.builtin).map(t=>t.id))],uBefore={};
   markStart(units);const rb={};units.forEach(id=>{const t=byId(id);uBefore[id]=uProg(t.sub,t.unit);rb[id]=quizReady(t)});
   const lvBefore={};R.tops.forEach(id=>{const t=byId(id);if(t&&t.unit&&!t.sub.builtin)lvBefore[id]=[1,2,3].map(L=>done(t,L))});
@@ -1322,13 +1325,14 @@ function finish(){
   // levels finished in this lesson that have extra notes: offered before leaving this screen
   const XN=[];Object.keys(lvBefore).forEach(id=>{const t=byId(id);[1,2,3].forEach(L=>{const k=id+'-L'+L;if(!lvBefore[id][L-1]&&done(t,L)&&NOTES[k]&&!(S.xn[k]&&S.xn[k].a))XN.push([t,L])})});
   XN.forEach(([t,L])=>msgs.push(['',`Level ${L} of ${t.title} done. Its extra notes come next; you can skip them.`]));
-  if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
+  if(noXP())msgs.push(['','You redid a level you\'d already learned, so it earns no XP. Your answers still count toward when its facts come back for review.']);
+  else if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
   const grp=d=>R.times.filter(x=>x[1]===d).map(x=>x[0]);
   [['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(([d,l])=>{const a=grp(d);if(!a.length)return;const avg=a.reduce((x,y)=>x+y,0)/a.length,[c,m]=pace(avg,d);msgs.push([c==='good'?'good':c==='bad'?'bad':'',`${l}: ${fmtS(avg)} average. ${m}`])});
   if(R.key&&S.runs)delete S.runs[R.key];
   save();pushBoard();
   const acc=R.n?Math.round(100*R.ok/R.n):100,avgAll=R.times.length?R.times.reduce((x,y)=>x+y[0],0)/R.times.length:0;
-  $('#done').innerHTML=`<div class="dwrap pop">${MEDAL}<h1>${perfect?'Perfect lesson!':'Lesson complete'}</h1><div class="tiles"><div><b>+${R.xp}</b><span>XP earned</span></div><div><b>${acc}%</b><span>First try</span></div><div><b>${fmtS(avgAll)}</b><span>Avg time</span></div><div><b>${R.best}</b><span>Best combo</span></div></div>${perfect?'<div class="msg good">No mistakes and always in time: +10 bonus XP.</div>':''}${msgs.map(([c,m])=>`<div class="msg ${c}">${esc(m)}</div>`).join('')}${quizNow?'<button class="btn blue" id="toquiz">Take the topic quiz</button><button class="btn ghost" id="back">Later</button>':keep?'<button class="btn blue" id="more">Keep going</button><button class="btn ghost" id="back">Done for now</button>':'<button class="btn blue" id="back">Continue</button>'}<button class="linkb" id="lookback" style="display:block;margin:10px auto 0">Look back over this lesson</button></div>`;
+  $('#done').innerHTML=`<div class="dwrap pop">${MEDAL}<h1>${perfect?'Perfect lesson!':'Lesson complete'}</h1><div class="tiles"><div><b>+${R.xp}</b><span>XP earned</span></div><div><b>${acc}%</b><span>First try</span></div><div><b>${fmtS(avgAll)}</b><span>Avg time</span></div><div><b>${R.best}</b><span>Best combo</span></div></div>${perfect&&!noXP()?'<div class="msg good">No mistakes and always in time: +10 bonus XP.</div>':''}${msgs.map(([c,m])=>`<div class="msg ${c}">${esc(m)}</div>`).join('')}${quizNow?'<button class="btn blue" id="toquiz">Take the topic quiz</button><button class="btn ghost" id="back">Later</button>':keep?'<button class="btn blue" id="more">Keep going</button><button class="btn ghost" id="back">Done for now</button>':'<button class="btn blue" id="back">Continue</button>'}<button class="linkb" id="lookback" style="display:block;margin:10px auto 0">Look back over this lesson</button></div>`;
   show('done');$('#lookback').onclick=()=>{if(!R)return;R.closed=true;viewStep(R.steps.length-1)};const firstT=byId([...R.tops][0])||(R.steps[0]&&R.steps[0].t);$('#back').onclick=()=>{if(firstT&&firstT.sub)renderSubj(firstT.sub.id);else goHome()};
   if(quizNow)$('#toquiz').onclick=async()=>{await loadPQ(byId(quizNow).sub.id).catch(()=>{});renderQuizIntro(quizNow)};else if(keep)$('#more').onclick=()=>startTopic(keep.id);
   if(XN.length)['#back','#more','#toquiz'].forEach(sel=>{const b=$(sel);if(!b||!b.onclick)return;const fn=b.onclick;
