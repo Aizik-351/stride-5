@@ -1046,11 +1046,12 @@ async function startTopic(id,again,practice){
   const norms=fs.filter(f=>!f.w),works=fs.filter(f=>f.w);
   const take=(arr,n)=>{let a=arr.filter(f=>!seen(f)).slice(0,n);if(a.length<n)a=a.concat(arr.filter(f=>seen(f)&&seen(f).b<1).slice(0,n-a.length));return a};
   let per=3;if(t.unit&&!t.sub.builtin&&uSess(t.unit)){const [tot]=uItems(t.sub,t.unit);per=Math.max(1,Math.min(3,Math.round(tot/uSess(t.unit))))}
-  // Worked examples build on the level's facts, so they're only picked once every fact in the level is learned:
-  // learned in earlier sessions or picked in this one. Until then the session takes facts only.
+  // A worked example is only picked once the facts it builds on are learned (in earlier sessions or picked in this one):
+  // with "after", its own fact and the ones before it; without, every fact in the level. Until then the session takes facts only.
   const nPicks=take(norms,works.length?Math.min(2,per):per),nIds=new Set(nPicks.map(f=>f.id));
-  const factsCovered=norms.every(f=>nIds.has(f.id)||(seen(f)&&seen(f).b>=1));
-  const picks=nPicks.concat(factsCovered?take(works,works.length&&per<2?1:2):[]);
+  const covered=f=>nIds.has(f.id)||(seen(f)&&seen(f).b>=1),place=f=>+f.id.split(':').pop();
+  const ready=w=>norms.filter(f=>w.af==null||place(f)<=w.af).every(covered);
+  const picks=nPicks.concat(take(works.filter(ready),works.length&&per<2?1:2));
   const ids=new Set(picks.map(f=>f.id));
   // nothing new to learn here right now: offer to redo a level instead
   if(!picks.length&&askRedo(t,mastered(t)?'You\'ve learned everything in this topic.':'You\'ve learned everything that\'s ready in this topic so far.'))return;
@@ -1080,12 +1081,16 @@ function askRedo(t,msg){const p=P(t.id);
   m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();const L=+b.dataset.redo;const p=P(t.id),fs=facts(t,L);begin(fs.map(f=>({t,f})),[],t.id,{redo:true,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})});
   $('#rdq').onclick=()=>{close();quickPractice(t)};$('#rdx').onclick=close;
   m.querySelector('[data-redo]').focus();return true}
+// The next practice question of a worked example, in turn (S.wq remembers the last one asked).
+function nextPractice(f){const n=(f.q||[]).length;if(n<2)return f.q[0];S.wq=S.wq||{};const i=S.wq[f.id]==null?0:(S.wq[f.id]+1)%n;S.wq[f.id]=i;return f.q[i]}
 function begin(learn,rev,key,meta){
   const steps=[],pool=[],ask=(x,q,o)=>Object.assign({k:'ask',q},x,o||{});
   learn.filter(x=>!x.f.w).forEach(x=>{steps.push(Object.assign({k:'learn',again:!!P(x.t.id).f[x.f.id]},x),ask(x,x.f.q[0]));if(x.f.q[1])pool.push(ask(x,x.f.q[1]))});
-  const wk=learn.filter(x=>x.f.w);
-  wk.forEach(x=>steps.push(Object.assign({k:'learn',again:!!P(x.t.id).f[x.f.id],shown:0},x)));
-  wk.forEach(x=>x.f.q.forEach(q=>steps.push(ask(x,q,{practice:true}))));
+  // Each worked example: the example, then one practice question (a different one each lesson). One with "after"
+  // comes straight after its fact if that fact is in this lesson; the rest follow the facts.
+  const wk=learn.filter(x=>x.f.w),factId=x=>x.f.id.replace(/\d+$/,x.f.af),wkSteps=x=>[Object.assign({k:'learn',again:!!P(x.t.id).f[x.f.id],shown:0},x),ask(x,nextPractice(x.f),{practice:true})];
+  for(const x of wk){if(x.f.af==null)continue;const i=steps.findIndex(s=>s.k==='ask'&&s.f.id===factId(x));if(i>=0){let j=i+1;while(steps[j]&&(steps[j].practice||(steps[j].k==='learn'&&steps[j].f.w)))j++;steps.splice(j,0,...wkSteps(x));x.placed=1}}
+  wk.forEach(x=>{if(!x.placed)steps.push(...wkSteps(x));delete x.placed});
   rev.forEach(x=>pool.push(ask(x,x.f.q[Math.random()*x.f.q.length|0],{rev:true})));
   steps.push(...shuffle(pool));
   runSteps(steps,key,meta);
@@ -1198,7 +1203,7 @@ function step(){
     :q.k==='tf'?'<div class="opts tfrow"><button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button></div>'
     :'<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">';
   const kind=q.k==='tf'?'True or false?':q.k==='in'?'Type the answer':s.practice?'Practice question':'Choose the answer';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?'Second try · ':s.rev?'Review · ':''}${kind}<em>${d}</em></span><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${body}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?(s.alt?'Another one like it · ':'Second try · '):s.rev?'Review · ':''}${kind}<em>${d}</em></span><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${body}</div>`;
   math($('#stage'));a.innerHTML='<button class="btn blue" id="chk" disabled>Check</button>';$('#chk').onclick=check;
   $('#stage').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{$('#stage').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=b.dataset.v;if(T)T.pk=elapsed();$('#chk').disabled=false});
   const inp=$('#ans');if(inp){inp.oninput=()=>{$('#chk').disabled=!inp.value.trim();if(T)T.pk=inp.value.trim()?elapsed():null};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())check()};inp.focus()}
@@ -1223,12 +1228,12 @@ $('#mno').onclick=()=>{$('#modal').hidden=true};
 $('#myes').onclick=()=>{$('#modal').hidden=true;showSolution()};
 function solHtml(s){const q=s.q,f=s.f,right=q.k==='mc'?q.o[q.a]:q.k==='tf'?(q.a?'True':'False'):q.a[0];
   return `<p class="ansline" style="margin-top:0">Answer: ${esc(right)}</p>${q.steps&&q.steps.length?`<div class="sec"><h4>Step by step</h4><ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}<div class="sec"><h4>Why this is correct</h4><p>${esc(q.sol||f.why||f.t)}</p></div>${f.ex&&!q.sol?`<div class="sec ex"><h4>Example</h4><p>${esc(f.ex)}</p></div>`:''}${f.w&&f.w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${f.w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`}
-function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add(s.t.id);if(!s.retry)R.n++;if(!th)R.times.push([e,s.d||'medium']);if(!ok){R.combo=0;R.wrong.add(s.f.id);if(!th)R.steps.push(Object.assign({},s,{retry:true,el:0,ans:false,ord:null}))}}
+function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add(s.t.id);if(!s.retry)R.n++;if(!th)R.times.push([e,s.d||'medium']);if(!ok){R.combo=0;R.wrong.add(s.f.id);if(!th){const alt=s.practice&&s.f.q.length>1;R.steps.push(Object.assign({},s,{retry:true,el:0,ans:false,ord:null},alt?{q:nextPractice(s.f),alt:true}:{}))}}}
 function showSolution(){
   const s=R.steps[R.i],e=elapsed();stopTimer();record(s,false,e);s.ans=true;setBack();bar(R.i+1);
   $('#tmr').className='tmr over';$('#tmr').textContent=fmtS(e);
   $('#stage').innerHTML=`<div class="fact pop"><span class="tag">Solution</span><p class="big" style="font-size:20px">${esc(s.q.p)}</p>${figHtml(s.q.img)}<div class="sec">${solHtml(s)}</div></div>`;math($('#stage'));
-  const a=$('#act');a.className='act bad';a.innerHTML=`<div class="fb"><h3>Study this one</h3><p style="margin:-4px 0 10px">No XP this time. It will come back for another try before the lesson ends.</p></div><button class="btn bad" id="nx">Continue</button>`;
+  const a=$('#act');a.className='act bad';a.innerHTML=`<div class="fb"><h3>Study this one</h3><p style="margin:-4px 0 10px">No XP this time. ${s.practice&&s.f.q.length>1?'Another question like it comes before the lesson ends.':'It will come back for another try before the lesson ends.'}</p></div><button class="btn bad" id="nx">Continue</button>`;
   $('#nx').onclick=()=>{R.i++;step()};
 }
 function check(auto){auto=auto===true;   // true only from the timer; a click passes its event here
@@ -1352,7 +1357,7 @@ $('#quit').onclick=()=>{if(QZ){if(!QZ.quitArm){QZ.quitArm=true;toast('Tap × aga
    there later (on any device). Opening one again offers Continue or Start fresh.
    Start fresh first records what was answered (XP, facts learned or missed, pace, study time) and the new session leaves
    those parts out, so nothing is counted twice. A saved session is also recorded and dropped if its content changed. */
-const RUNF=['k','again','shown','practice','rev','retry','ans','ord','el','txt','d'];
+const RUNF=['k','again','shown','practice','rev','retry','alt','ans','ord','el','txt','d'];
 const pqRow=(sid,fid)=>(PQ[sid]||[]).find(r=>'pq:'+r.id===fid);
 function snapRun(){if(!R||!R.key||R.closed)return;
   const steps=R.steps.map(s=>{const o={t:s.t.id,f:s.f.id};if(s.pq)o.pq=1;else if(s.q)o.qi=s.f.q.indexOf(s.q);RUNF.forEach(k=>{if(s[k]!=null&&s[k]!==false)o[k]=s[k]});return o});
@@ -1858,18 +1863,23 @@ async function impQ(x,where,P,mcOnly){
   const im=await P.ref(x.img,where);if(im)q.img=im;return q;
 }
 async function impLevel(lv,where,P){
-  const out=[];
+  const out=[],fIdx=[],nF=Array.isArray(lv.facts)?lv.facts.length:0;   // fIdx[i]: where the file's fact i+1 ended up in the level
   for(const [i,f] of (Array.isArray(lv.facts)?lv.facts:[]).entries()){const w=`${where}, fact ${i+1}`;
     if(!f||!String(f.t||'').trim()){P.err.push(`${w}: the fact text ("t") is missing, so it was skipped.`);continue}
     const q=[];for(const [j,x] of (Array.isArray(f.q)?f.q:[]).entries()){const r=await impQ(x,`${w}, question ${j+1}`,P);if(r)q.push(r)}
     if(!q.length){P.err.push(`${w}: has no usable questions, so it was skipped.`);continue}
-    const o=F(String(f.t).trim(),String(f.why||'').trim(),String(f.ex||'').trim(),...q),im=await P.ref(f.img,w);if(im)o.img=im;if(impAI(f))o.ai=true;out.push(o)}
+    const o=F(String(f.t).trim(),String(f.why||'').trim(),String(f.ex||'').trim(),...q),im=await P.ref(f.img,w);if(im)o.img=im;if(impAI(f))o.ai=true;fIdx[i]=out.length;out.push(o)}
   for(const [i,x] of (Array.isArray(lv.worked)?lv.worked:[]).entries()){const w=`${where}, worked example ${i+1}`;
     const prob=String(x&&(x.p||x.t)||'').trim(),steps=Array.isArray(x&&x.steps)?x.steps.map(v=>String(v).trim()).filter(Boolean):[];
     if(!prob||!steps.length){P.err.push(`${w}: needs a problem ("p") and its "steps", so it was skipped.`);continue}
-    const q=[];for(const [j,y] of (Array.isArray(x.q)?x.q:[]).slice(0,3).entries()){const r=await impQ(y,`${w}, question ${j+1}`,P,true);if(r)q.push(r)}
+    const q=[];for(const [j,y] of (Array.isArray(x.q)?x.q:[]).slice(0,5).entries()){const r=await impQ(y,`${w}, question ${j+1}`,P,true);if(r)q.push(r)}
     if(!q.length){P.err.push(`${w}: has no usable practice questions, so it was skipped.`);continue}
-    const o=W(prob,steps,String(x.ans||''),String(x.why||''),(Array.isArray(x.mistakes)?x.mistakes:[]).map(String),...q),im=await P.ref(x.img,w);if(im)o.img=im;if(impAI(x))o.ai=true;out.push(o)}
+    const o=W(prob,steps,String(x.ans||''),String(x.why||''),(Array.isArray(x.mistakes)?x.mistakes:[]).map(String),...q),im=await P.ref(x.img,w);if(im)o.img=im;if(impAI(x))o.ai=true;
+    // "after": n = the fact (counted from 1 in the file) whose method it practises; stored as that fact's place in the level ("af")
+    if(x.after!=null&&x.after!==''){const n=parseInt(x.after,10);
+      if(!(n>=1&&n<=nF))P.err.push(`${w}: "after" should be the number of a fact in this level (1 to ${nF}), so it's taught after all the level's facts.`);
+      else{let k=n-1;while(k>=0&&fIdx[k]==null)k--;if(k>=0)o.af=fIdx[k]}}
+    out.push(o)}
   return out;
 }
 // A level's extra notes live in their own column, so updating them never touches the level's facts or anyone's progress.
