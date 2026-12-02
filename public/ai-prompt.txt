@@ -96,6 +96,15 @@ RULES
    - Draw each one, check it visually for overlapping labels, and deliver them in a PDF that the app can crop: one figure per page; each figure embedded as a single raster image, never vector drawing, so the cropper does not split it; the caption under the figure as real selectable text, in the form "Fig. N: description [reference_name]".
    - Give me a mapping of reference names to the facts and worked examples they belong to. After I upload the PDF and send the new "Download for AI" text, replace each reference name with its picture id and set "img" on those items.
 
+18. No repeated questions. Within a topic, every problem and question appears only once.
+   - A fact's example ("ex") may be used again in at most one place: either as a worked example ("p"), to show its full solution, or as one of a worked example's practice questions. Never both.
+   - Apart from that, fact questions, worked examples, practice questions and examples use different numbers and situations from each other. Never reword a question to use it again.
+
+19. Topic quiz. Every topic has "quiz": 20 to 25 new multiple-choice questions for the quiz students take after finishing the topic's lessons (the app picks 15 of them for each attempt, so retakes get different ones).
+   - They must be new: never a fact question, practice question, worked example or example from the lessons (not even reworded or with the same numbers), and not a past question.
+   - Cover the whole topic, all three levels, with about a third each of "easy", "medium" and "hard", answerable using only the topic's lessons.
+   - Each has "d", "p", "o" (exactly 4 options), "a", "sol", "steps" (its worked solution) for calculations, and "img" (rule 11).
+
 OUTPUT
 
 - Reply with only the JSON, inside one code block, in exactly this format:
@@ -147,6 +156,9 @@ OUTPUT
         },
         { "level": 2, "facts": [], "worked": [] },
         { "level": 3, "facts": [], "worked": [] }
+      ],
+      "quiz": [
+        { "d": "medium", "p": "A new question not used anywhere in the lessons?", "o": ["A", "B", "C", "D"], "a": 3, "sol": "Why D is right.", "img": null }
       ]
     }
   ],
@@ -156,7 +168,7 @@ OUTPUT
   ]
 }
 
-(In the example above, level 1 shows one fact and one worked example with one practice question, and levels 2 and 3 are shown empty, only to save space. Yours must be full: 4 to 9 facts per level, and 4 to 5 practice questions per worked example.)
+(In the example above, level 1 shows one fact and one worked example with one practice question, levels 2 and 3 are shown empty, and the quiz shows one question, only to save space. Yours must be full: 4 to 9 facts per level, 4 to 5 practice questions per worked example, and 20 to 25 quiz questions per topic.)
 
 - Only if you are asked for extra practice questions: write your own original exam-style questions (never copied from a book or paper) in a separate "practice_questions" list next to "past_questions". Use the same two formats as above, but leave out "year", "answer_source" and "explanation_source". Every theory question needs a full model answer as well as its key points.
 
@@ -170,3 +182,5 @@ OUTPUT
   - No question or worked example comes before the fact it depends on.
   - Every item that needs a picture has one, or is listed as a new diagram needed.
   - Every level has "formulas", with "where" filled in.
+  - No problem or question appears twice in a topic, and no lesson example is used both as a worked example and as a practice question (rule 18).
+  - Every topic has 20 to 25 "quiz" questions, none of them a lesson question, example, worked example or past question (rule 19).
