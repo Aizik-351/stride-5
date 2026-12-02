@@ -18,13 +18,15 @@ RULES
 3. Fill the gaps. Where the materials do not cover a topic, or part of one, write it yourself from standard textbook knowledge for {{CATEGORY}} (search the web if you can), at the standard of the real exam, and set "source": "ai". Never leave a syllabus topic without lessons.
 
 4. Be correct. Double-check every fact, every answer and every step of arithmetic. If you are unsure of something, leave it out rather than guess.
+   - Verify every number by calculation (run it, don't estimate): every answer, every step, every option marked correct and every distractor that must be wrong.
+   - Use the units the course textbook uses (for example US customary units where the textbook uses them, SI where the notes use SI). Do not convert unless the question does.
 
 5. Every topic has exactly 3 levels, each clearly harder than the one before, never repeating earlier facts:
    - Level 1, easy: core definitions and basic ideas.
    - Level 2, medium: applying ideas and connecting concepts.
    - Level 3, hard: exam-standard questions and tricky distinctions.
 
-6. Each level has exactly 3 facts. Each fact has:
+6. Each level has 4 to 9 facts: as many as the level's content needs to be taught properly, never padded to reach a number. Each fact has:
    - "t": the fact in 1 to 2 sentences.
    - "why": an explanation of why it is true or how it works, in 2 to 4 sentences, for a secondary-school student.
    - "ex": a practical example, everyday scenario or exam-style illustration, or "" if none would help.
@@ -37,17 +39,21 @@ RULES
    - "tf": true or false, with "a" = true or false.
    - "in" (level 3 only): a short typed answer of 1 to 3 words, with "a" = a list of accepted lowercase answers. No LaTeX in typed answers.
 
-8. Calculation topics. If a topic involves calculations or numerical problem solving, set "calc": true and give every level 1 or 2 worked examples in "worked" (1 if the method is simple, 2 if it is harder). Each worked example has:
-   - "p": the problem with all data given.
-   - "steps": short steps showing the formula, every substitution and the arithmetic.
-   - "ans": the final answer with units.
-   - "why": why the answer is correct (a sense check or unit check).
-   - "mistakes": 2 to 3 common mistakes students make on this kind of problem.
-   - "q": 1 to 3 practice questions like it, all "mc", each with "d", "p", "o", "a", "steps" (its worked solution) and "sol".
-   - "source" and "img" as for facts.
+8. Calculation topics. If a topic involves calculations or numerical problem solving, set "calc": true and give it worked examples in "worked":
+   - Attach each worked example to the fact whose method it practises, with "after": n, where n is that fact's number in its level, counted from 1. A worked example comes straight after its fact in the lesson.
+   - A fact may have 0, 1 or 2 worked examples. Facts with no method to practise (definitions, "why" facts) have none. Every level of a calculation topic has at least one worked example.
+   - Each worked example has:
+     - "after": the fact it follows (see above).
+     - "p": the problem with all data given.
+     - "steps": short steps showing the formula, every substitution and the arithmetic.
+     - "ans": the final answer with units.
+     - "why": why the answer is correct (a sense check or unit check).
+     - "mistakes": 2 to 3 common mistakes students make on this kind of problem.
+     - "q": 4 to 5 practice questions, all "mc", all on the same method as the example but with different numbers or situations, so a student who gets one wrong is given a different one next time, not the same one again. Each has "d", "p", "o", "a", "steps" (its worked solution) and "sol".
+     - "source" and "img" as for facts.
    For other topics set "calc": false and "worked": [].
 
-9. "sessions": how many 15-minute study sessions a typical student needs to learn and practise the topic to exam standard, from 1 to 12. More for long, technical or calculation-heavy topics.
+9. "sessions": how many 15-minute study sessions a typical student needs to learn and practise the topic to exam standard: roughly one session for every 3 facts and worked examples in the topic (count all three levels, then round up), from 1 to 12. The app works out how much to teach per session from this number, so it must match the amount of content.
 
 10. Past questions (only if I gave you past question papers). Copy every multiple-choice question exactly as written, without rewording. Put the options in "o" without their letter labels.
    - "a": the 0-based index of the correct option. Take it from the paper's answer key and set "answer_source": "paper". If no answer key covers the question, work it out carefully and set "answer_source": "ai".
@@ -59,18 +65,36 @@ RULES
    Theory questions (essay, "describe", "explain", "show that", calculations to be written out): copy each part (a), (b)(i) and so on as its own question, exactly as written, with "k": "th" and:
    - "ctx": the shared text the part depends on (the question's introduction or scenario), copied exactly; "" if none.
    - "p": the part itself, exactly as written. "marks": its marks from the paper (or your estimate if none are shown).
-   - "points": the key points a full-marks answer must contain, one per mark or per idea, each { "t": the point in one sentence, "kw": 2 to 6 short phrases or values, any one of which shows the point was made, "m": marks for that point }. Students' answers are checked by looking for these phrases, so give the common ways of saying the point (for example ["absolutely integrable", "absolutely summable", "integral of |x(t)| is finite"]). Join words with " + " when all of them must appear (for example "finite + discontinuities"). Use plain words and numbers in "kw", never LaTeX.
+   - "points": the key points a full-marks answer must contain, one per mark or per idea, each { "t": the point in one sentence, "kw": 2 to 6 short phrases or values, any one of which shows the point was made, "m": marks for that point }. Students' answers are checked by looking for these phrases, so give the common ways of saying the point (for example ["absolutely integrable", "absolutely summable", "integral of |x(t)| is finite"]). Join words with " + " when all of them must appear (for example "finite + discontinuities"). Use plain words and numbers in "kw", never LaTeX. Avoid single words or digits that would appear in almost any answer (such as "1", "and", "memory"): use phrases and specific values.
    - "final": the correct final answer(s) a student would end with, as a list of 1 to 6 short phrases or values, any one of which counts (for example ["2.5 A", "2.5 amps", "2.5 amperes"]). Join words with " + " when all of them must appear (for example "x = 2 + x = -3" for two answers). Students earn XP for the final answer alone, and more for the key points in their workings. Use plain words and numbers, never LaTeX. For a "describe" or "explain" question, give the main conclusion in a few words.
-   - "model": a model answer worth full marks, as a student should write it.
+   - "model": a full model answer worth full marks, written out as a student should write it (not just the key points), with the working for calculations.
    - "topic", "year", "d" and "img" as above. No "o", "a", "sol" or source fields.
 
-11. Pictures. Use "img" only where a picture genuinely helps. Its value must be either the id from a [FIGURE id: caption] marker in the materials (for example "i1abc2de"), or the file name of an image I attached. Otherwise use null. Never invent ids. A question that uses a picture must refer to it ("Study the diagram above.") and be answerable by looking at it. Several past questions may share one picture.
+11. Pictures and diagrams.
+   - "img" must be either the id from a [FIGURE id: caption] marker in the materials (for example "i1abc2de"), or the file name of an image I attached. Otherwise use null. Never invent ids.
+   - Any fact, worked example or part of a lesson that asks students to picture a shape, setup, circuit, mechanism, process, graph or photo must have a diagram. This includes every circuit in a worked example, every graph described in words (for example viscosity against temperature, v–t graphs), every geometric argument (for example the unit-circle proof that sin x/x → 1), every 3-D idea (surfaces, vectors, fields) and every physical setup (tanks, pipes, beams, pulleys). Skip a diagram only for pure algebra, definitions or matrix arithmetic, where a picture adds nothing.
+   - Use an existing picture from the app when it already shows the idea. Where no picture fits, set "img" to null and, after the code block, list the new diagrams needed (topic, level, fact or worked example, and what the diagram must show).
+   - When the explanation relies on the picture, refer to it in the text ("see the diagram"). A question that uses a picture must refer to it ("Study the diagram above.") and be answerable by looking at it. Several past questions may share one picture.
 
 12. Maths and chemistry formatting. Write every formula, power, fraction or equation in LaTeX inside \( and \), for example \(\dfrac{22}{44} = 0.5\ \text{mol}\) (use \dfrac for fractions), \(x^{2}\), \(6.02 \times 10^{23}\). Write chemical formulas and equations with \ce{} inside \( \), for example \(\ce{H2O}\), \(\ce{2H2 + O2 -> 2H2O}\), \(\ce{Na+}\). Because the reply is JSON, every backslash must be doubled inside JSON strings: write "\\(\\dfrac{1}{2}\\)" and "\\(\\ce{H2O}\\)". Plain words stay plain text.
 
 13. Extra notes (optional). Each level may have "extra_notes": a Markdown string of 150–600 words that goes deeper than the facts: derivations, why methods work, background maths the level depends on, and connections between ideas. Use ## / ### headings, short paragraphs, lists and tables. Write maths in LaTeX with \( \) inline and \[ \] for displayed formulas (double the backslashes in JSON). Do not repeat the facts word for word.
 
-14. Formulas. Each level that uses formulas must have "formulas": a list of every formula, law written as an equation, and standard relationship that the level teaches or uses. Each item has "name" (short, e.g. "Number of moles"), "formula" (LaTeX without \( \) around it, e.g. "n = \dfrac{m}{M}"; double the backslashes in JSON) and "where" (what each symbol means, with units; symbols in LaTeX inside \( \)). Do not list worked numbers or chemical reaction equations. Students download these as a formulas sheet for the topic or the whole subject. A level with no formulas has "formulas": [].
+14. Formulas. Each level that uses formulas must have "formulas": a list of every formula, law written as an equation, and standard relationship that the level teaches or uses. Put each formula in the level where it is first taught. Each item has "name" (short, e.g. "Number of moles"), "formula" (LaTeX without \( \) around it, e.g. "n = \dfrac{m}{M}"; double the backslashes in JSON) and "where" (what each symbol means, with units; symbols in LaTeX inside \( \)), never left empty. Do not list worked numbers or chemical reaction equations. Students download these as a formulas sheet for the topic or the whole subject. A level with no formulas has "formulas": [].
+
+15. Order of teaching. Never let a student meet a concept before it is taught.
+   - A worked example's "after" must point to the fact that explains its method, or a later one, never an earlier one.
+   - Every question (fact questions, worked-example practice questions, past and practice questions) must be answerable using only facts from its own level or earlier levels, plus the worked examples before it. If a question needs a later idea, move the question or move the fact.
+   - Within a level, put facts in teaching order: definitions first, then the facts that build on them.
+
+16. Full syllabus coverage, including the "hidden" parts.
+   - Cover every sub-type, case and named variant the syllabus or materials mention, each with its own fact or a clear place in a fact. Example: under types of fluids, cover ideal fluid, Newtonian, non-Newtonian (pseudoplastic, dilatant), ideal plastic (Bingham), ideal solid and viscoelastic fluids.
+   - Where a topic has both a one-variable and a several-variable version at this level, teach both. Example: under limits and continuity, include limits and continuity of f(x, y): path independence, the two-path test, the polar-coordinates method, and the fact that having partial derivatives does not guarantee continuity.
+   - Use the room that 4 to 9 facts per level gives: never drop syllabus content to save space. Move only minor background points into extra_notes.
+
+17. Diagram files (only when I ask you to draw the diagrams yourself).
+   - Draw each one, check it visually for overlapping labels, and deliver them in a PDF that the app can crop: one figure per page; each figure embedded as a single raster image, never vector drawing, so the cropper does not split it; the caption under the figure as real selectable text, in the form "Fig. N: description [reference_name]".
+   - Give me a mapping of reference names to the facts and worked examples they belong to. After I upload the PDF and send the new "Download for AI" text, replace each reference name with its picture id and set "img" on those items.
 
 OUTPUT
 
@@ -83,8 +107,8 @@ OUTPUT
     {
       "name": "Topic name",
       "objectives": ["up to 6 objectives or sub-topics, close to the syllabus wording"],
-      "calc": false,
-      "sessions": 3,
+      "calc": true,
+      "sessions": 6,
       "levels": [
         {
           "level": 1,
@@ -101,7 +125,21 @@ OUTPUT
               ]
             }
           ],
-          "worked": [],
+          "worked": [
+            {
+              "after": 1,
+              "p": "The problem with all data given.",
+              "steps": ["Formula", "Substitution", "Arithmetic"],
+              "ans": "The answer with units",
+              "why": "Sense check or unit check.",
+              "mistakes": ["Common mistake 1", "Common mistake 2"],
+              "source": "ai",
+              "img": null,
+              "q": [
+                { "k": "mc", "d": "easy", "p": "Practice question 1?", "o": ["A", "B", "C", "D"], "a": 1, "steps": ["Its worked solution"], "sol": "Why B is right." }
+              ]
+            }
+          ],
           "formulas": [
             { "name": "Number of moles", "formula": "n = \\dfrac{m}{M}", "where": "\\(m\\) mass in g, \\(M\\) molar mass in g/mol" }
           ],
@@ -118,8 +156,17 @@ OUTPUT
   ]
 }
 
-(In the example above, levels 2 and 3 are shown empty only to save space. Yours must be full.)
+(In the example above, level 1 shows one fact and one worked example with one practice question, and levels 2 and 3 are shown empty, only to save space. Yours must be full: 4 to 9 facts per level, and 4 to 5 practice questions per worked example.)
 
-- Only if you are asked for extra practice questions: write your own original exam-style questions (never copied from a book or paper) in a separate "practice_questions" list next to "past_questions". Use the same two formats as above, but leave out "year", "answer_source" and "explanation_source".
+- Only if you are asked for extra practice questions: write your own original exam-style questions (never copied from a book or paper) in a separate "practice_questions" list next to "past_questions". Use the same two formats as above, but leave out "year", "answer_source" and "explanation_source". Every theory question needs a full model answer as well as its key points.
 
 - If everything will not fit in one reply, split it into batches of whole topics. Each batch must be a complete JSON file in the same format, with the same "course", some of the topics, and the past questions for those topics. After the code block, add one line: "Batch 1 of N. Reply next for the next batch." Never cut a topic in half.
+
+- Before replying, check:
+  - JSON is valid, backslashes are doubled and every \( has a matching \).
+  - Each level has 4 to 9 facts, each fact has exactly 2 questions, and each worked example has an "after" that points to an existing fact in its level and 4 to 5 practice questions.
+  - "sessions" matches the amount of content (rule 9).
+  - Topic names match the app exactly.
+  - No question or worked example comes before the fact it depends on.
+  - Every item that needs a picture has one, or is listed as a new diagram needed.
+  - Every level has "formulas", with "where" filled in.
