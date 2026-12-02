@@ -1046,7 +1046,11 @@ async function startTopic(id,again,practice){
   const norms=fs.filter(f=>!f.w),works=fs.filter(f=>f.w);
   const take=(arr,n)=>{let a=arr.filter(f=>!seen(f)).slice(0,n);if(a.length<n)a=a.concat(arr.filter(f=>seen(f)&&seen(f).b<1).slice(0,n-a.length));return a};
   let per=3;if(t.unit&&!t.sub.builtin&&uSess(t.unit)){const [tot]=uItems(t.sub,t.unit);per=Math.max(1,Math.min(3,Math.round(tot/uSess(t.unit))))}
-  const picks=take(norms,works.length?Math.min(2,per):per).concat(take(works,works.length&&per<2?1:2));
+  // Worked examples build on the level's facts, so they're only picked once every fact in the level is learned:
+  // learned in earlier sessions or picked in this one. Until then the session takes facts only.
+  const nPicks=take(norms,works.length?Math.min(2,per):per),nIds=new Set(nPicks.map(f=>f.id));
+  const factsCovered=norms.every(f=>nIds.has(f.id)||(seen(f)&&seen(f).b>=1));
+  const picks=nPicks.concat(factsCovered?take(works,works.length&&per<2?1:2):[]);
   const ids=new Set(picks.map(f=>f.id));
   // nothing new to learn here right now: offer to redo a level instead
   if(!picks.length&&askRedo(t,mastered(t)?'You\'ve learned everything in this topic.':'You\'ve learned everything that\'s ready in this topic so far.'))return;
