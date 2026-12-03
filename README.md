@@ -169,7 +169,7 @@ Admin → subject → **Past questions** → choose files (PDF, photos or JSON) 
 
 **Worked examples.** In a course file, each worked example can have `"after": n`, the fact (counted from 1 in its level) whose method it practises, and up to 5 practice questions. A worked example is taught straight after its fact, once that fact and the ones before it are learned or in the same lesson; without `"after"`, it waits until every fact in its level is learned. Each lesson asks one of its practice questions, a different one each time, and a wrong answer brings back another one like it before the lesson ends.
 
-**Topic quiz questions.** Each topic in a course file can have a `"quiz_questions"` list of 20 to 25 new questions, in the lesson question format (`"mc"`, `"tf"`, and `"in"` typed answers for hard ones), used only in that topic's quiz. A topic with quiz questions is quizzed on 15 of them plus up to 5 real past questions (more past questions if the list is short), never on its lesson questions; without them, the quiz mixes lesson questions and past questions as before. Quiz questions never appear in past- or practice-question practice. Importing leaves out any quiz question that repeats one of the topic's lesson questions, examples or worked problems, and says so. Admins see them under **Past questions**, labelled **Topic quiz**. (An older `"quiz"` list is read the same way.)
+**Topic quiz questions.** Each topic in a course file can have a `"quiz_questions"` list of 20 to 25 new questions, in the lesson question format (`"mc"`, `"tf"`, and `"in"` typed answers for hard ones), used only in that topic's quiz. A topic with quiz questions is quizzed on 15 questions: up to 5 of the topic's past multiple-choice questions (chosen at random; theory past questions stay in the past-questions section), the rest from its quiz questions, and more past questions if the quiz questions run out; a pool of 15 or fewer is used whole. Retakes prefer questions the student didn't get in their last attempt, and the order is shuffled. Past questions show a **Past question · year** badge and their picture, and the results show their explanation and steps, with "Answer worked out, not from the paper's key." when the answer wasn't on the paper. Questions are tracked by a stable id (topic, year and question text), so this survives a re-import. Without quiz questions, the quiz mixes lesson questions and past questions as before. Quiz questions never appear in past- or practice-question practice. Importing leaves out any quiz question that repeats one of the topic's lesson questions, examples or worked problems, and says so. Admins see them under **Past questions**, labelled **Topic quiz**. (An older `"quiz"` list is read the same way.)
 
 **Formulas.** Each level in a course file can have an optional `"formulas"` list: `[{ "name": "Number of moles", "formula": "n = \\dfrac{m}{M}", "where": "\\(m\\) mass in g, \\(M\\) molar mass in g/mol" }]` (LaTeX without `\( \)` around the formula; double the backslashes in JSON). Students download a topic's formulas from **Formulas (PDF)** on its card, or a whole subject's from **Download formulas (PDF)** on the course page (one section per topic). The PDF has the Stride logo and name watermarked on every page. For a topic without a formulas list, Claude writes one from its lessons when AI is on (saved per student, and rewritten if the lessons change); otherwise the equations are picked out of its facts, worked examples and extra notes (worked-out numbers and chemical reactions are left out). Importing a level with only `"formulas"` (no facts) updates the formulas of a level already there. Formula lists need the `formulas` column, so run the latest `supabase/schema.sql` once.
 
@@ -242,6 +242,7 @@ To confirm it's working, run `select * from cron.job_run_details order by start_
 
 ```
 public/index.html     the app
+public/quiz-pool.js   which questions go into a topic quiz attempt (tested on its own)
 public/manifest.json  lets phones install it to the home screen
 api/ai.js             server: calls Claude with your key, enforces student limits
 api/admin.js          server: checks the admin passcode
@@ -252,4 +253,9 @@ public/pdfjs/         PDF reader (bundled, Mozilla pdf.js)
 public/katex/         maths display (bundled, KaTeX)
 supabase/reminders.sql  schedules the reminder check every 15 minutes
 supabase/schema.sql   database tables and security rules
+tests/                checks run with `npm test`
 ```
+
+## Tests
+
+There is no build step: Vercel serves `public/` as it is. `npm test` (Node 18 or later, no install needed) checks that the app's script parses and tests the topic quiz's question picking in `public/quiz-pool.js`.
