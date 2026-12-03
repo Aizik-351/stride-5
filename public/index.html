@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
+<script src="/quiz-pool.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: upbeat coach, short sentences, honest about pace
@@ -2140,17 +2141,22 @@ let QZ=null;
 const quizDone=id=>S.quiz&&S.quiz[id];
 const quizPassed=id=>!!(quizDone(id)&&quizDone(id).passed);
 function quizReady(t){if(!t||!t.unit||t.sub.builtin)return false;const n=uSess(t.unit);return n?uProg(t.sub,t.unit)>=n-1e-6:mastered(t)}
+// One quiz or past question as a quiz item: a stable id for "seen recently", and for past questions the year and
+// whether the answer was worked out rather than taken from the paper's key.
+function quizItem(t,r){const q=pqQ(r),past=!r.q.qz,yr=past&&r.year?String(r.year):'';
+  return{q,f:{id:'pq:'+r.id,t:q.p,why:q.sol||'',L:2},fid:'pq:'+r.id,pq:true,qz:!!r.q.qz,yr,aiAns:past&&!!r.q.ai_answer,sid:StrideQuiz.stableId(t.title,yr,q.p,r.q.id)}}
 function buildQuiz(t,avoid){const later=x=>avoid&&avoid.has(x.fid)?1:0;   // after Start fresh: questions just answered go last
   const own=[];allFacts(t).forEach(f=>(f.q||[]).forEach(q=>{if(q.k==='mc'||q.k==='tf')own.push({q,f,fid:f.id})}));
   const usable=q=>q.k==='tf'?typeof q.a==='boolean':q.k==='in'?Array.isArray(q.a)&&q.a.length>0:Number.isInteger(q.a)&&Array.isArray(q.o);
   const rows=(PQ[t.sub.id]||[]).filter(r=>r.unit===t.id&&r.q&&!r.q.hidden&&usable(r.q)&&(r.q.qz||r.q.k!=='in'&&r.q.k!=='tf')),by=(a,b)=>later(a)-later(b);
-  const mk=r=>{const q=pqQ(r);return{q,f:{id:'pq:'+r.id,t:q.p,why:q.sol||'',L:2},fid:'pq:'+r.id,pq:true,qz:!!r.q.qz}},ord=x=>Object.assign(x,{order:x.q.k==='mc'?shuffle(x.q.o.map((_,i)=>i)):[1,0]});
-  // A topic with its own quiz questions ("quiz" in the course file) is quizzed on those plus up to 5 real past questions
-  // (more if the list is short), never on lesson questions. Without them, the quiz mixes lesson and past questions as before.
-  const qz=rows.filter(r=>r.q.qz).map(mk);
-  if(qz.length){const past=shuffle(rows.filter(r=>!r.q.qz&&!r.q.pr).map(mk)).sort(by);
-    return shuffle(past.slice(0,5).concat(shuffle(qz).sort(by),past.slice(5)).slice(0,QUIZ_N)).map(ord)}
-  const pq=rows.filter(r=>!r.q.qz).map(mk);
+  const ord=x=>Object.assign(x,{order:x.q.k==='mc'?shuffle(x.q.o.map((_,i)=>i)):[1,0]});
+  // A topic with its own quiz questions ("quiz_questions") is quizzed on those plus its past multiple-choice questions
+  // (see quiz-pool.js: up to 5 past, the rest quiz questions, avoiding the last attempt's), never on lesson questions.
+  // Without them, the quiz mixes lesson and past questions as before.
+  const qz=rows.filter(r=>r.q.qz).map(r=>quizItem(t,r));
+  if(qz.length){const past=rows.filter(r=>StrideQuiz.isPastMCQ(r.q)).map(r=>quizItem(t,r)),recent=new Set((S.qrecent||{})[t.id]||[]);
+    return StrideQuiz.pickQuiz({quiz:qz,past,recent,avoid:x=>!!(avoid&&avoid.has(x.fid)),n:QUIZ_N,maxPast:5}).map(ord)}
+  const pq=rows.filter(r=>!r.q.qz).map(r=>quizItem(t,r));
   const seen=new Set(),first=[],rest=[];shuffle(own).forEach(x=>{(seen.has(x.fid)?rest:first).push(x);seen.add(x.fid)});
   return shuffle(shuffle(pq).sort((a,b)=>later(a)-later(b)).slice(0,5).concat(first,rest).sort((a,b)=>later(a)-later(b)).slice(0,QUIZ_N)).map(x=>Object.assign(x,{order:x.q.k==='mc'?shuffle(x.q.o.map((_,i)=>i)):[1,0]}));
 }
@@ -2175,6 +2181,7 @@ function renderQuizIntro(id,avoid){
   show('qz');
 }
 function startQuiz(id,items){
+  const sids=items.map(x=>x.sid).filter(Boolean);if(sids.length){S.qrecent=S.qrecent||{};S.qrecent[id]=sids;save()}
   const t=byId(id);QZ={id,t,items,i:0,carry:0,ans:[],timer:null,t0:0,lim:0,pick:null,quitArm:false,started:Date.now()};$('#lback').hidden=true;
   show('lesson');qStep();
 }
@@ -2182,8 +2189,8 @@ function qStep(){
   const it=QZ.items[QZ.i];setFlag(null);if(!it)return qFinish();
   const d=diffOf(it.q,it.f,QZ.t),base=tlim(d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base+carry;QZ.t0=Date.now()-(QZ.el0||0)*1000;QZ.el0=0;QZ.pick=QZ.pick0!=null?QZ.pick0:null;QZ.pkAt=QZ.pick0!=null?QZ.pkAt0:null;QZ.pick0=QZ.pkAt0=null;quizSnap();save();
   $('#lbar').style.width=Math.round(100*QZ.i/QZ.items.length)+'%';$('#combo').textContent=`${QZ.i+1} of ${QZ.items.length}`;
-  const q=it.q,opts=q.k==='mc'?it.order.map(i=>`<button class="opt" data-v="${i}">${esc(q.o[i])}</button>`).join(''):q.k==='in'?'':'<button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button>';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?'<em>Past question</em>':''}</span><p class="help" style="margin:4px 0 0">${base}s${carry?` + ${carry}s carried over`:''}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
+  const q=it.q,opts=q.k==='mc'?it.order.map((i,pos)=>`<button class="opt" data-v="${pos}">${esc(q.o[i])}</button>`).join(''):q.k==='in'?'':'<button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button>';
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?`<em>Past question${it.yr?' · '+esc(it.yr):''}</em>`:''}</span><p class="help" style="margin:4px 0 0">${base}s${carry?` + ${carry}s carried over`:''}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
   math($('#stage'));
   const a=$('#act');a.className='act';a.innerHTML=`<button class="btn blue" id="qnext">${QZ.i+1<QZ.items.length?'Skip':'Skip and finish'}</button>`;
   const setBtn=()=>{$('#qnext').textContent=QZ.pick==null?(QZ.i+1<QZ.items.length?'Skip':'Skip and finish'):(QZ.i+1<QZ.items.length?'Next':'Finish quiz')};
@@ -2198,7 +2205,7 @@ function qStep(){
 function quizSnap(){if(!QZ||QZ.i>=QZ.items.length)return;const el=QZ.t0?Math.max(0,Math.min(QZ.lim,(Date.now()-QZ.t0)/1000)):0;
   putRun('qz|'+QZ.id,{quiz:1,id:QZ.id,i:QZ.i,carry:QZ.cc||0,el,pick:QZ.pick,pkAt:QZ.pkAt,ans:QZ.ans,started:QZ.started,items:QZ.items.map(it=>({fid:it.fid,pq:it.pq?1:0,qi:it.pq?0:(it.f.q||[]).indexOf(it.q),order:it.order}))})}
 function quizFromRun(r){const t=byId(r.id);if(!t||!t.sub)return null;
-  try{return{id:r.id,t,items:r.items.map(x=>{if(x.pq){const row=pqRow(t.sub.id,x.fid);if(!row)throw 0;const q=pqQ(row);return{q,f:{id:x.fid,t:q.p,why:q.sol||'',L:2},fid:x.fid,pq:true,qz:!!row.q.qz,order:x.order}}
+  try{return{id:r.id,t,items:r.items.map(x=>{if(x.pq){const row=pqRow(t.sub.id,x.fid);if(!row)throw 0;return Object.assign(quizItem(t,row),{order:x.order})}
     const f=allFacts(t).find(f=>f.id===x.fid),q=f&&(f.q||[])[x.qi];if(!q)throw 0;return{q,f,fid:x.fid,order:x.order}})}}catch(e){return null}}
 function getQuizRun(key){const r=S.runs[key],Z=quizFromRun(r);if(!Z||!(r.i>0||r.el>=1)||r.i>=Z.items.length)return null;return{quiz:true,Z,i:r.i,r}}
 function resumeQuiz(run){const r=run.r,Z=run.Z;
@@ -2222,7 +2229,7 @@ function typedOK(q,v){const n=norm(v),acc=(q.a||[]).map(norm);return acc.include
 function qNext(timeout){
   if(!QZ)return;clearInterval(QZ.timer);$('#cd').hidden=true;$('#cd').dataset.n='';
   const it=QZ.items[QZ.i],el=Math.min(QZ.lim,(Date.now()-QZ.t0)/1000),pick=timeout&&!(QZ.pkAt<=QZ.lim)?null:QZ.pick;
-  const ok=pick!=null&&(it.q.k==='mc'?+pick===it.q.a:it.q.k==='in'?typedOK(it.q,pick):(pick==='1')===!!it.q.a);
+  const ok=pick!=null&&(it.q.k==='mc'?StrideQuiz.mcRight(it.order,pick,it.q.a):it.q.k==='in'?typedOK(it.q,pick):(pick==='1')===!!it.q.a);
   QZ.ans.push({pick,ok,time:el,timeout:timeout&&QZ.pick==null});
   QZ.carry=timeout?0:Math.max(0,QZ.lim-el);QZ.i++;qStep();
 }
@@ -2242,13 +2249,13 @@ function qFinish(){
   save();pushBoard();QZ=null;
   const wrongFacts=[...new Set(Z.items.filter((it,k)=>!Z.ans[k].ok&&!it.pq).map(it=>it.fid))];
   const C=2*Math.PI*50,used=Z.ans.reduce((x,a)=>x+a.time,0);
-  const ansTxt=(q,v)=>v==null?'No answer':q.k==='mc'?q.o[+v]:q.k==='in'?v:(v==='1'?'True':'False'),right_=q=>q.k==='mc'?q.o[q.a]:q.k==='in'?q.a[0]:(q.a?'True':'False');
+  const ansTxt=(q,v,it)=>v==null?'No answer':q.k==='mc'?q.o[it.order[+v]]:q.k==='in'?v:(v==='1'?'True':'False'),right_=q=>q.k==='mc'?q.o[q.a]:q.k==='in'?q.a[0]:(q.a?'True':'False');
   $('#qz').innerHTML=`<div class="dwrap pop" style="padding-bottom:10px"><div class="ring" style="margin:0 auto;width:150px;height:150px;color:${passed?'var(--ok)':'var(--bad)'}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" style="fill:none;stroke:var(--line);stroke-width:12"/><circle cx="60" cy="60" r="50" style="fill:none;stroke:currentColor;stroke-width:12;stroke-linecap:round;stroke-dasharray:${C};stroke-dashoffset:${C*(1-right/Math.max(1,n))}"/></svg><div class="rtxt" style="color:var(--ink)"><b>${pct}%</b><span>${right} of ${n}</span></div></div>
     <h1 style="margin-top:14px">${passed?(firstPass?'Topic mastered!':'Passed again'):'Not quite yet'}</h1>
     <div class="msg ${passed?'good':'bad'}">${passed?`${esc(t.title)} is now marked Mastered.${firstPass?' +50 bonus XP.':''}`:`You need ${Math.round(QUIZ_PASS*100)}% to pass. The ${n-right} question${n-right===1?'':'s'} you missed are below, and their facts are added to your review.`}</div>
     <div class="msg">+${xp} XP · ${fmtS(used)} used · best score ${S.quiz[id].best}%</div>
     ${passed?'':`<button class="btn blue" id="qreview">Review what I missed</button>`}<button class="btn ${passed?'blue':'ghost'}" id="qagain">${passed?'Back to the subject':'Retake the quiz'}</button>${passed?'':'<button class="btn ghost" id="qdone">Back to the subject</button>'}</div>
-    <h2>Your answers</h2><div style="margin:0 14px 30px">${Z.items.map((it,k)=>{const a=Z.ans[k],q=it.q;const ft=flagTarget(t,it.f,it.q);return `<div class="rcard"><div class="meta2">Question ${k+1}${it.pq&&!it.qz?' · past question':''} · ${fmtS(a.time)}${a.timeout?' · time ran out':''}${ft?`<button class="linkb qflag" data-qflag="${k}">${FLAGS.has(ft.item)?'Flagged':'Flag a problem'}</button>`:''}</div><p style="font-weight:800;margin:0 0 6px">${esc(q.p)}</p>${figHtml(q.img)}<p style="margin:4px 0;color:${a.ok?'var(--ok)':'var(--bad)'};font-weight:800">${a.ok?'✓':'✗'} Your answer: ${esc(ansTxt(q,a.pick))}</p>${a.ok?'':`<p style="margin:4px 0;font-weight:800">Correct answer: ${esc(right_(q))}</p>`}${q.sol||it.f.why?`<details${a.ok?'':' open'}><summary>Why</summary><p class="help" style="margin:4px 0 0">${esc(q.sol||it.f.why)}</p>${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}</div>`}).join('')}</div>`;
+    <h2>Your answers</h2><div style="margin:0 14px 30px">${Z.items.map((it,k)=>{const a=Z.ans[k],q=it.q;const ft=flagTarget(t,it.f,it.q);return `<div class="rcard"><div class="meta2">Question ${k+1}${it.pq&&!it.qz?` · past question${it.yr?' · '+esc(it.yr):''}`:''} · ${fmtS(a.time)}${a.timeout?' · time ran out':''}${ft?`<button class="linkb qflag" data-qflag="${k}">${FLAGS.has(ft.item)?'Flagged':'Flag a problem'}</button>`:''}</div><p style="font-weight:800;margin:0 0 6px">${esc(q.p)}</p>${figHtml(q.img)}<p style="margin:4px 0;color:${a.ok?'var(--ok)':'var(--bad)'};font-weight:800">${a.ok?'✓':'✗'} Your answer: ${esc(ansTxt(q,a.pick,it))}</p>${a.ok?'':`<p style="margin:4px 0;font-weight:800">Correct answer: ${esc(right_(q))}</p>`}${q.sol||it.f.why?`<details${a.ok?'':' open'}><summary>Why</summary><p class="help" style="margin:4px 0 0">${esc(q.sol||it.f.why)}</p>${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}${it.aiAns?'<p class="help" style="margin:6px 0 0;color:var(--mute)">Answer worked out, not from the paper\'s key.</p>':''}</div>`}).join('')}</div>`;
   math($('#qz'));show('qz');
   $('#qz').querySelectorAll('[data-qflag]').forEach(b=>b.onclick=()=>{const it=Z.items[+b.dataset.qflag];openFlag(flagTarget(t,it.f,it.q),()=>{b.textContent=FLAGS.has(flagTarget(t,it.f,it.q).item)?'Flagged':'Flag a problem'})});
   const back=()=>t.sub?renderSubj(t.sub.id):goHome();
