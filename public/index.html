@@ -1916,6 +1916,10 @@ async function importCourse(data,label,target,files,P){
     if(typeof t.calc==='boolean')u.calc=t.calc;
     if(t.sessions!=null&&t.sessions!==''&&isFinite(+t.sessions))u.sessions=Math.max(0,Math.min(40,Math.round(+t.sessions)));
     plan.push([u,t])}
+  // topic order follows the file: its topics first, in file order (the same unit objects, so ids, lessons and progress
+  // stay), then any course topics the file doesn't mention, in their old order (never deleted). A file with no topics
+  // (only past or practice questions) leaves the order alone.
+  if(plan.length){const inFile=[...new Set(plan.map(([u])=>u))];s.units=inFile.concat(s.units.filter(u=>!inFile.includes(u)))}
   loading(true,`${label}: saving ${s.title}…`);
   await saveSubj(s);if(made)SUBS.push(s);
   await loadImages(s.id).catch(()=>{});
