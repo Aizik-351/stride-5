@@ -169,7 +169,15 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .fxdoc h2{font:600 20px Fredoka,sans-serif;color:#2446f5;margin:20px 0 6px;padding-top:4px;border-top:1px solid #dfe3f0}
 .fxdoc .fxi{padding:9px 0;border-bottom:1px solid #eef0f6;break-inside:avoid;page-break-inside:avoid}.fxdoc .fxi b{font-weight:800}.fxdoc .fxf{margin:2px 0}.fxdoc .fxf mjx-container[display="true"]{margin:6px 0!important;text-align:left!important}.fxdoc mjx-container svg{overflow:visible}
 .fxdoc .fxi p{margin:0;font-size:13px;color:#3d4256}.fxdoc .fxc{color:#6b7085!important;font-style:italic}
+.fxdoc figure.fig img{max-height:70mm;border-color:#dfe3f0}.fxdoc .pkb{padding:5px 0}
+.fxdoc .pkday{font:600 22px Fredoka,sans-serif;color:#1b1d2a;margin:6px 0 0;padding:8px 12px;background:#eef1ff;border-radius:10px}
+.fxdoc .pksub{font:600 18px Fredoka,sans-serif;color:#2446f5;margin:4px 0 0}.fxdoc .pkses{font:700 14px Nunito,sans-serif;color:#5b6075;text-transform:uppercase;letter-spacing:.4px;margin:6px 0 0;border-bottom:1px solid #dfe3f0;padding-bottom:4px}
+.fxdoc .pkit{border:1px solid #dfe3f0;border-radius:10px;padding:10px 12px}.fxdoc .pkit .tag{display:block;background:none;padding:0;border-radius:0;font:700 12px Nunito,sans-serif;color:#2446f5;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.fxdoc .pkit .big{font-weight:800;margin:0 0 6px}.fxdoc .pkit h5{font:800 13px Nunito,sans-serif;margin:8px 0 2px;color:#3d4256}.fxdoc .pkit p,.fxdoc .pkit li{font-size:14px;margin:0 0 4px}
+.fxdoc .pkit ol,.fxdoc .pkit ul{margin:2px 0 4px;padding-left:22px}.fxdoc .pkq{margin:6px 0 0;font-size:14px}.fxdoc .pkq .o{display:block;padding-left:18px}
+.fxdoc .pkans p{font-size:13px;margin:0 0 5px}.fxdoc .pknote{font-size:13px;color:#6b7085;font-style:italic;margin:4px 0}
 .admsearch{margin:0 14px 14px}.admsearch .help{margin:6px 4px 0;min-height:0}.admsearch .help:empty{display:none}
+.pkcard .pkbtns{display:flex;gap:8px;flex:none}.pkcard .btn{min-height:44px;padding:8px 14px;font-size:16px}
 .tgl{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:4px}
 .tgs{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center;width:100%;background:none;border:0;padding:5px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .tgs .dot{width:10px;height:10px;border-radius:50%}
@@ -568,7 +576,7 @@ function goHome(){renderHome();show('home')}
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}${fxLink(t)}</span>${CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}${fxLink(t)}${pkLink(t)}</span>${CHEV}</div>`}
   return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
@@ -591,6 +599,7 @@ function renderHome(){
   </section>
   ${studyCard()}
   ${targetBanner(tp)}
+  ${ADMIN&&planSubs().some(activeS)?`<div class="rev pkcard"><p><b>Study packs.</b> Your target lessons as a PDF: facts, worked examples, practice questions and any topic quiz, with answers at the back.</p><span class="pkbtns">${tp.tm?'<button class="btn sun" id="pkToday">Today</button>':''}<button class="btn ghost" id="pkWeek">This week</button></span></div>`:''}
   ${installCard()}
   ${S.plan.subs.length&&!Object.values(S.plan.tt).some(r=>r&&r.on)?`<div class="rev"><p><b>Set up your timetable.</b> Choose your study days, or let the app create a timetable for you.</p><button class="btn sun" data-plan="1">Set up</button></div>`:''}
   ${st&&!(S.day&&S.day.d===d)&&!xpT?`<div class="warn">${FLAME}<p>Your ${st}-day streak ends at midnight. One new lesson keeps it alive.</p></div>`:''}
@@ -610,6 +619,7 @@ function renderHome(){
   $('#chNick').onclick=()=>renderNick(true);$('#signOut').onclick=async()=>{await pushBoard();try{localStorage.removeItem(ownKey())}catch(e){}await signOutHere();location.reload()};
   if(!ADMIN)$('#adminCode').onclick=()=>{$('#pmodal').hidden=false;$('#pcode').value='';$('#pcode').focus()};
   $('#go').onclick=()=>cur?startTopic(cur.id):renderReg(false);
+  const pt=$('#pkToday');if(pt)pt.onclick=()=>downloadPack(1);const pw=$('#pkWeek');if(pw)pw.onclick=()=>downloadPack(7);
   $('#lbBtn').onclick=()=>openBoard(boardTab);bindInstall();
   if(ADMIN)$('#adBtn').onclick=renderAdmin;
   if(due)$('#review').onclick=()=>{const run=getRun('rev');if(run)return askResume(run,'You\'re '+runPct(run)+'% through a review session.',()=>resumeRun('rev',run),()=>{dropRun('rev');begin([],shuffle(dueList()).slice(0,6),'rev')});begin([],shuffle(dueList()).slice(0,6),'rev')};
@@ -622,6 +632,7 @@ function listClicks(root){
     if(e.target.closest('[data-reg]')){renderReg(false);return}
     const gl=e.target.closest('[data-goal]');if(gl){S.goal=+gl.dataset.goal;save();renderHome();return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
+    const pk=e.target.closest('[data-pk]');if(pk){e.stopPropagation();downloadTopicPack(byId(pk.dataset.pk));return}
     const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const t=byId(fx.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t]);return}
     const sc=e.target.closest('[data-s]');if(sc){renderSubj(sc.dataset.s);return}
     const c=e.target.closest('[data-t]');if(c)startTopic(c.dataset.t);
@@ -1513,6 +1524,117 @@ async function downloadFormulas(s,ts){
     finally{wrap.remove()}
     loading(false);toast('Formulas downloaded.')}
   catch(e){loading(false);toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e))}}
+/* ---------- study packs (admins) ----------
+   An admin can download, as a PDF, the lessons their own study plan sets for today or for this week (today and the next
+   6 days), or all of a topic's content. A day's target is worked out as the plan does it (sTarget, from progress at the
+   start of today): each subject's sessions for that day, taken in topic order, each being its share of the topic's facts
+   and worked examples in lesson order (see uItems). It shows the facts, worked examples, their questions and practice
+   questions, and the topic quiz (its quiz questions and the topic's past multiple-choice questions) wherever the target
+   finishes a topic, with an answer key at the back. Pages are drawn one at a time, so long packs work on phones too. */
+// A unit's content in lesson order, levels 1 to 3: each fact, then the worked examples that follow it ("after"), then
+// the level's other worked examples. Levels not written yet are placeholders, counted as uItems counts them.
+function unitSeq(s,u){const t=unitT(s,u),lv=[1,2,3].map(L=>facts(t,L)),have=lv.filter(a=>a.length);
+  const avg=have.length?Math.round(have.reduce((n,a)=>n+a.length,0)/have.length):(u.calc?5:4),out=[];
+  lv.forEach((a,i)=>{if(!a.length){for(let k=0;k<avg;k++)out.push({ph:i+1});return}
+    const norms=a.filter(f=>!f.w),works=a.filter(f=>f.w),place=f=>+f.id.split(':').pop();
+    norms.forEach(f=>{out.push(f);works.filter(w=>w.af!=null&&w.af===place(f)).forEach(w=>out.push(w))});
+    works.filter(w=>w.af==null||!norms.some(f=>place(f)===w.af)).forEach(w=>out.push(w))});
+  return{t,items:out}}
+// session j (0-based) of a unit with n sessions: its share of the unit's content
+function sessionItems(s,u,j){const n=uSess(u),{items}=unitSeq(s,u),tot=items.length;return items.slice(Math.round(j*tot/n),Math.round((j+1)*tot/n))}
+// The plan's targets for the given days: per day, per subject, the sessions set ({u, j, n}), in topic order.
+function packPlan(days){const subs=planSubs().filter(activeS),rem={},queue={};
+  subs.forEach(s=>{rem[s.id]=sRemain(s,true);const q=[];s.units.forEach(u=>{const n=uSess(u);if(n)for(let j=Math.floor(uStart(s,u)+1e-9);j<n;j++)q.push({u,j,n})});queue[s.id]=q});
+  return days.map(k=>({k,subs:subs.map(s=>{const t=sTarget(s,k,rem[s.id]);rem[s.id]=Math.max(0,rem[s.id]-t);return{s,t,sess:queue[s.id].splice(0,t)}}).filter(x=>x.t>0)})).filter(d=>d.subs.length)}
+const pkLet=i=>String.fromCharCode(65+i);
+// A question, numbered; its answer goes into the answer key (A).
+function pkQ(q,A,label){const n=A.length+1,ans=q.k==='mc'?`${pkLet(q.a)}. ${q.o[q.a]}`:q.k==='tf'?(q.a?'True':'False'):q.k==='in'?(q.a||[]).join(' / '):'';
+  A.push({n,ans,sol:q.sol||'',steps:q.steps||null,ai:!!q.aiAns});
+  return `<div class="pkq"><b>${n}.</b> ${label?`<i>${esc(label)}</i> `:''}${q.k==='tf'?'<i>True or false:</i> ':''}${esc(q.p)}${figHtml(q.img)}${q.k==='mc'?q.o.map((o,i)=>`<span class="o">${pkLet(i)}. ${esc(o)}</span>`).join(''):q.k==='in'?'<span class="o">Answer: ______________</span>':''}</div>`}
+function pkItem(f,A){
+  if(f.w)return `<div class="pkit"><span class="tag">Worked example · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figHtml(f.img)}
+    <h5>Steps</h5><ol>${f.w.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${f.w.ans?`<p><b>Answer:</b> ${esc(f.w.ans)}</p>`:''}${f.w.why?`<h5>Why this is correct</h5><p>${esc(f.w.why)}</p>`:''}
+    ${f.w.mistakes&&f.w.mistakes.length?`<h5>Common mistakes</h5><ul>${f.w.mistakes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${(f.q||[]).length?`<h5>Practice questions</h5>${f.q.map(q=>pkQ(q,A)).join('')}`:''}</div>`;
+  return `<div class="pkit"><span class="tag">Fact · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figHtml(f.img)}${f.why?`<h5>Why</h5><p>${esc(f.why)}</p>`:''}${f.ex?`<h5>Example</h5><p>${esc(f.ex)}</p>`:''}
+    ${(f.q||[]).length?`<h5>Questions</h5>${f.q.map(q=>pkQ(q,A)).join('')}`:''}</div>`}
+// a topic's quiz pool: its quiz questions, then its past multiple-choice questions
+function pkQuiz(t,A){const rows=(PQ[t.sub.id]||[]).filter(r=>r.unit===t.id&&r.q&&!r.q.hidden),qz=rows.filter(r=>r.q.qz),past=rows.filter(r=>StrideQuiz.isPastMCQ(r.q));
+  const out=[`<p class="pksub">Topic quiz: ${esc(t.title)}</p>`];
+  if(!qz.length)out.push(`<p class="pknote">This topic has no topic quiz questions yet. In the app, its quiz uses its lesson questions${past.length?' and past questions':''}.</p>`);
+  else out.push(`<p class="pknote">The app picks 15 of these for each quiz attempt${past.length?', up to 5 of them past questions':''}.</p>`);
+  qz.forEach(r=>out.push(pkQ(pqQ(r),A)));
+  if(qz.length)past.forEach(r=>{const q=Object.assign(pqQ(r),{aiAns:!!r.q.ai_answer});out.push(pkQ(q,A,`Past question${r.year?' · '+r.year:''}.`))});
+  return out}
+function pkAnswers(A){const out=['<p class="pkday">Answers</p>'];
+  for(let i=0;i<A.length;i+=6)out.push(`<div class="pkans">${A.slice(i,i+6).map(a=>`<p><b>${a.n}. ${esc(a.ans)}</b>${a.sol?` ${esc(a.sol)}`:''}${a.steps&&a.steps.length?` <i>Steps:</i> ${a.steps.map(esc).join(' → ')}`:''}${a.ai?' <i>(Answer worked out, not from the paper\'s key.)</i>':''}</p>`).join('')}</div>`);
+  return out}
+// one session's content as blocks; placeholders for a level not written yet become one note
+function pkSession(s,u,j,n,A){const t=unitT(s,u),out=[`<p class="pkses">${esc(u.name)} · session ${j+1} of ${n}</p>`];let lastPh=0;
+  sessionItems(s,u,j).forEach(f=>{if(f.ph){if(f.ph!==lastPh)out.push(`<p class="pknote">Level ${f.ph} of ${esc(u.name)} isn't prepared yet${AION()?' (in the app it is written when a student reaches it)':''}.</p>`);lastPh=f.ph;return}out.push(pkItem(f,A))});
+  if(j===n-1)out.push(...pkQuiz(t,A));   // this session finishes the topic
+  return out}
+async function pkLoad(subs){for(const s of subs){if(!LOADED.has(s.id))await loadLessons(s.id);await loadPQ(s.id).catch(()=>{});await loadImages(s.id).catch(()=>{})}}
+const pkHead=(title,sub)=>`<header class="fxh"><img src="/icon-192.png" alt=""><div><span class="fxb">Stride</span><h1>${esc(title)}</h1><p>${sub}</p></div></header>`;
+const dayName=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})};
+// Today's (days = 1) or this week's (days = 7) target lessons.
+async function downloadPack(days){
+  if(!ADMIN)return;loading(true,'Working out the target…');
+  try{const subs=planSubs().filter(activeS);await pkLoad(subs);
+    const plan=packPlan([...Array(days)].map((_,i)=>addDays(today(),i)));
+    if(!plan.length){loading(false);toast(days===1?'Your study plan has no target for today.':'Your study plan has no targets this week.');return}
+    const A=[],blocks=[pkHead(days===1?"Today's lessons":"This week's lessons",`${esc(dayName(plan[0].k))}${days>1?` to ${esc(dayName(plan[plan.length-1].k))}`:''} · ${plan.reduce((n,d)=>n+d.subs.reduce((m,x)=>m+x.t,0),0)} sessions from your study plan`)];
+    plan.forEach(d=>{if(days>1)blocks.push(`<p class="pkday">${esc(dayName(d.k))}</p>`);
+      d.subs.forEach(({s,t,sess})=>{blocks.push(`<p class="pksub">${esc(s.title)} · ${t} session${t===1?'':'s'}</p>`);sess.forEach(x=>blocks.push(...pkSession(s,x.u,x.j,x.n,A)))})});
+    if(A.length)blocks.push(...pkAnswers(A));
+    await packPDF(blocks,days===1?"Today's lessons":"This week's lessons",`Stride ${days===1?'lessons':'week'} - ${today()}.pdf`)}
+  catch(e){loading(false);toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e))}}
+// All of a topic's content: every prepared level (with extra notes), then its topic quiz.
+async function downloadTopicPack(t){
+  if(!ADMIN||!t||!t.unit)return;loading(true,'Collecting the topic…');
+  try{await pkLoad([t.sub]);t=byId(t.id);const s=t.sub,u=t.unit,A=[],blocks=[pkHead(t.title,`${esc(s.title)} · all lessons and the topic quiz`)];
+    [1,2,3].forEach(L=>{const fs=facts(t,L);blocks.push(`<p class="pkday">Level ${L}</p>`);
+      if(!fs.length){blocks.push(`<p class="pknote">Level ${L} isn't prepared yet.</p>`);return}
+      unitSeq(s,u).items.filter(f=>!f.ph&&f.L===L).forEach(f=>blocks.push(pkItem(f,A)));
+      const xn=NOTES[t.id+'-L'+L];if(xn)blocks.push(`<div class="pkit"><span class="tag">Extra notes · Level ${L}</span>${mdHtml(xn)}</div>`)});
+    blocks.push(...pkQuiz(t,A));if(A.length)blocks.push(...pkAnswers(A));
+    await packPDF(blocks,t.title,`Stride topic - ${s.title} - ${t.title}.pdf`.replace(/[\\/:*?"<>|]+/g,' '))}
+  catch(e){loading(false);toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e))}}
+// Logo and name watermarked on every page, and a footer with page numbers.
+function pdfDecor(pdf,logo,label){const n=pdf.internal.getNumberOfPages(),W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
+  for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setGState(new pdf.GState({opacity:.07}));pdf.addImage(logo,'PNG',W/2-32,H/2-62,64,64);
+    pdf.setFont('helvetica','bold');pdf.setFontSize(72);pdf.setTextColor(36,70,245);pdf.text('Stride',W/2,H/2+30,{align:'center'});
+    pdf.setGState(new pdf.GState({opacity:1}));pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(120,124,140);
+    pdf.text(`Stride · ${label} · Page ${i} of ${n}`.replace(/[^\x20-\x7E·]/g,''),W/2,H-8,{align:'center'})}}
+// Lays the blocks out on A4 pages and draws one page at a time (a whole long document drawn at once is too big for phones).
+async function packPDF(blocks,label,file){
+  loading(true,'Making the PDF…');await loadJS(H2PDF);const logo=await toDataURL('/icon-512.png');
+  const wrap=document.createElement('div'),el=document.createElement('div');wrap.className='fxwrap';el.className='fxdoc';wrap.append(el);
+  el.innerHTML=blocks.map(b=>`<div class="pkb">${b}</div>`).join('');document.body.append(wrap);
+  try{await loadMathJax();await MathJax.typesetPromise([el]);
+    el.querySelectorAll('mjx-assistive-mml').forEach(x=>x.remove());
+    el.querySelectorAll('mjx-container > svg').forEach(g=>{const r=g.getBoundingClientRect(),va=getComputedStyle(g).verticalAlign;g.setAttribute('width',r.width+'px');g.setAttribute('height',r.height+'px');g.style.width=r.width+'px';g.style.height=r.height+'px';if(va&&va!=='baseline')g.style.verticalAlign=va});
+    // pictures: lessons load them lazily, which never happens off screen, so load them now (giving up after 10 s)
+    await Promise.all([...el.querySelectorAll('img')].map(im=>{im.loading='eager';return im.complete?0:Promise.race([new Promise(ok=>{im.onload=im.onerror=ok}),new Promise(ok=>setTimeout(ok,10000))])}));
+    // fixed sizes: the PDF maker measures its copy of a page before the copy's pictures load, which cut pages short
+    el.querySelectorAll('img').forEach(im=>{const r=im.getBoundingClientRect();if(r.width&&r.height){im.style.width=r.width+'px';im.style.height=r.height+'px'}});
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const pxmm=el.clientWidth/182,pageH=258*pxmm,pages=[];let cur=[],h=0;
+    [...el.children].forEach(b=>{const bh=b.getBoundingClientRect().height;if(cur.length&&h+bh>pageH){pages.push(cur);cur=[];h=0}cur.push(b);h+=bh});if(cur.length)pages.push(cur);
+    const opt=hh=>({margin:[16,14,16,14],image:{type:'jpeg',quality:.92},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,800),windowHeight:hh+400},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}});
+    const tiny=document.createElement('div');tiny.style.height='1px';
+    const pdf=await html2pdf().set(opt(10)).from(tiny).toPdf().get('pdf');let first=true;
+    const put=(cv,sy,sh)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=sh;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,sy,cv.width,sh,0,0,cv.width,sh);
+      if(!first)pdf.addPage();first=false;pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,16,182,sh/cv.width*182)};
+    for(const [i,pg] of pages.entries()){loading(true,`Making the PDF: page ${i+1} of ${pages.length}…`);
+      const box=document.createElement('div');box.className='fxdoc';pg.forEach(b=>box.append(b));el.append(box);
+      const bh=box.getBoundingClientRect().height,cv=await html2pdf().set(opt(bh)).from(box).toCanvas().get('canvas');box.remove();
+      const slice=Math.floor(cv.width*258/182);   // a block taller than a page is cut into page-sized pieces
+      for(let y=0;y<cv.height;y+=slice)put(cv,y,Math.min(slice,cv.height-y))}
+    pdfDecor(pdf,logo,label);pdf.save(file)}
+  finally{wrap.remove()}
+  loading(false);toast('PDF downloaded.')}
+function pkLink(t){return ADMIN&&t.unit&&!t.sub.builtin?`<span class="xnl"><button class="linkb" data-pk="${t.id}" aria-label="Download all of ${esc(t.title)} as a PDF">All content (PDF)</button></span>`:''}
 function fxLink(t){return fxHas(t)?`<span class="xnl"><button class="linkb" data-fx="${t.id}" aria-label="Download the formulas for ${esc(t.title)} as a PDF">Formulas (PDF)</button></span>`:''}
 function xnLinks(t){if(!t.unit||t.sub.builtin)return '';const ls=[1,2,3].filter(L=>NOTES[xnKey(t,L)]);if(!ls.length)return '';
   return `<span class="xnl">Extra notes:${ls.map(L=>`<button class="linkb" data-xn="${t.id}|${L}" aria-label="Extra notes for level ${L} of ${esc(t.title)}">Level ${L}</button>`).join('')}</span>`}
