@@ -782,7 +782,19 @@ const loadJS=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src=
 const imgUrl=id=>{const m=IMGS[id];return m?SB.storage.from('images').getPublicUrl(m.path).data.publicUrl:''};
 async function loadImages(sid){if(IMGLOADED.has(sid))return;const r=chk(await SB.from('images').select('id,path,caption,src,kind,v').eq('subject_id',sid));(r.data||[]).forEach(x=>{IMGS[x.id]=Object.assign(x,{sid})});IMGLOADED.add(sid)}
 async function loadPQ(sid,force){if(PQ[sid]&&!force)return;const r=chk(await SB.from('pq').select('id,unit,year,src,q,created_at,batch').eq('subject_id',sid).order('created_at'));PQ[sid]=r.data||[]}
-function figHtml(id){if(!id||!IMGS[id])return '';const m=IMGS[id];return `<figure class="fig"><img src="${imgUrl(id)}" alt="${esc(m.caption||'Diagram')}" loading="lazy" data-zoom="${id}">${m.caption?`<figcaption>${esc(m.caption)}</figcaption>`:''}</figure>`}
+// A picture with its caption. Students see "Fig. N: title", numbered in the order pictures appear in the lesson, quiz
+// or PDF (num). The title is the picture's caption (editable in Admin → Images) without the source document's own figure
+// number, labels such as "Sample Problem 2.2:", references in [brackets] or a cut-off ending. Admin shows the caption as saved.
+function figTitle(c){let t=String(c||'').replace(/\[[^\]]*\]/g,' ').replace(/\s+/g,' ').trim(),prev;
+  do{prev=t;t=t.replace(/^(fig(ure)?\.?|diagram|plate|image|illustration)\s*\d+(\.\d+)*[a-z]?\s*[:.\-–—)]?\s*/i,'')
+    .replace(/^(sample\s+problem|worked\s+example|example|problem|exercise|question|activity)\s*\d+(\.\d+)*[a-z]?\s*[:.\-–—)]\s*/i,'').trim()}while(t!==prev);
+  do{prev=t;t=t.replace(/(\s*[,;:–—-]\s*|\s+)(and|or|with|of|the|a|an|to|from|in|on|at|by|for|while|where|which|as)?\s*$/i,'').replace(/[,;:–—-]+$/,'').trim()}while(t!==prev);
+  return t?t[0].toUpperCase()+t.slice(1):''}
+function figHtml(id,num){if(!id||!IMGS[id])return '';const m=IMGS[id],ti=num?figTitle(m.caption):'',cap=num?`Fig. ${num}${ti?': '+ti:''}`:m.caption;
+  return `<figure class="fig"><img src="${imgUrl(id)}" alt="${esc(cap||'Diagram')}" loading="lazy" data-zoom="${id}">${cap?`<figcaption>${esc(cap)}</figcaption>`:''}</figure>`}
+// The number of a picture in a lesson, quiz or PDF: the first one shown is 1, a picture shown again keeps its number.
+function figNo(map,id){if(!map||!id||!IMGS[id])return null;if(!map.has(id))map.set(id,map.size+1);return map.get(id)}
+const figR=id=>figHtml(id,figNo(R&&R.figs,id));let PKFIG=null;const figPK=id=>figHtml(id,figNo(PKFIG,id));
 document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;$('#zimg').src=z.src||imgUrl(z.dataset.zoom);$('#zimg').alt=z.alt||'';$('#zoom').hidden=false});
 $('#zclose').onclick=()=>{$('#zoom').hidden=true};
 function canvasBlob(c,q=.86){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q))}
@@ -1160,7 +1172,7 @@ function thResult(q,res){const F=thFinal(q),wk=thWork(q);
 // view: null for the live lesson, or {nextTxt, go} when looking back (re-marking then changes nothing).
 function thRender(s,view){
   const q=s.q,a=$('#act');a.className='act';$('#tmr').hidden=true;
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">${view?'Looking back · ':''}Theory question · ${q.marks} mark${q.marks===1?'':'s'}<em>${s.d||q.d||'medium'}</em></span>${q.ctx?`<div class="thctx">${esc(q.ctx)}</div>`:''}<p class="qp">${esc(q.p)}</p>${figHtml(q.img)}
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">${view?'Looking back · ':''}Theory question · ${q.marks} mark${q.marks===1?'':'s'}<em>${s.d||q.d||'medium'}</em></span>${q.ctx?`<div class="thctx">${esc(q.ctx)}</div>`:''}<p class="qp">${esc(q.p)}</p>${figR(q.img)}
   <label class="lbl" for="tha" style="margin-top:12px">Final answer(s)</label>
   <textarea class="ans thans" id="tha" rows="7" placeholder="Type workings in full or part to earn more XP" aria-label="Final answer(s), with any workings">${esc(s.txt||'')}</textarea>
   <p class="help" style="margin:6px 0 0">${view?'Re-marking doesn\'t change your score or XP.':noXP(s)?'You\'ve answered this correctly before, so it earns no XP.':(()=>{const w=thWork(q).length;return `The correct final answer alone earns ${TH_FA_XP} XP.${w?` Each of the ${w} key point${w===1?'':'s'} in your workings earns ${TH_XP} XP more.`:''}`})()}</p></div>`;
@@ -1187,7 +1199,7 @@ function thRender(s,view){
 // got wrong and is relearning, or a past question never answered or last missed. Pure repeats don't count.
 function isFresh(s){if(!s||!s.f)return false;if(s.pq){const o=S.pqs[s.f.id.slice(3)];return !o||o.last===0}
   if(!s.t)return false;const r=P(s.t.id).f[s.f.id];return !r||!(r.b>=1)}
-function runSteps(steps,key,meta){if(key&&S.runs&&S.runs[key])dropRun(key);R={steps,key:key||null,meta:meta||null,i:0,combo:0,best:0,ok:0,n:0,xp:0,late:0,wrong:new Set(),seen:new Set(),tops:new Set(),times:[],tm:{},lt:null,pi:0,v:null,closed:false,fresh:steps.some(isFresh)};show('lesson');step()}
+function runSteps(steps,key,meta){if(key&&S.runs&&S.runs[key])dropRun(key);R={steps,key:key||null,meta:meta||null,figs:new Map(),i:0,combo:0,best:0,ok:0,n:0,xp:0,late:0,wrong:new Set(),seen:new Set(),tops:new Set(),times:[],tm:{},lt:null,pi:0,v:null,closed:false,fresh:steps.some(isFresh)};show('lesson');step()}
 function bar(n){$('#lbar').style.width=Math.round(100*n/R.steps.length)+'%';$('#combo').textContent=R.combo>=2?R.combo+'× combo':''}
 function factBody(f){
   if(f.w)return '';
@@ -1201,11 +1213,11 @@ function step(){
   if(s.k==='learn'){
     if(s.f.w){
       const n=s.shown||0,tot=s.f.w.steps.length;
-      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(s.f.t)}</p>${figHtml(s.f.img)}${n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>'}${workedHtml(s.f,n)}</div>`;
+      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(s.f.t)}</p>${figR(s.f.img)}${n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>'}${workedHtml(s.f,n)}</div>`;
       math($('#stage'));a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
       $('#nx').onclick=()=>{if(n<tot){s.shown=n+1;step()}else{R.i++;step()}};return;
     }
-    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(s.f.t)}</p>${figHtml(s.f.img)}${factBody(s.f)}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));
+    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(s.f.t)}</p>${figR(s.f.img)}${factBody(s.f)}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));
     a.innerHTML='<button class="btn blue" id="nx">Got it</button>';$('#nx').onclick=()=>{R.i++;step()};return;
   }
   pick=null;const q=s.q,d=diffOf(q,s.f,s.t);s.d=d;
@@ -1215,7 +1227,7 @@ function step(){
     :q.k==='tf'?'<div class="opts tfrow"><button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button></div>'
     :'<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">';
   const kind=q.k==='tf'?'True or false?':q.k==='in'?'Type the answer':s.practice?'Practice question':'Choose the answer';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?(s.alt?'Another one like it · ':'Second try · '):s.rev?'Review · ':''}${kind}<em>${d}</em></span><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${body}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?(s.alt?'Another one like it · ':'Second try · '):s.rev?'Review · ':''}${kind}<em>${d}</em></span><p class="qp">${esc(q.p)}</p>${figR(q.img)}${body}</div>`;
   math($('#stage'));a.innerHTML='<button class="btn blue" id="chk" disabled>Check</button>';$('#chk').onclick=check;
   $('#stage').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{$('#stage').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=b.dataset.v;if(T)T.pk=elapsed();$('#chk').disabled=false});
   const inp=$('#ans');if(inp){inp.oninput=()=>{$('#chk').disabled=!inp.value.trim();if(T)T.pk=inp.value.trim()?elapsed():null};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())check()};inp.focus()}
@@ -1244,7 +1256,7 @@ function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add
 function showSolution(){
   const s=R.steps[R.i],e=elapsed();stopTimer();record(s,false,e);s.ans=true;setBack();bar(R.i+1);
   $('#tmr').className='tmr over';$('#tmr').textContent=fmtS(e);
-  $('#stage').innerHTML=`<div class="fact pop"><span class="tag">Solution</span><p class="big" style="font-size:20px">${esc(s.q.p)}</p>${figHtml(s.q.img)}<div class="sec">${solHtml(s)}</div></div>`;math($('#stage'));
+  $('#stage').innerHTML=`<div class="fact pop"><span class="tag">Solution</span><p class="big" style="font-size:20px">${esc(s.q.p)}</p>${figR(s.q.img)}<div class="sec">${solHtml(s)}</div></div>`;math($('#stage'));
   const a=$('#act');a.className='act bad';a.innerHTML=`<div class="fb"><h3>Study this one</h3><p style="margin:-4px 0 10px">No XP this time. ${s.practice&&s.f.q.length>1?'Another question like it comes before the lesson ends.':'It will come back for another try before the lesson ends.'}</p></div><button class="btn bad" id="nx">Continue</button>`;
   $('#nx').onclick=()=>{R.i++;step()};
 }
@@ -1290,7 +1302,7 @@ function viewStep(idx){
   const nav=()=>{$('#vn').onclick=()=>last?backToLive():viewStep(idx+1)};
   if(s.k==='learn'){
     const f=s.f,tag=`Looking back · ${f.w?'Worked example':'Fact'} · Level ${f.L}`;
-    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${tag}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(f.t)}</p>${figHtml(f.img)}${f.w?workedHtml(f,f.w.steps.length):factBody(f)}</div>`;
+    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${tag}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(f.t)}</p>${figR(f.img)}${f.w?workedHtml(f,f.w.steps.length):factBody(f)}</div>`;
     math($('#stage'));a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return;
   }
   if(s.q.k==='th')return thRender(s,{nextTxt,go:()=>last?backToLive():viewStep(idx+1)});
@@ -1298,7 +1310,7 @@ function viewStep(idx){
   const body=q.k==='mc'?`<div class="opts">${ord.map(i=>`<button class="opt" data-v="${i}">${esc(q.o[i])}</button>`).join('')}</div>`
     :q.k==='tf'?'<div class="opts tfrow"><button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button></div>'
     :'<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">Looking back · not timed</span><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${body}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">Looking back · not timed</span><p class="qp">${esc(q.p)}</p>${figR(q.img)}${body}</div>`;
   math($('#stage'));
   a.innerHTML=`<button class="btn blue" id="chk" disabled>Check</button><button class="linkb" id="vn" style="display:block;margin:8px auto 0">${last?nextTxt:'Skip to next'}</button>`;nav();
   const go=()=>{let ok,note='';
@@ -1410,7 +1422,7 @@ function askResume(run,txt,go,fresh){
   $('#rsnew').onclick=()=>{close();fresh()};
   $('#rsgo').focus()}
 function resumeRun(key,run){const c=run.c;if(!key.startsWith('pq|')&&key!=='rev')S.cur=key;
-  R={steps:run.steps,key,meta:run.meta||null,i:run.i,combo:c.combo||0,best:c.best||0,ok:c.ok||0,n:c.n||0,xp:c.xp||0,late:c.late||0,wrong:new Set(c.wrong||[]),seen:new Set(c.seen||[]),tops:new Set(c.tops||[]),times:c.times||[],tm:c.tm||{},lt:null,pi:run.i,v:null,closed:false,fresh:c.fresh!=null?!!c.fresh:run.steps.some(isFresh)};
+  R={steps:run.steps,key,meta:run.meta||null,figs:new Map(),i:run.i,combo:c.combo||0,best:c.best||0,ok:c.ok||0,n:c.n||0,xp:c.xp||0,late:c.late||0,wrong:new Set(c.wrong||[]),seen:new Set(c.seen||[]),tops:new Set(c.tops||[]),times:c.times||[],tm:c.tm||{},lt:null,pi:run.i,v:null,closed:false,fresh:c.fresh!=null?!!c.fresh:run.steps.some(isFresh)};
   show('lesson');step()}
 
 /* ---------- extra notes ----------
@@ -1550,13 +1562,13 @@ const pkLet=i=>String.fromCharCode(65+i);
 // A question, numbered; its answer goes into the answer key (A).
 function pkQ(q,A,label){const n=A.length+1,ans=q.k==='mc'?`${pkLet(q.a)}. ${q.o[q.a]}`:q.k==='tf'?(q.a?'True':'False'):q.k==='in'?(q.a||[]).join(' / '):'';
   A.push({n,ans,sol:q.sol||'',steps:q.steps||null,ai:!!q.aiAns});
-  return `<div class="pkq"><b>${n}.</b> ${label?`<i>${esc(label)}</i> `:''}${q.k==='tf'?'<i>True or false:</i> ':''}${esc(q.p)}${figHtml(q.img)}${q.k==='mc'?q.o.map((o,i)=>`<span class="o">${pkLet(i)}. ${esc(o)}</span>`).join(''):q.k==='in'?'<span class="o">Answer: ______________</span>':''}</div>`}
+  return `<div class="pkq"><b>${n}.</b> ${label?`<i>${esc(label)}</i> `:''}${q.k==='tf'?'<i>True or false:</i> ':''}${esc(q.p)}${figPK(q.img)}${q.k==='mc'?q.o.map((o,i)=>`<span class="o">${pkLet(i)}. ${esc(o)}</span>`).join(''):q.k==='in'?'<span class="o">Answer: ______________</span>':''}</div>`}
 function pkItem(f,A){
-  if(f.w)return `<div class="pkit"><span class="tag">Worked example · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figHtml(f.img)}
+  if(f.w)return `<div class="pkit"><span class="tag">Worked example · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figPK(f.img)}
     <h5>Steps</h5><ol>${f.w.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${f.w.ans?`<p><b>Answer:</b> ${esc(f.w.ans)}</p>`:''}${f.w.why?`<h5>Why this is correct</h5><p>${esc(f.w.why)}</p>`:''}
     ${f.w.mistakes&&f.w.mistakes.length?`<h5>Common mistakes</h5><ul>${f.w.mistakes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(f.q||[]).length?`<h5>Practice questions</h5>${f.q.map(q=>pkQ(q,A)).join('')}`:''}</div>`;
-  return `<div class="pkit"><span class="tag">Fact · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figHtml(f.img)}${f.why?`<h5>Why</h5><p>${esc(f.why)}</p>`:''}${f.ex?`<h5>Example</h5><p>${esc(f.ex)}</p>`:''}
+  return `<div class="pkit"><span class="tag">Fact · Level ${f.L}</span><p class="big">${esc(f.t)}</p>${figPK(f.img)}${f.why?`<h5>Why</h5><p>${esc(f.why)}</p>`:''}${f.ex?`<h5>Example</h5><p>${esc(f.ex)}</p>`:''}
     ${(f.q||[]).length?`<h5>Questions</h5>${f.q.map(q=>pkQ(q,A)).join('')}`:''}</div>`}
 // a topic's quiz pool: its quiz questions, then its past multiple-choice questions
 function pkQuiz(t,A){const rows=(PQ[t.sub.id]||[]).filter(r=>r.unit===t.id&&r.q&&!r.q.hidden),qz=rows.filter(r=>r.q.qz),past=rows.filter(r=>StrideQuiz.isPastMCQ(r.q));
@@ -1583,7 +1595,7 @@ async function downloadPack(days){
   try{const subs=planSubs().filter(activeS);await pkLoad(subs);
     const plan=packPlan([...Array(days)].map((_,i)=>addDays(today(),i)));
     if(!plan.length){loading(false);toast(days===1?'Your study plan has no target for today.':'Your study plan has no targets this week.');return}
-    const A=[],blocks=[pkHead(days===1?"Today's lessons":"This week's lessons",`${esc(dayName(plan[0].k))}${days>1?` to ${esc(dayName(plan[plan.length-1].k))}`:''} · ${plan.reduce((n,d)=>n+d.subs.reduce((m,x)=>m+x.t,0),0)} sessions from your study plan`)];
+    PKFIG=new Map();const A=[],blocks=[pkHead(days===1?"Today's lessons":"This week's lessons",`${esc(dayName(plan[0].k))}${days>1?` to ${esc(dayName(plan[plan.length-1].k))}`:''} · ${plan.reduce((n,d)=>n+d.subs.reduce((m,x)=>m+x.t,0),0)} sessions from your study plan`)];
     plan.forEach(d=>{if(days>1)blocks.push(`<p class="pkday">${esc(dayName(d.k))}</p>`);
       d.subs.forEach(({s,t,sess})=>{blocks.push(`<p class="pksub">${esc(s.title)} · ${t} session${t===1?'':'s'}</p>`);sess.forEach(x=>blocks.push(...pkSession(s,x.u,x.j,x.n,A)))})});
     if(A.length)blocks.push(...pkAnswers(A));
@@ -1592,7 +1604,7 @@ async function downloadPack(days){
 // All of a topic's content: every prepared level (with extra notes), then its topic quiz.
 async function downloadTopicPack(t){
   if(!ADMIN||!t||!t.unit)return;loading(true,'Collecting the topic…');
-  try{await pkLoad([t.sub]);t=byId(t.id);const s=t.sub,u=t.unit,A=[],blocks=[pkHead(t.title,`${esc(s.title)} · all lessons and the topic quiz`)];
+  try{await pkLoad([t.sub]);t=byId(t.id);PKFIG=new Map();const s=t.sub,u=t.unit,A=[],blocks=[pkHead(t.title,`${esc(s.title)} · all lessons and the topic quiz`)];
     [1,2,3].forEach(L=>{const fs=facts(t,L);blocks.push(`<p class="pkday">Level ${L}</p>`);
       if(!fs.length){blocks.push(`<p class="pknote">Level ${L} isn't prepared yet.</p>`);return}
       unitSeq(s,u).items.filter(f=>!f.ph&&f.L===L).forEach(f=>blocks.push(pkItem(f,A)));
@@ -1802,7 +1814,7 @@ function paintReview(){
         if(FLAGN[s.id]!=null)FLAGN[s.id]=Math.max(0,FLAGN[s.id]+(fix?-1:1));toast(fix?'Marked as fixed.':'Moved back to To check.')}catch(e){toast(errMsg(e))}keepScroll(paintReview)});
   }else if(RV.mode==='images'){
     const n=usage(s.id),list=Object.values(IMGS).filter(m=>(m.subject_id||m.sid)===s.id);
-    box.innerHTML=`<p class="sync" style="margin:0 18px 12px">${list.length} image${list.length===1?'':'s'} taken from materials and past questions. Replace any with a better JPG; lessons and questions using it update automatically. Captions show under each image.</p>`+(list.length?`<div class="igrid">${list.map(m=>`<div class="icard"><img src="${imgUrl(m.id)}" alt="${esc(m.caption||'')}" data-zoom="${m.id}" loading="lazy"><small>${esc(m.src||'')}</small><small>${n[m.id]?`Used ${n[m.id]} time${n[m.id]>1?'s':''}`:'Not used yet'}</small><input class="txt" data-cap="${m.id}" value="${esc(m.caption||'')}" placeholder="Caption" aria-label="Caption"><label class="btn ghost" style="text-align:center;display:block">Replace with JPG<input type="file" accept="image/jpeg,.jpg,.jpeg,image/*" data-rep="${m.id}" hidden></label><button class="btn ghost" data-rmimg="${m.id}">Remove</button></div>`).join('')}</div>`:'<p class="sync">No images yet. Upload PDFs, Word files or photos with diagrams in Admin.</p>');
+    box.innerHTML=`<p class="sync" style="margin:0 18px 12px">${list.length} image${list.length===1?'':'s'} taken from materials and past questions. Replace any with a better JPG; lessons and questions using it update automatically. Students see each caption as the picture's title, numbered by the lesson: “Fig. 1: A car pulled by two ropes”. Keep it short and about what the picture shows; figure numbers from the source, labels like “Sample Problem 2.2:” and references in [brackets] are left out automatically.</p>`+(list.length?`<div class="igrid">${list.map(m=>`<div class="icard"><img src="${imgUrl(m.id)}" alt="${esc(m.caption||'')}" data-zoom="${m.id}" loading="lazy"><small>${esc(m.src||'')}</small><small>${n[m.id]?`Used ${n[m.id]} time${n[m.id]>1?'s':''}`:'Not used yet'}</small><input class="txt" data-cap="${m.id}" value="${esc(m.caption||'')}" placeholder="Caption" aria-label="Caption"><label class="btn ghost" style="text-align:center;display:block">Replace with JPG<input type="file" accept="image/jpeg,.jpg,.jpeg,image/*" data-rep="${m.id}" hidden></label><button class="btn ghost" data-rmimg="${m.id}">Remove</button></div>`).join('')}</div>`:'<p class="sync">No images yet. Upload PDFs, Word files or photos with diagrams in Admin.</p>');
   }else{
     const all=PQ[s.id]||[],need=all.filter(r=>r.q&&(r.q.ai_answer||r.q.check)&&!r.q.hidden),src=RV.filter==='check'?need:all,list=src.slice(0,RV.shown);
     box.innerHTML=`<div class="panel" style="margin-bottom:14px"><span class="lbl">Import past questions</span><p class="help">${AION()?'Upload a past paper as a PDF, as photos of its pages (JPG or PNG; select all the pages together, and include the answer page if there is one), or a JSON file of questions together with its image files. Diagrams are cut out automatically. Questions are kept exactly as written.':'AI is switched off, so upload a JSON file of questions with their answers, together with its image files. To import a PDF or photos of a paper, have it turned into a course file (Admin → Import course content).'}</p>
@@ -2308,7 +2320,7 @@ function renderQuizIntro(id,avoid){
 }
 function startQuiz(id,items){
   const sids=items.map(x=>x.sid).filter(Boolean);if(sids.length){S.qrecent=S.qrecent||{};S.qrecent[id]=sids;save()}
-  const t=byId(id);QZ={id,t,items,i:0,carry:0,ans:[],timer:null,t0:0,lim:0,pick:null,quitArm:false,started:Date.now()};$('#lback').hidden=true;
+  const t=byId(id);QZ={id,t,items,figs:new Map(),i:0,carry:0,ans:[],timer:null,t0:0,lim:0,pick:null,quitArm:false,started:Date.now()};$('#lback').hidden=true;
   show('lesson');qStep();
 }
 function qStep(){
@@ -2316,7 +2328,7 @@ function qStep(){
   const d=diffOf(it.q,it.f,QZ.t),base=tlim(d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base+carry;QZ.t0=Date.now()-(QZ.el0||0)*1000;QZ.el0=0;QZ.pick=QZ.pick0!=null?QZ.pick0:null;QZ.pkAt=QZ.pick0!=null?QZ.pkAt0:null;QZ.pick0=QZ.pkAt0=null;quizSnap();save();
   $('#lbar').style.width=Math.round(100*QZ.i/QZ.items.length)+'%';$('#combo').textContent=`${QZ.i+1} of ${QZ.items.length}`;
   const q=it.q,opts=q.k==='mc'?it.order.map((i,pos)=>`<button class="opt" data-v="${pos}">${esc(q.o[i])}</button>`).join(''):q.k==='in'?'':'<button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button>';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?`<em>Past question${it.yr?' · '+esc(it.yr):''}</em>`:''}</span><p class="help" style="margin:4px 0 0">${base}s${carry?` + ${carry}s carried over`:''}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img)}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?`<em>Past question${it.yr?' · '+esc(it.yr):''}</em>`:''}</span><p class="help" style="margin:4px 0 0">${base}s${carry?` + ${carry}s carried over`:''}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img,figNo(QZ.figs,q.img))}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
   math($('#stage'));
   const a=$('#act');a.className='act';a.innerHTML=`<button class="btn blue" id="qnext">${QZ.i+1<QZ.items.length?'Skip':'Skip and finish'}</button>`;
   const setBtn=()=>{$('#qnext').textContent=QZ.pick==null?(QZ.i+1<QZ.items.length?'Skip':'Skip and finish'):(QZ.i+1<QZ.items.length?'Next':'Finish quiz')};
@@ -2335,7 +2347,7 @@ function quizFromRun(r){const t=byId(r.id);if(!t||!t.sub)return null;
     const f=allFacts(t).find(f=>f.id===x.fid),q=f&&(f.q||[])[x.qi];if(!q)throw 0;return{q,f,fid:x.fid,order:x.order}})}}catch(e){return null}}
 function getQuizRun(key){const r=S.runs[key],Z=quizFromRun(r);if(!Z||!(r.i>0||r.el>=1)||r.i>=Z.items.length)return null;return{quiz:true,Z,i:r.i,r}}
 function resumeQuiz(run){const r=run.r,Z=run.Z;
-  QZ={id:Z.id,t:Z.t,items:Z.items,i:r.i,carry:r.carry||0,el0:(r.el||0)+Math.max(0,(Date.now()-(r.at||Date.now()))/1000),pick0:r.pick,pkAt0:r.pkAt,ans:r.ans||[],timer:null,t0:0,lim:0,pick:null,quitArm:false,started:r.started||Date.now()};
+  QZ={id:Z.id,t:Z.t,items:Z.items,figs:new Map(),i:r.i,carry:r.carry||0,el0:(r.el||0)+Math.max(0,(Date.now()-(r.at||Date.now()))/1000),pick0:r.pick,pkAt0:r.pkAt,ans:r.ans||[],timer:null,t0:0,lim:0,pick:null,quitArm:false,started:r.started||Date.now()};
   $('#lback').hidden=true;show('lesson');qStep()}
 // The answered part of a quiz that was left and then started again: XP for right answers, missed ones go to review.
 // It doesn't count as an attempt.
@@ -2381,7 +2393,7 @@ function qFinish(){
     <div class="msg ${passed?'good':'bad'}">${passed?`${esc(t.title)} is now marked Mastered.${firstPass?' +50 bonus XP.':''}`:`You need ${Math.round(QUIZ_PASS*100)}% to pass. The ${n-right} question${n-right===1?'':'s'} you missed are below, and their facts are added to your review.`}</div>
     <div class="msg">+${xp} XP · ${fmtS(used)} used · best score ${S.quiz[id].best}%</div>
     ${passed?'':`<button class="btn blue" id="qreview">Review what I missed</button>`}<button class="btn ${passed?'blue':'ghost'}" id="qagain">${passed?'Back to the subject':'Retake the quiz'}</button>${passed?'':'<button class="btn ghost" id="qdone">Back to the subject</button>'}</div>
-    <h2>Your answers</h2><div style="margin:0 14px 30px">${Z.items.map((it,k)=>{const a=Z.ans[k],q=it.q;const ft=flagTarget(t,it.f,it.q);return `<div class="rcard"><div class="meta2">Question ${k+1}${it.pq&&!it.qz?` · past question${it.yr?' · '+esc(it.yr):''}`:''} · ${fmtS(a.time)}${a.timeout?' · time ran out':''}${ft?`<button class="linkb qflag" data-qflag="${k}">${FLAGS.has(ft.item)?'Flagged':'Flag a problem'}</button>`:''}</div><p style="font-weight:800;margin:0 0 6px">${esc(q.p)}</p>${figHtml(q.img)}<p style="margin:4px 0;color:${a.ok?'var(--ok)':'var(--bad)'};font-weight:800">${a.ok?'✓':'✗'} Your answer: ${esc(ansTxt(q,a.pick,it))}</p>${a.ok?'':`<p style="margin:4px 0;font-weight:800">Correct answer: ${esc(right_(q))}</p>`}${q.sol||it.f.why?`<details${a.ok?'':' open'}><summary>Why</summary><p class="help" style="margin:4px 0 0">${esc(q.sol||it.f.why)}</p>${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}${it.aiAns?'<p class="help" style="margin:6px 0 0;color:var(--mute)">Answer worked out, not from the paper\'s key.</p>':''}</div>`}).join('')}</div>`;
+    <h2>Your answers</h2><div style="margin:0 14px 30px">${Z.items.map((it,k)=>{const a=Z.ans[k],q=it.q;const ft=flagTarget(t,it.f,it.q);return `<div class="rcard"><div class="meta2">Question ${k+1}${it.pq&&!it.qz?` · past question${it.yr?' · '+esc(it.yr):''}`:''} · ${fmtS(a.time)}${a.timeout?' · time ran out':''}${ft?`<button class="linkb qflag" data-qflag="${k}">${FLAGS.has(ft.item)?'Flagged':'Flag a problem'}</button>`:''}</div><p style="font-weight:800;margin:0 0 6px">${esc(q.p)}</p>${figHtml(q.img,figNo(Z.figs,q.img))}<p style="margin:4px 0;color:${a.ok?'var(--ok)':'var(--bad)'};font-weight:800">${a.ok?'✓':'✗'} Your answer: ${esc(ansTxt(q,a.pick,it))}</p>${a.ok?'':`<p style="margin:4px 0;font-weight:800">Correct answer: ${esc(right_(q))}</p>`}${q.sol||it.f.why?`<details${a.ok?'':' open'}><summary>Why</summary><p class="help" style="margin:4px 0 0">${esc(q.sol||it.f.why)}</p>${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}${it.aiAns?'<p class="help" style="margin:6px 0 0;color:var(--mute)">Answer worked out, not from the paper\'s key.</p>':''}</div>`}).join('')}</div>`;
   math($('#qz'));show('qz');
   $('#qz').querySelectorAll('[data-qflag]').forEach(b=>b.onclick=()=>{const it=Z.items[+b.dataset.qflag];openFlag(flagTarget(t,it.f,it.q),()=>{b.textContent=FLAGS.has(flagTarget(t,it.f,it.q).item)?'Flagged':'Flag a problem'})});
   const back=()=>t.sub?renderSubj(t.sub.id):goHome();
