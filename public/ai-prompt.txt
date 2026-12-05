@@ -94,6 +94,7 @@ RULES
 
 17. Diagram files (only when I ask you to draw the diagrams yourself).
    - Draw each one, check it visually for overlapping labels, and deliver them in a PDF that the app can crop: one figure per page; each figure embedded as a single raster image, never vector drawing, so the cropper does not split it; the caption under the figure as real selectable text, in the form "Fig. N: description [reference_name]".
+   - The description is the figure's title, which students see under it as "Fig. N: title": a short title on one line, 3 to 8 words, saying what the figure shows as it relates to the lesson, for example "A car pulled by two ropes" or "Electric field lines between two unlike charges". No figure or problem numbers from a book (such as "Sample Problem 2.2") and no explanation: the fact's "why" explains the figure.
    - Give me a mapping of reference names to the facts and worked examples they belong to. After I upload the PDF and send the new "Download for AI" text, replace each reference name with its picture id and set "img" on those items.
 
 18. No repeated problems. Every problem in a topic is used once, apart from this one exception:
