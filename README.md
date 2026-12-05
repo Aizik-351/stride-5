@@ -141,7 +141,7 @@ Diagrams, graphs and pictures are kept when you upload materials:
 
 When Claude writes a lesson, it is shown the diagrams near the matching passages and can attach one to a fact, worked example or question ("Study the diagram above…").
 
-Students see a picture's caption as just **Fig. N**, numbered in the order pictures appear in that lesson, quiz or study-pack PDF (a picture shown again keeps its number). The caption read from the source document, with the document's own figure numbers and references, is only shown in Admin, where it helps you find the picture.
+Students see a picture's caption as **Fig. N: title**, numbered in the order pictures appear in that lesson, quiz or study-pack PDF (a picture shown again keeps its number). The title is the picture's caption without the source document's own figure number, labels such as "Sample Problem 2.2:", references in [brackets] or a cut-off ending; edit captions in **Admin → Images** to give pictures short titles such as "A car pulled by two ropes". Admin shows captions as saved, and each picture's source file and page.
 
 Detection is automatic, so check the **Images** screen after uploading. Tables or page decorations are sometimes picked up as figures (remove them), and a figure can be cropped badly (replace it with a clean JPG).
 
