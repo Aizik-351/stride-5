@@ -141,6 +141,8 @@ Diagrams, graphs and pictures are kept when you upload materials:
 
 When Claude writes a lesson, it is shown the diagrams near the matching passages and can attach one to a fact, worked example or question ("Study the diagram above…").
 
+Students see a picture's caption as just **Fig. N**, numbered in the order pictures appear in that lesson, quiz or study-pack PDF (a picture shown again keeps its number). The caption read from the source document, with the document's own figure numbers and references, is only shown in Admin, where it helps you find the picture.
+
 Detection is automatic, so check the **Images** screen after uploading. Tables or page decorations are sometimes picked up as figures (remove them), and a figure can be cropped badly (replace it with a clean JPG).
 
 ### Past questions
