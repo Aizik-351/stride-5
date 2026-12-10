@@ -12,8 +12,9 @@ test("the app's inline script parses", () => {
   for (const src of scripts) assert.doesNotThrow(() => new Function(src));
 });
 
-test('quiz-pool.js is loaded before the app script', () => {
-  const lib = html.indexOf('<script src="/quiz-pool.js"></script>');
-  assert.ok(lib > 0, 'index.html loads /quiz-pool.js');
-  assert.ok(lib < html.indexOf('<script>\n'), 'before the inline app script');
-});
+for (const f of ['quiz-pool.js', 'sync.js'])
+  test(`${f} is loaded before the app script`, () => {
+    const lib = html.indexOf(`<script src="/${f}"></script>`);
+    assert.ok(lib > 0, `index.html loads /${f}`);
+    assert.ok(lib < html.indexOf('<script>\n'), 'before the inline app script');
+  });
