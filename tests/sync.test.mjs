@@ -1,0 +1,130 @@
+// Tests for public/sync.js (combining two copies of a student's progress). Run with: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const ctx = { window: {} };
+vm.runInNewContext(readFileSync(new URL('../public/sync.js', import.meta.url), 'utf8'), ctx);
+const { combine, counters, betterFact } = ctx.window.StrideSync;
+const copy = (x) => JSON.parse(JSON.stringify(x));
+
+// a saved copy, as the app keeps it
+const base = () => ({
+  v: 2, t: 1000, xp: 100, n: 5, tdays: 2, streak: 3, best: 3, last: '2026-12-01', wk: '2026-11-30', wxp: 40,
+  hist: { '2026-12-01': 40 }, um: { c1uA: 10 }, tm: { e: [60, 4], m: [0, 0], h: [0, 0] },
+  st: { d: { '2026-12-01': 10 }, tot: 10, bd: { d: '2026-12-01', m: 10 }, bw: { w: '2026-11-30', m: 10 } },
+  day: { d: '2026-12-01', u: { c1uA: 10 }, sp0: { c1uA: 0 } },
+  tp: { c1uA: { lvl: 1, f: { 'c1uA:1:0': { b: 1, due: '2026-12-02', e: 1 } } } },
+  quiz: {}, pqs: {}, tmet: {}, custom: [], xn: {}, wq: {}, runs: {}, plan: { subs: ['c1'], tt: {} }, goal: 30, cur: 'c1uA',
+});
+// a device that last synced at `server`, then did more on its own
+const synced = (server) => Object.assign(copy(server), { sync: counters(server) });
+
+test('your case: offline work on one device is kept alongside newer work from another', () => {
+  const S0 = base();
+  // phone: synced at S0, then studied offline: +50 XP, learned two new facts
+  const phone = synced(S0);
+  Object.assign(phone, { t: 2000, xp: 150, n: 7, wxp: 90, hist: { '2026-12-01': 90 } });
+  phone.tp.c1uA.f['c1uA:1:1'] = { b: 1, due: '2026-12-03', e: 1 };
+  phone.tp.c1uA.f['c1uA:1:2'] = { b: 1, due: '2026-12-03', e: 1 };
+  // laptop took over later from S0 and uploaded: +30 XP, one other new fact
+  const server = copy(S0);
+  Object.assign(server, { t: 3000, xp: 130, n: 6, wxp: 70, hist: { '2026-12-01': 70 } });
+  server.tp.c1uA.f['c1uA:1:3'] = { b: 1, due: '2026-12-03', e: 1 };
+  // the phone comes back online and uploads
+  const M = combine(server, phone);
+  assert.equal(M.xp, 180, '100 + 30 from the laptop + 50 from the phone');
+  assert.equal(M.n, 8);
+  assert.equal(M.wxp, 120);
+  assert.equal(M.hist['2026-12-01'], 120);
+  assert.deepEqual(Object.keys(M.tp.c1uA.f).sort(), ['c1uA:1:0', 'c1uA:1:1', 'c1uA:1:2', 'c1uA:1:3']);
+});
+
+test('nothing is counted twice: a copy with no new work leaves the totals as they are', () => {
+  const server = base();
+  const device = synced(server);
+  const M = combine(server, device);
+  assert.equal(M.xp, 100);
+  assert.equal(M.n, 5);
+  assert.equal(M.hist['2026-12-01'], 40);
+  assert.equal(M.st.tot, 10);
+  // and combining the result again changes nothing
+  const again = combine(M, Object.assign(copy(M), { sync: counters(M) }));
+  assert.equal(again.xp, 100);
+  assert.equal(again.st.tot, 10);
+});
+
+test("a copy from the old app (no sync record): records joined, totals never go down", () => {
+  const server = Object.assign(base(), { t: 3000, xp: 130 });
+  const old = Object.assign(base(), { t: 2000, xp: 150 });
+  delete old.sync;
+  old.tp.c1uA.f['c1uA:1:5'] = { b: 1, due: '2026-12-03', e: 1 };
+  const M = combine(server, old);
+  assert.equal(M.xp, 150, 'the larger, as it cannot tell what was already counted');
+  assert.ok(M.tp.c1uA.f['c1uA:1:5'], 'its facts are kept');
+});
+
+test("a fact's more advanced record is kept", () => {
+  assert.equal(betterFact({ b: 1, due: '2026-12-05' }, { b: 3, due: '2026-12-02' }).b, 3);
+  assert.equal(betterFact({ b: 2, due: '2026-12-05' }, { b: 2, due: '2026-12-09' }).due, '2026-12-09');
+  assert.equal(betterFact({ b: 0, due: '2026-12-05' }, { b: 2, due: '2026-12-01', e: 1 }).e, 1);
+  assert.equal(betterFact({ b: 2, due: '2026-12-05', e: 1 }, { b: 0, due: '2026-12-06' }).e, 1, 'ever-correct is kept');
+  const both = combine(
+    Object.assign(base(), { tp: { u: { lvl: 2, f: { a: { b: 1, due: '2026-12-02' } } } } }),
+    Object.assign(synced(base()), { tp: { u: { lvl: 3, f: { a: { b: 2, due: '2026-12-04' } } } } }),
+  );
+  assert.equal(both.tp.u.lvl, 3);
+  assert.equal(both.tp.u.f.a.b, 2);
+});
+
+test('topic quiz: best score, most attempts, passed if either passed', () => {
+  const r = Object.assign(base(), { quiz: { q: { best: 80, last: 80, attempts: 2, passed: true, date: '2026-12-01' } } });
+  const l = Object.assign(synced(base()), { quiz: { q: { best: 60, last: 60, attempts: 3, passed: false, date: '2026-12-03' } } });
+  const M = combine(r, l);
+  assert.deepEqual(copy(M.quiz.q), { best: 80, last: 60, attempts: 3, passed: true, date: '2026-12-03' });
+});
+
+test('study time and pace are added up; best day is the larger', () => {
+  const server = Object.assign(base(), { st: { d: { '2026-12-01': 25 }, tot: 25, bd: { d: '2026-12-01', m: 25 }, bw: { w: '2026-11-30', m: 25 } }, tm: { e: [100, 6], m: [0, 0], h: [0, 0] } });
+  const device = synced(base());
+  Object.assign(device, { st: { d: { '2026-12-01': 18 }, tot: 18, bd: { d: '2026-12-01', m: 18 }, bw: { w: '2026-11-30', m: 18 } }, tm: { e: [90, 6], m: [0, 0], h: [0, 0] } });
+  const M = combine(server, device);
+  assert.equal(M.st.d['2026-12-01'], 33, '25 + the 8 added on the device');
+  assert.equal(M.st.tot, 33);
+  assert.equal(M.st.bd.m, 25);
+  assert.deepEqual(copy(M.tm.e), [130, 8]);
+});
+
+test("today's minutes are added up; each topic's start-of-day progress is the lower", () => {
+  const server = Object.assign(base(), { day: { d: '2026-12-01', u: { c1uA: 20 }, sp0: { c1uA: 0.5 } } });
+  const device = synced(base());
+  device.day = { d: '2026-12-01', u: { c1uA: 15, c1uB: 4 }, sp0: { c1uA: 0, c1uB: 1 } };
+  const M = combine(server, device);
+  assert.deepEqual(copy(M.day.u), { c1uA: 25, c1uB: 4 });
+  assert.deepEqual(copy(M.day.sp0), { c1uA: 0, c1uB: 1 });
+});
+
+test("a new week: the later week's XP", () => {
+  const server = Object.assign(base(), { wk: '2026-12-07', wxp: 15 });
+  const device = Object.assign(synced(base()), { wxp: 60 });
+  const M = combine(server, device);
+  assert.equal(M.wk, '2026-12-07');
+  assert.equal(M.wxp, 15);
+});
+
+test('settings come from the copy changed last; unfinished lessons from both', () => {
+  const server = Object.assign(base(), { t: 3000, goal: 50, runs: { a: { at: 5, i: 1 } } });
+  const device = Object.assign(synced(base()), { t: 2000, goal: 20, runs: { a: { at: 9, i: 4 }, b: { at: 1, i: 0 } } });
+  const M = combine(server, device);
+  assert.equal(M.goal, 50);
+  assert.equal(M.runs.a.i, 4, 'the later save of the same lesson');
+  assert.ok(M.runs.b);
+  assert.equal(M.t, 3000);
+  assert.equal(M.sync, undefined, "the device's sync record isn't copied into the result");
+});
+
+test('either copy missing: the other is used', () => {
+  assert.equal(combine(null, base()).xp, 100);
+  assert.equal(combine(base(), null).xp, 100);
+});

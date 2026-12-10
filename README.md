@@ -185,6 +185,8 @@ Each account can be signed in on only one device at a time. Signing in on a new 
 
 Clearing the browser's data or using a private window counts as a new device, so it takes over the account the same way.
 
+
+**Progress is never overwritten.** Every answer is saved on the device straight away, and uploaded about a second later. An upload reads the server's copy, combines it with the device's and writes the result back (`public/sync.js`): facts learned, quiz results and topics are joined, keeping the more advanced version of each, and XP, daily XP, study time, lessons done and pace are added up, counting only what the device added since it last synced, so nothing is counted twice. Work done offline is uploaded when the connection comes back or the app is reopened (failed uploads are retried every 30 seconds), and a device that has been replaced by another one uploads its progress before it is signed out. Opening the app also combines the device's copy with the server's.
 ## 7. Share it with students
 
 Send students the Vercel link. An **Install Stride** card on the home screen helps them add it: on Android it opens the install prompt in one tap, and on iPhone it shows the steps. It disappears once installed, and "Not now" hides it for a week. To do it by hand:
@@ -247,6 +249,7 @@ To confirm it's working, run `select * from cron.job_run_details order by start_
 ```
 public/index.html     the app
 public/quiz-pool.js   which questions go into a topic quiz attempt (tested on its own)
+public/sync.js        combines two copies of a student's progress (tested on its own)
 public/manifest.json  lets phones install it to the home screen
 api/ai.js             server: calls Claude with your key, enforces student limits
 api/admin.js          server: checks the admin passcode

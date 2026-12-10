@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="/quiz-pool.js"></script>
+<script src="/sync.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: upbeat coach, short sentences, honest about pace
@@ -438,14 +439,32 @@ async function signOutHere(){
   try{for(const k of Object.keys(localStorage))if(/^sb-.*-auth-token/.test(k)||k===SB.auth.storageKey||k===SB.auth.storageKey+'-code-verifier')localStorage.removeItem(k)}catch(e){}
   try{window.google&&google.accounts&&google.accounts.id&&google.accounts.id.disableAutoSelect()}catch(e){}}
 const ownKey=()=>'stride-own-'+UID;
-async function kick(){if(KICKED)return;KICKED=true;clearTimeout(pushT);try{localStorage.removeItem(ownKey())}catch(e){}
+async function kick(){if(KICKED)return;KICKED=true;clearTimeout(pushT);try{await push(true)}catch(e){}try{localStorage.removeItem(ownKey())}catch(e){}
   try{sessionStorage.setItem('stride-msg','Your account was signed in on another device, so you have been signed out here. Each account can be used on one device at a time.')}catch(e){}
   await signOutHere();location.reload()}
 async function checkDevice(){if(!UID||KICKED)return;try{const r=await SB.from('profiles').select('device').eq('id',UID).maybeSingle();if(!r.error&&r.data&&r.data.device&&r.data.device!==DEVICE)kick()}catch(e){}}
-async function push(){if(!UID||KICKED)return;if(busy){again=true;return}busy=true;
-  try{chk(await SB.from('profiles').update({state:JSON.parse(JSON.stringify(S)),xp:S.xp,wk:S.wk,wxp:S.wk===weekKey()?S.wxp:0,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',sched:schedule(),today:{d:today(),done:todayPlan().dm},updated_at:new Date().toISOString()}).eq('id',UID).eq('device',DEVICE))}catch(e){}
+/* Uploading progress (see sync.js). The server's copy is read, combined with this device's and written back, so work
+   done on another device, or on this one while offline, is never overwritten. If another device wrote in between,
+   it reads again. A failed upload is retried: every 30 s, when the connection comes back and when the app is reopened.
+   A device that has been replaced by another one still uploads (force) before it is signed out. */
+let PENDING=false,retryT=null;
+async function push(force){if(!UID||(KICKED&&!force))return;if(busy){again=true;return}busy=true;clearTimeout(retryT);
+  try{for(let tries=0;;tries++){
+      const r=chk(await SB.from('profiles').select('state,updated_at').eq('id',UID).maybeSingle()),prev=(r.data&&r.data.updated_at)||null;
+      const snap=JSON.parse(JSON.stringify(S)),M=StrideSync.combine(r.data&&r.data.state,snap);M.sync=StrideSync.counters(M);
+      let q=SB.from('profiles').update({state:M,xp:M.xp,wk:M.wk,wxp:M.wk===weekKey()?M.wxp:0,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',sched:schedule(),today:{d:today(),done:todayPlan().dm},updated_at:new Date().toISOString()}).eq('id',UID);
+      q=prev?q.eq('updated_at',prev):q.is('updated_at',null);
+      const w=chk(await q.select('id'));
+      if(w.data&&w.data.length){synced(M,snap);break}
+      if(tries>=3)throw{code:'busy'}}}
+  catch(e){if(PENDING)retryT=setTimeout(()=>push(),30000)}
   busy=false;if(again){again=false;push()}}
-function save(){S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}clearTimeout(pushT);pushT=setTimeout(push,1200)}
+// The server now has M. This device takes it in, keeping anything that changed here while it was being written.
+function synced(M,snap){const cur=JSON.parse(JSON.stringify(S));cur.sync=StrideSync.counters(snap);
+  const N=StrideSync.combine(M,cur);N.sync=StrideSync.counters(M);PENDING=(S.t||0)!==(snap.t||0);
+  Object.keys(S).forEach(k=>{if(!(k in N))delete S[k]});Object.assign(S,merge(N));
+  try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}}
+function save(){S.t=Date.now();PENDING=true;try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}clearTimeout(pushT);pushT=setTimeout(push,1200)}
 async function pushBoard(){clearTimeout(pushT);await push()}
 async function putMat(id,sid,name,text){chk(await SB.from('materials').upsert({id,subject_id:sid,name,text}));try{localStorage.setItem('stride-mat-'+id,text)}catch(e){}}
 async function getMat(id){let t=null;try{t=localStorage.getItem('stride-mat-'+id)}catch(e){}if(t)return t;try{const r=chk(await SB.from('materials').select('text').eq('id',id).maybeSingle());t=r.data?r.data.text:'';try{localStorage.setItem('stride-mat-'+id,t)}catch(e){}}catch(e){}return t||''}
@@ -2731,11 +2750,13 @@ async function startApp(session){
   try{
     const r=chk(await SB.from('profiles').select('nickname,is_admin,state,category,device').eq('id',UID).maybeSingle());PROFILE=r.data||{nickname:null,is_admin:false,state:{}};
     let own=false;try{own=localStorage.getItem(ownKey())==='1'}catch(e){}
-    if(PROFILE.device&&PROFILE.device!==DEVICE&&own)return kick(); // this device held the account, then someone signed in elsewhere
+    if(PROFILE.device&&PROFILE.device!==DEVICE&&own){S=load();return kick()} // this device held the account, then someone signed in elsewhere: upload its progress, then sign out
     if(PROFILE.device!==DEVICE){chk(await SB.from('profiles').update({device:DEVICE,device_at:new Date().toISOString()}).eq('id',UID));try{await SB.auth.signOut({scope:'others'})}catch(e){}}
     try{localStorage.setItem(ownKey(),'1')}catch(e){}
-    ADMIN=!!PROFILE.is_admin;S=load();
-    const rs=PROFILE.state||{};if(rs.v&&(rs.t||0)>(S.t||0)){S=merge(rs);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}}else if(S.t)push();
+    ADMIN=!!PROFILE.is_admin;const L=load(),rs=PROFILE.state||{};
+    // this device's copy and the server's are combined (never one replacing the other); then what's new here is uploaded
+    if(rs.v){const R=merge(rs);S=merge(StrideSync.combine(R,L.t?L:null));S.sync=StrideSync.counters(R);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}if(L.t){PENDING=true;push()}}
+    else{S=L;if(S.t){PENDING=true;push()}}
     await loadSubjects();
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
@@ -2743,7 +2764,7 @@ async function startApp(session){
   swReg();save();
   nextStep();
   setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDevice();if(!$('#home').hidden)renderHome()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
 }
 (async()=>{
   const H=new URLSearchParams(location.hash.slice(1)),Q=new URLSearchParams(location.search),RECOVERY=H.get('type')==='recovery';
@@ -2757,6 +2778,7 @@ async function startApp(session){
   if(LINKERR){history.replaceState(null,'',location.pathname);if(!data.session){renderAuth(/expired|invalid/i.test(LINKERR)?'That link has expired or was already used. Sign in, or request a new link.':LINKERR,'in');return}}
   if(recovering){started=true;history.replaceState(null,'',location.pathname);renderNewPw();return}
   if(data.session){if(!started){started=true;startApp(data.session)}}else renderAuth();
+  window.addEventListener('online',()=>{if(UID&&PENDING)push()});
   window.addEventListener('pagehide',()=>{if(R&&R.key&&!R.closed){snapRun();save()}if(QZ){quizSnap();save()}if(UID)push()});
 })();
 }
