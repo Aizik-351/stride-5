@@ -104,7 +104,7 @@ input.ans{background:var(--card);font-size:19px}
 .ansline{font:600 20px Fredoka,sans-serif;margin-top:12px}
 ul.bul{margin:4px 0 0;padding-left:20px}
 .hint{color:var(--mute);text-align:center;margin-top:18px}
-.kind{color:var(--mute);font-weight:800;font-size:14px}.kind em{font-style:normal;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin-left:6px}
+.kind{color:var(--mute);font-weight:800;font-size:14px}.kind em{font-style:normal;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin-left:6px}.kind em.tlim{background:none;color:var(--mute);padding:0;font-weight:700;font-size:13px}
 .qp{font:600 clamp(21px,5.8vw,27px)/1.25 Fredoka,sans-serif;margin:6px 0 20px;text-wrap:balance}
 .opts{display:grid;gap:12px}.tfrow{grid-template-columns:1fr 1fr}
 .opt{font:700 17px Nunito,sans-serif;padding:14px 16px;min-height:58px;border-radius:16px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);text-align:left;cursor:pointer}
@@ -495,6 +495,15 @@ const diffOf=(q,f,t)=>q.d||(maxL(t)<=3?['easy','medium','hard'][Math.min(f.L,3)-
 function advance(t){const p=P(t.id);let up=false;while(p.lvl<maxL(t)&&done(t,p.lvl)){p.lvl++;up=true}return up}
 // Time limit per question: 30 s easy, 45 s medium, 1 minute hard.
 const TLIM={easy:30,medium:45,hard:60},tlim=d=>TLIM[d]||TLIM.medium,TMK={easy:'e',medium:'m',hard:'h'};
+// A question's own time limit: "t" in a course file. N > 0: N seconds; 0: no time limit; missing: the default for its level (tlim).
+// qLim returns seconds, or null for no limit. Any app-wide timer setting (e.g. an untimed mode or a speed factor) belongs here,
+// applied on top of "t", so lessons, reviews, past questions and topic quizzes all follow it.
+const ownT=q=>!!q&&Number.isInteger(q.t)&&q.t>=0;
+function qLim(q,d){if(ownT(q))return q.t>0?q.t:null;return tlim(d)}
+const limTxt=lim=>lim==null?'No time limit':`Limit ${lim}s`;
+// Reading "t" from a course file: a whole number of seconds, 0 or more. Anything else is ignored (the default is used).
+function impT(x,where,P){if(!x||x.t==null||x.t==='')return undefined;const v=typeof x.t==='string'&&/^\s*\d+\s*$/.test(x.t)?+x.t:x.t;
+  if(Number.isInteger(v)&&v>=0)return v;if(P)P.err.push(`${where}: "t" must be a whole number of seconds (0 for no time limit), so the default time limit is used.`);return undefined}
 function pace(avg,d){const lim=tlim(d);if(avg<=lim)return['good','Great pace. You are answering within the time limit. Keep it up!'];if(avg<lim+30)return['ok','A little slow. Try harder to answer within the time limit next time.'];return['bad','This needs improvement: you are taking well over the time limit. Re-read the explanations and keep practising. Speed comes with practice, and you will get there.']}
 
 /* ---------- study plan engine ---------- */
@@ -1015,7 +1024,7 @@ async function excerpts(s,u){
     if(old)out=out?out+'\n---\n'+old:old}
   return out;
 }
-function cleanQ(x,L){if(!x||!x.p)return null;const d=['easy','medium','hard'].includes(x.d)?x.d:null,extra={d,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)?x.steps.map(String):null};if(x.img&&ALLOWED_IMG.has(String(x.img)))extra.img=String(x.img);
+function cleanQ(x,L){if(!x||!x.p)return null;const d=['easy','medium','hard'].includes(x.d)?x.d:null,extra={d,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)?x.steps.map(String):null},tt=impT(x);if(tt!==undefined)extra.t=tt;if(x.img&&ALLOWED_IMG.has(String(x.img)))extra.img=String(x.img);
   if(x.k==='mc'&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length)return mc(String(x.p),x.o.map(String),x.a,extra);
   if(x.k==='tf'&&typeof x.a==='boolean')return tf(String(x.p),x.a,extra);
   if(x.k==='in'&&Array.isArray(x.a)&&x.a.length)return ty(String(x.p),x.a.map(String),extra);return null}
@@ -1269,18 +1278,19 @@ function step(){
     :q.k==='tf'?'<div class="opts tfrow"><button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button></div>'
     :'<input class="ans" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">';
   const kind=q.k==='tf'?'True or false?':q.k==='in'?'Type the answer':s.practice?'Practice question':'Choose the answer';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?(s.alt?'Another one like it · ':'Second try · '):s.rev?'Review · ':''}${kind}<em>${d}</em></span><p class="qp">${esc(q.p)}</p>${figR(q.img)}${body}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">${s.retry?(s.alt?'Another one like it · ':'Second try · '):s.rev?'Review · ':''}${kind}<em>${d}</em><em class="tlim">${limTxt(qLim(q,d))}</em></span><p class="qp">${esc(q.p)}</p>${figR(q.img)}${body}</div>`;
   math($('#stage'));a.innerHTML='<button class="btn blue" id="chk" disabled>Check</button>';$('#chk').onclick=check;
   $('#stage').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{$('#stage').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=b.dataset.v;if(T)T.pk=elapsed();$('#chk').disabled=false});
   const inp=$('#ans');if(inp){inp.oninput=()=>{$('#chk').disabled=!inp.value.trim();if(T)T.pk=inp.value.trim()?elapsed():null};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())check()};inp.focus()}
-  startTimer(tlim(d),s.el||0);
+  startTimer(qLim(q,d),s.el||0);
 }
 /* timer: limit → 5s big countdown → 30s grace (no XP) → "taking a while" popup */
-function startTimer(lim,off){off=off||0;T={t0:Date.now()-off*1000,lim,popped:off>=lim+30,pk:null,id:setInterval(tick,200)};tick()}
+function startTimer(lim,off){off=off||0;T={t0:Date.now()-off*1000,lim,popped:lim==null||off>=lim+30,pk:null,id:setInterval(tick,200)};tick()}   // lim null: no time limit
 function stopTimer(){if(T&&T.id){clearInterval(T.id);T.id=null}$('#cd').hidden=true;$('#modal').hidden=true}
 const elapsed=()=>T?(Date.now()-T.t0)/1000:0;
 function tick(){
-  const left=T.lim-elapsed(),tm=$('#tmr'),cd=$('#cd');tm.hidden=false;
+  const tm=$('#tmr'),cd=$('#cd');if(T.lim==null){tm.hidden=true;cd.hidden=true;return}   // no time limit: no countdown, never times out
+  const left=T.lim-elapsed();tm.hidden=false;
   const big=n=>{if(cd.dataset.n!==String(n)){cd.dataset.n=n;$('#cdn').textContent=n;cd.hidden=false;cd.classList.remove('beat');void cd.offsetWidth;cd.classList.add('beat')}};
   if(left>0){tm.className='tmr'+(left<=10?' low':'');tm.textContent=Math.ceil(left)+'s';if(left<=5)big(Math.ceil(left));else{cd.hidden=true;cd.dataset.n=''}}
   else{
@@ -1294,7 +1304,7 @@ $('#mno').onclick=()=>{$('#modal').hidden=true};
 $('#myes').onclick=()=>{$('#modal').hidden=true;showSolution()};
 function solHtml(s){const q=s.q,f=s.f,right=q.k==='mc'?q.o[q.a]:q.k==='tf'?(q.a?'True':'False'):q.a[0];
   return `<p class="ansline" style="margin-top:0">Answer: ${esc(right)}</p>${q.steps&&q.steps.length?`<div class="sec"><h4>Step by step</h4><ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}<div class="sec"><h4>Why this is correct</h4><p>${esc(q.sol||f.why||f.t)}</p></div>${f.ex&&!q.sol?`<div class="sec ex"><h4>Example</h4><p>${esc(f.ex)}</p></div>`:''}${f.w&&f.w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${f.w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`}
-function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add(s.t.id);if(!s.retry)R.n++;if(!th)R.times.push([e,s.d||'medium']);if(!ok){R.combo=0;R.wrong.add(s.f.id);if(!th){const alt=s.practice&&s.f.q.length>1;R.steps.push(Object.assign({},s,{retry:true,el:0,ans:false,ord:null},alt?{q:nextPractice(s.f),alt:true}:{}))}}}
+function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add(s.t.id);if(!s.retry)R.n++;if(!th)R.times.push(ownT(s.q)?[e,s.d||'medium',1]:[e,s.d||'medium']);if(!ok){R.combo=0;R.wrong.add(s.f.id);if(!th){const alt=s.practice&&s.f.q.length>1;R.steps.push(Object.assign({},s,{retry:true,el:0,ans:false,ord:null},alt?{q:nextPractice(s.f),alt:true}:{}))}}}
 function showSolution(){
   const s=R.steps[R.i],e=elapsed();stopTimer();record(s,false,e);s.ans=true;setBack();bar(R.i+1);
   $('#tmr').className='tmr over';$('#tmr').textContent=fmtS(e);
@@ -1303,7 +1313,7 @@ function showSolution(){
   $('#nx').onclick=()=>{R.i++;step()};
 }
 function check(auto){auto=auto===true;   // true only from the timer; a click passes its event here
-  const s=R.steps[R.i],q=s.q,e=auto?T.lim:elapsed(),inTime=e<=T.lim;stopTimer();let ok=false,note='';
+  const s=R.steps[R.i],q=s.q,e=auto&&T.lim!=null?T.lim:elapsed(),inTime=T.lim==null||e<=T.lim;stopTimer();let ok=false,note='';
   if(q.k==='mc')ok=+pick===q.a;
   else if(q.k==='tf')ok=(pick==='1')===!!q.a;
   else{const v=norm($('#ans').value),acc=q.a.map(norm);ok=acc.includes(v);if(!ok&&acc.some(x=>x.length>4&&lev(x,v)<=1)){ok=true;note='Close enough. Watch the spelling: '+q.a[0]}$('#ans').disabled=true}
@@ -1312,7 +1322,7 @@ function check(auto){auto=auto===true;   // true only from the timer; a click pa
   let gain=0;
   if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(!noXP(s)){if(inTime){gain=(s.retry?5:10)+(R.combo>=3?2:0);R.xp+=gain}else R.late++}}
   bar(R.i+1);$('#tmr').className='tmr'+(inTime?'':' over');$('#tmr').textContent=fmtS(e);
-  const meta=`<p class="meta${inTime?'':' no'}">${ok&&!inTime?'Correct, but the timer ran out, so no XP. ':''}Answered in ${fmtS(e)} (limit ${T.lim}s).${note?' '+esc(note):''}</p>`;
+  const meta=`<p class="meta${inTime?'':' no'}">${ok&&!inTime?'Correct, but the timer ran out, so no XP. ':''}Answered in ${fmtS(e)} (${T.lim==null?'no time limit':`limit ${T.lim}s`}).${note?' '+esc(note):''}</p>`;
   const sol=ok?`${q.sol?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4><p>${esc(q.sol)}</p></div>`:''}${q.steps&&q.steps.length?`<details style="margin-top:10px"><summary>See the full solution</summary>${solHtml(s)}</details>`:''}`:solHtml(s);
   $('#stage').insertAdjacentHTML('beforeend',`<div class="explain pop">${meta}${sol}</div>`);math($('#stage .explain'));
   const praise=['Nice!','Correct!','Spot on!','Great job!','You got it!'][Math.random()*5|0];
@@ -1386,7 +1396,7 @@ function finish(){
   S.xp+=R.xp;S.hist[d]=before+R.xp;S.n++;
   const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=R.xp;
   const cut=addDays(d,-90);Object.keys(S.hist).forEach(k=>{if(k<cut)delete S.hist[k]});
-  R.times.forEach(([e,d])=>{const b=S.tm[TMK[d]||'m'];b[0]+=e;b[1]++});
+  R.times.forEach(([e,d,own])=>{if(own)return;const b=S.tm[TMK[d]||'m'];b[0]+=e;b[1]++});
   if(newlyMet)msgs.push(['good',`Today's target met! That's ${S.tdays} target day${S.tdays>1?'s':''}.`]);
   else if(tpNow.tm&&tpNow.pct<1)msgs.push(['',`Today's target: ${Math.round(tpNow.pct*100)}% done, ${tpNow.left} session${tpNow.left===1?'':'s'} to go.`]);
   if(!tpNow.tm&&before<S.goal&&S.hist[d]>=S.goal)msgs.push(['good','Daily XP goal reached.']);
@@ -1402,7 +1412,7 @@ function finish(){
   XN.forEach(([t,L])=>msgs.push(['',`Level ${L} of ${t.title} done. Its extra notes come next; you can skip them.`]));
   if(isRedo())msgs.push(['',R.xp?'You redid a level. Only questions you hadn\'t answered correctly before earned XP.':'You redid a level you\'d already learned, so it earns no XP. Your answers still count toward when its facts come back for review.']);
   if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
-  const grp=d=>R.times.filter(x=>x[1]===d).map(x=>x[0]);
+  const grp=d=>R.times.filter(x=>x[1]===d&&!x[2]).map(x=>x[0]);
   [['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(([d,l])=>{const a=grp(d);if(!a.length)return;const avg=a.reduce((x,y)=>x+y,0)/a.length,[c,m]=pace(avg,d);msgs.push([c==='good'?'good':c==='bad'?'bad':'',`${l}: ${fmtS(avg)} average. ${m}`])});
   if(R.key)endRun(R.key);
   save();pushBoard();
@@ -1453,7 +1463,7 @@ function dropRun(key,quiet){const r=S.runs&&S.runs[key];if(!r)return new Set();e
     markStart([...new Set((c.tops||[]).filter(id=>{const t=byId(id);return t&&t.unit&&!t.sub.builtin}))]);
     (c.seen||[]).forEach(fid=>{done.add(fid);if(fid.startsWith('pq:')||(()=>{const t=byId(fid.split(':')[0]);return t&&allFacts(t).some(f=>f.id===fid)})())recSeen(fid,wrong.has(fid),d)});
     if(c.n>0&&c.fresh&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
-    addXP(c.xp||0,d);(c.times||[]).forEach(([e,dd])=>{const b=S.tm[TMK[dd]||'m'];b[0]+=e;b[1]++});
+    addXP(c.xp||0,d);(c.times||[]).forEach(([e,dd,own])=>{if(own)return;const b=S.tm[TMK[dd]||'m'];b[0]+=e;b[1]++});
     const keep=R;R={tm:c.tm||{}};credit();R=keep;
     (c.tops||[]).forEach(id=>{const t=byId(id);if(t)advance(t)})}
   if(!quiet)save();return done}
@@ -1690,7 +1700,7 @@ function renderPQSel(sid,box){const s=SUBS.find(x=>x.id===sid);if(!s)return goHo
   const go=$('#pqgo');if(go)go.onclick=()=>startPQ(sid,box,f.k,null,n);
   show('pqsel')}
 const pqStep=(r,t)=>{const q=pqQ(r);return{k:'ask',t,q,pq:true,f:{id:'pq:'+r.id,t:q.p,why:q.k==='th'?q.model:q.sol,ex:'',q:[q],L:2}}};
-function pqQ(r){const q=r.q;if(q.k==='tf'||q.k==='in')return Object.assign({k:q.k,p:q.p,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{});if(q.k==='th')return Object.assign({k:'th',p:q.p,ctx:q.ctx||'',marks:q.marks||q.pts.reduce((a,p)=>a+(p.m||1),0),pts:q.pts,model:q.model||'',d:q.d||'medium'},q.img?{img:q.img}:{},Array.isArray(q.fa)&&q.fa.length?{fa:q.fa}:{});return Object.assign({k:'mc',p:q.p,o:q.o,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{})}
+function pqQ(r){const q=r.q,tt=ownT(q)?{t:q.t}:{};if(q.k==='tf'||q.k==='in')return Object.assign({k:q.k,p:q.p,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt);if(q.k==='th')return Object.assign({k:'th',p:q.p,ctx:q.ctx||'',marks:q.marks||q.pts.reduce((a,p)=>a+(p.m||1),0),pts:q.pts,model:q.model||'',d:q.d||'medium'},q.img?{img:q.img}:{},Array.isArray(q.fa)&&q.fa.length?{fa:q.fa}:{});return Object.assign({k:'mc',p:q.p,o:q.o,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt)}
 async function startPQ(sid,box,kind,avoid,count){
   const s=SUBS.find(x=>x.id===sid);if(!s)return;await loadPQ(sid);await loadImages(sid).catch(()=>{});
   box=box==='pr'?'pr':'past';kind=kind==='th'?'th':'mc';
@@ -1780,7 +1790,7 @@ function qReview(q,key,flag){
     <ul class="thpts">${(q.pts||[]).map(p=>`<li class="ok"><span class="mk">✓</span><span>${esc(p.t)}${(p.m||1)>1?` <small>(${p.m} marks)</small>`:''}<small style="display:block;color:var(--mute)">Key words: ${esc((p.kw||[]).join(' · '))}</small></span></li>`).join('')}</ul>
     <div class="sec"><h4>Model answer</h4><p class="model">${esc(q.model||'')}</p></div>`;
   const opts=q.k==='mc'?q.o.map((o,i)=>`<button class="ro${i===q.a?' right':''}" data-setans="${key}|${i}">${i===q.a?'✓ ':''}${esc(o)}</button>`).join(''):q.k==='tf'?`<p><b>Answer:</b> ${q.a?'True':'False'}</p>`:`<p><b>Accepted answers:</b> ${esc(q.a.join(', '))}</p>`;
-  return `<p style="font-weight:800;margin:8px 0 4px">${esc(q.p)}${flag||''}</p>${figHtml(q.img)}${opts}${q.sol?`<p class="help" style="margin:6px 0 0"><b>Why:</b> ${esc(q.sol)}</p>`:''}${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`}
+  return `<p style="font-weight:800;margin:8px 0 4px">${esc(q.p)}${flag||''}</p>${figHtml(q.img)}${opts}${ownT(q)?`<p class="help" style="margin:6px 0 0"><b>Time limit:</b> ${q.t?q.t+'s':'none'}</p>`:''}${q.sol?`<p class="help" style="margin:6px 0 0"><b>Why:</b> ${esc(q.sol)}</p>`:''}${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`}
 function paintReview(){
   const s=SUBS.find(x=>x.id===RV.sid),box=$('#rvbody');if(!s||!box)return;
   if(RV.mode==='lessons'){
@@ -1885,6 +1895,7 @@ function qEditFields(q,i,pq){
   else ans=`<div class="field"><label>Accepted answers, separated by commas</label><input class="txt" data-f="a${i}" value="${esc(q.a.join(', '))}"></div>`;
   return `<div class="qedit"><span class="lbl">${pq?'Question':`Question ${i+1}`}</span><div class="field"><label>Question text</label><textarea class="txt" data-f="p${i}" rows="3">${esc(q.p)}</textarea></div>${ans}
     <div class="field"><label>Difficulty</label><select class="txt" data-f="d${i}">${['easy','medium','hard'].map(d=>`<option ${(q.d||'medium')===d?'selected':''}>${d}</option>`).join('')}</select></div>
+    <div class="field"><label>Time limit in seconds (empty: the default for its difficulty; 0: no time limit)</label><input class="txt" data-f="tl${i}" inputmode="numeric" value="${ownT(q)?q.t:''}" placeholder="Default"></div>
     <div class="field"><label>Why the answer is right</label><textarea class="txt" data-f="s${i}" rows="3">${esc(q.sol||'')}</textarea></div>
     <div class="field"><label>Solution steps, one per line (optional)</label><textarea class="txt" data-f="t${i}" rows="3">${esc((q.steps||[]).join('\n'))}</textarea></div></div>`;
 }
@@ -1903,6 +1914,7 @@ function readQ(box,q,i){
   const g=k=>{const el=box.querySelector(`[data-f="${k}${i}"]`);return el?el.value:''};const n=Object.assign({},q,{p:g('p').trim(),d:g('d')||q.d,sol:g('s').trim(),steps:lines(g('t'))});
   if(!n.steps.length)n.steps=null;
   if(!n.p)throw `Question ${i+1} needs some text.`;
+  {const tl=g('tl').trim();if(!tl)delete n.t;else if(/^\d+$/.test(tl))n.t=+tl;else throw `For question ${i+1}, the time limit must be a whole number of seconds (0 for no time limit), or empty for the default.`}
   if(q.k==='mc'){n.o=lines(g('o'));if(n.o.length<2)throw `Question ${i+1} needs at least two options.`;const a=Math.round(+g('a'))-1;if(!(a>=0&&a<n.o.length))throw `For question ${i+1}, the correct option must be a number from 1 to ${n.o.length}.`;n.a=a}
   else if(q.k==='tf')n.a=g('a')==='1';
   else{n.a=g('a').split(',').map(x=>x.trim()).filter(Boolean);if(!n.a.length)throw `Question ${i+1} needs at least one accepted answer.`}
@@ -1937,7 +1949,7 @@ function openEditor(card,kind,a,b,s){
   card.querySelector('[data-esave]').onclick=async()=>{let n;try{n=current()}catch(m){err.textContent=String(m);err.hidden=false;return}
     loading(true,'Saving…');
     try{if(kind==='L'){delete n.ai;LES[a][+b]=n;await putLesson(a,s.id,LES[a])}
-      else{const r=(PQ[s.id]||[]).find(x=>x.id===a),q=n.q[0];r.q=Object.assign({},r.q,{p:q.p,o:q.o,a:q.a,d:q.d,sol:q.sol,steps:q.steps});delete r.q.ai_answer;delete r.q.check;r.year=box.querySelector('[data-f="yr"]').value.trim()||null;
+      else{const r=(PQ[s.id]||[]).find(x=>x.id===a),q=n.q[0];r.q=Object.assign({},r.q,{p:q.p,o:q.o,a:q.a,d:q.d,sol:q.sol,steps:q.steps});if(ownT(q))r.q.t=q.t;else delete r.q.t;delete r.q.ai_answer;delete r.q.check;r.year=box.querySelector('[data-f="yr"]').value.trim()||null;
         chk(await SB.from('pq').update({q:r.q,year:r.year}).eq('id',r.id))}
       toast('Saved. Students see the change straight away.')}catch(e){toast(errMsg(e))}
     loading(false);keepScroll(paintReview)};
@@ -1974,6 +1986,7 @@ async function impQ(x,where,P,mcOnly){
   const k=x.k||(Array.isArray(x.o)?'mc':typeof x.a==='boolean'?'tf':Array.isArray(x.a)?'in':'');
   if(mcOnly&&k!=='mc'){P.err.push(`${where}: practice questions on worked examples must be multiple choice.`);return null}
   const extra={d:['easy','medium','hard'].includes(x.d)?x.d:null,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)&&x.steps.length?x.steps.map(String):null};
+  const tt=impT(x,where,P);if(tt!==undefined)extra.t=tt;
   let q=null;
   if(k==='mc'){const o=Array.isArray(x.o)?x.o.map(v=>String(v??'').trim()):[];let a=x.a;
     if(typeof a==='string'&&/^[A-Ea-e]$/.test(a.trim()))a=a.trim().toUpperCase().charCodeAt(0)-65;else if(typeof a==='string'&&/^\d+$/.test(a.trim()))a=+a;
@@ -2090,12 +2103,16 @@ async function importCourse(data,label,target,files,P){
         if(x.__pr)q.pr=true;rows.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),subject_id:s.id,unit:u?u.id:null,year:x.__pr?null:String(x.year||'').trim().slice(0,12)||null,src:label,batch,q});P.th=(P.th||0)+1;continue}
       const q=await impQ(x.__qz?x:Object.assign({},x,{k:'mc'}),where,P);if(!q)continue;
       if(x.__qz&&lessonTexts(x.__u).has(norm(q.p))){P.err.push(`${where}: it repeats a question or example from the topic's lessons, so it was left out.`);continue}
-      const k=q.k==='mc'?key(q.p,q.o):norm(q.p)+'|'+q.k;if(have.has(k)){P.dup++;continue}have.add(k);
+      const k=q.k==='mc'?key(q.p,q.o):norm(q.p)+'|'+q.k;
+      if(have.has(k)){P.dup++;   // already there: only its time limit ("t") follows the file; answers, edits and progress are kept
+        const old=(PQ[s.id]||[]).find(r=>r.q&&r.q.k!=='th'&&(q.k==='mc'?Array.isArray(r.q.o)&&key(r.q.p,r.q.o)===k:norm(r.q.p)+'|'+r.q.k===k));
+        if(old&&(old.q.t??null)!==(ownT(q)?q.t:null)){if(ownT(q))old.q.t=q.t;else delete old.q.t;await savePQ(old);P.tUpd=(P.tUpd||0)+1}
+        continue}have.add(k);
       const u=x.__qz?x.__u:matchUnit(s,x.topic);if(x.topic&&!u)P.err.push(`${where}: topic “${x.topic}” isn't in the course, so it was saved without a topic.`);
       const aiAns=String(x.answer_source||'').toLowerCase()==='ai',aiSol=!!q.sol&&String(x.explanation_source||'').toLowerCase()==='ai';
       const own=x.__pr||x.__qz;   // practice and quiz questions are written for the course: no year, answer and explanation are the writer's
       rows.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),subject_id:s.id,unit:u?u.id:null,year:own?null:String(x.year||'').trim().slice(0,12)||null,src:label,batch,
-        q:Object.assign(q.k==='mc'?{}:{k:q.k},{p:q.p,o:q.o,a:q.a,img:q.img||null,sol:q.sol||'',steps:q.steps||null,d:q.d||'medium',ai_answer:own?false:aiAns,check:false,ai_sol:own?false:aiSol},x.__pr?{pr:true}:x.__qz?{qz:true}:{})})}
+        q:Object.assign(q.k==='mc'?{}:{k:q.k},{p:q.p,o:q.o,a:q.a,img:q.img||null,sol:q.sol||'',steps:q.steps||null,d:q.d||'medium',ai_answer:own?false:aiAns,check:false,ai_sol:own?false:aiSol},ownT(q)?{t:q.t}:{},x.__pr?{pr:true}:x.__qz?{qz:true}:{})})}
     for(let i=0;i<rows.length;i+=100)chk(await SB.from('pq').insert(rows.slice(i,i+100)));const nq=rows.filter(r=>r.q.qz).length;P.qz=(P.qz||0)+nq;P.pq+=rows.length-nq;await loadPQ(s.id,true)}
   P.courses.add(s.title+(made?' (new)':''));P.topicsNew+=added;P.topics+=plan.length;
   LOADED.delete(s.id);
@@ -2110,9 +2127,9 @@ async function runImport(){
     try{await importCourse(impParse(await src.get()),src.label,target,imgs,P)}
     catch(e){console.error('Course import failed',src.label,e);P.failed.push(`${src.label}: ${typeof e==='string'?e:errMsg(e)+(e&&e.message?` (${e.message})`:'')}`)}}
   loading(false);
-  const ok=P.levels||P.pq||P.topicsNew||P.faUpd||P.notes||P.fx||P.qz;
+  const ok=P.levels||P.pq||P.topicsNew||P.faUpd||P.tUpd||P.notes||P.fx||P.qz;
   out.innerHTML=`<div class="panel" style="margin-top:12px"><span class="lbl">${ok?'Imported':'Nothing imported'}</span>
-    ${ok?`<p class="help" style="margin:0 0 8px">${[...P.courses].map(esc).join(', ')}: ${P.topics} topic${P.topics===1?'':'s'}${P.topicsNew?` (${P.topicsNew} new)`:''}, ${P.levels} lesson level${P.levels===1?'':'s'}, ${P.pq} past question${P.pq===1?'':'s'}${P.dup?` (${P.dup} already there, skipped${P.faUpd?`; final answers added to ${P.faUpd}`:''})`:''}${P.imgs?`, ${P.imgs} picture${P.imgs===1?'':'s'}`:''}${P.notes?`, extra notes for ${P.notes} level${P.notes===1?'':'s'}`:''}${P.fx?`, ${P.fx} formula${P.fx===1?'':'s'}`:''}${P.qz?`, ${P.qz} topic quiz question${P.qz===1?'':'s'}`:''}.</p>
+    ${ok?`<p class="help" style="margin:0 0 8px">${[...P.courses].map(esc).join(', ')}: ${P.topics} topic${P.topics===1?'':'s'}${P.topicsNew?` (${P.topicsNew} new)`:''}, ${P.levels} lesson level${P.levels===1?'':'s'}, ${P.pq} past question${P.pq===1?'':'s'}${P.dup?` (${P.dup} already there, skipped${P.faUpd?`; final answers added to ${P.faUpd}`:''}${P.tUpd?`; time limits updated on ${P.tUpd}`:''})`:''}${P.imgs?`, ${P.imgs} picture${P.imgs===1?'':'s'}`:''}${P.notes?`, extra notes for ${P.notes} level${P.notes===1?'':'s'}`:''}${P.fx?`, ${P.fx} formula${P.fx===1?'':'s'}`:''}${P.qz?`, ${P.qz} topic quiz question${P.qz===1?'':'s'}`:''}.</p>
     ${P.aiItems?`<p class="help" style="margin:0 0 8px">${P.aiItems} fact${P.aiItems===1?'':'s'} and worked example${P.aiItems===1?' was':'s were'} written by AI rather than taken from your materials. Check them under Review lessons → Written by AI.</p>`:''}`:''}
     ${P.failed.map(x=>`<p class="warnt" style="margin:0 0 8px">${esc(x)}</p>`).join('')}
     ${P.err.length?`<details><summary>${P.err.length} problem${P.err.length===1?'':'s'} in the file</summary><p class="help">Everything else was imported. You can copy these and send them to the AI to fix just those parts.</p><ul class="bul">${P.err.slice(0,150).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${P.err.length>150?`<p class="help">…and ${P.err.length-150} more.</p>`:''}<button class="btn ghost" id="impcopy" style="width:100%">Copy problems</button></details>`:''}</div>`;
@@ -2315,10 +2332,11 @@ function startQuiz(id,items){
 }
 function qStep(){
   const it=QZ.items[QZ.i];setFlag(null);if(!it)return qFinish();
-  const d=diffOf(it.q,it.f,QZ.t),base=tlim(d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base+carry;QZ.t0=Date.now()-(QZ.el0||0)*1000;QZ.el0=0;QZ.pick=QZ.pick0!=null?QZ.pick0:null;QZ.pkAt=QZ.pick0!=null?QZ.pkAt0:null;QZ.pick0=QZ.pkAt0=null;quizSnap();save();
+  const d=diffOf(it.q,it.f,QZ.t),base=qLim(it.q,d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base==null?null:base+carry;   // no time limit: carried-over time waits for the next timed question
+  QZ.t0=Date.now()-(QZ.el0||0)*1000;QZ.el0=0;QZ.pick=QZ.pick0!=null?QZ.pick0:null;QZ.pkAt=QZ.pick0!=null?QZ.pkAt0:null;QZ.pick0=QZ.pkAt0=null;quizSnap();save();
   $('#lbar').style.width=Math.round(100*QZ.i/QZ.items.length)+'%';$('#combo').textContent=`${QZ.i+1} of ${QZ.items.length}`;
   const q=it.q,opts=q.k==='mc'?it.order.map((i,pos)=>`<button class="opt" data-v="${pos}">${esc(q.o[i])}</button>`).join(''):q.k==='in'?'':'<button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button>';
-  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?`<em>Past question${it.yr?' · '+esc(it.yr):''}</em>`:''}</span><p class="help" style="margin:4px 0 0">${base}s${carry?` + ${carry}s carried over`:''}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img,figNo(QZ.figs,q.img))}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
+  $('#stage').innerHTML=`<div class="pop"><span class="kind">Topic quiz · Question ${QZ.i+1} of ${QZ.items.length}<em>${d}</em>${it.pq&&!it.qz?`<em>Past question${it.yr?' · '+esc(it.yr):''}</em>`:''}</span><p class="help" style="margin:4px 0 0">${base==null?`No time limit${carry?` · ${carry}s carried over to the next timed question`:''}`:`${base}s${carry?` + ${carry}s carried over`:''}`}</p><p class="qp">${esc(q.p)}</p>${figHtml(q.img,figNo(QZ.figs,q.img))}${q.k==='in'?'<input class="ans" id="qans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" aria-label="Your answer">':`<div class="opts${q.k==='tf'?' tfrow':''}">${opts}</div>`}</div>`;
   math($('#stage'));
   const a=$('#act');a.className='act';a.innerHTML=`<button class="btn blue" id="qnext">${QZ.i+1<QZ.items.length?'Skip':'Skip and finish'}</button>`;
   const setBtn=()=>{$('#qnext').textContent=QZ.pick==null?(QZ.i+1<QZ.items.length?'Skip':'Skip and finish'):(QZ.i+1<QZ.items.length?'Next':'Finish quiz')};
@@ -2330,7 +2348,7 @@ function qStep(){
 }
 // Saving a topic quiz part-way (see "unfinished sessions"), for when the app closes. × ends the quiz instead.
 // The clock keeps running while the student is away: on Continue, that time comes off the question that was on screen.
-function quizSnap(){if(!QZ||QZ.i>=QZ.items.length)return;const el=QZ.t0?Math.max(0,Math.min(QZ.lim,(Date.now()-QZ.t0)/1000)):0;
+function quizSnap(){if(!QZ||QZ.i>=QZ.items.length)return;const el=QZ.t0?Math.max(0,Math.min(QZ.lim??Infinity,(Date.now()-QZ.t0)/1000)):0;
   putRun('qz|'+QZ.id,{quiz:1,id:QZ.id,i:QZ.i,carry:QZ.cc||0,el,pick:QZ.pick,pkAt:QZ.pkAt,ans:QZ.ans,started:QZ.started,items:QZ.items.map(it=>({fid:it.fid,pq:it.pq?1:0,qi:it.pq?0:(it.f.q||[]).indexOf(it.q),order:it.order}))})}
 function quizFromRun(r){const t=byId(r.id);if(!t||!t.sub)return null;
   try{return{id:r.id,t,items:r.items.map(x=>{if(x.pq){const row=pqRow(t.sub.id,x.fid);if(!row)throw 0;return Object.assign(quizItem(t,row),{order:x.order})}
@@ -2342,12 +2360,13 @@ function resumeQuiz(run){const r=run.r,Z=run.Z;
 // The answered part of a quiz that was left and then started again: XP for right answers, missed ones go to review.
 // It doesn't count as an attempt.
 function quizRecord(Z,ans,d){let right=0;
-  ans.forEach((a,k)=>{const it=Z.items[k];if(!it)return;const b=S.tm[TMK[diffOf(it.q,it.f,Z.t)]||'m'];b[0]+=a.time;b[1]++;if(a.ok){right++;return}
+  ans.forEach((a,k)=>{const it=Z.items[k];if(!it)return;if(!ownT(it.q)){const b=S.tm[TMK[diffOf(it.q,it.f,Z.t)]||'m'];b[0]+=a.time;b[1]++}if(a.ok){right++;return}
     if(it.pq){const o=S.pqs[it.fid.slice(3)]||{n:0,ok:0};o.n++;o.last=0;S.pqs[it.fid.slice(3)]=o;return}
     const r=P(Z.t.id).f[it.fid];if(r){r.b=0;r.due=d}});
   addXP(right*10,d)}
 function qTick(){
-  const left=QZ.lim-(Date.now()-QZ.t0)/1000,tm=$('#tmr'),cd=$('#cd');tm.hidden=false;
+  const tm=$('#tmr'),cd=$('#cd');if(QZ.lim==null){tm.hidden=true;cd.hidden=true;return}
+  const left=QZ.lim-(Date.now()-QZ.t0)/1000;tm.hidden=false;
   if(left>0){tm.className='tmr'+(left<=10?' low':'');tm.textContent=Math.ceil(left)+'s';
     if(left<=5){const n=Math.ceil(left);if(cd.dataset.n!==String(n)){cd.dataset.n=n;$('#cdn').textContent=n;cd.hidden=false;cd.classList.remove('beat');void cd.offsetWidth;cd.classList.add('beat')}}else{cd.hidden=true;cd.dataset.n=''}}
   else qNext(true);
@@ -2356,10 +2375,10 @@ function qTick(){
 function typedOK(q,v){const n=norm(v),acc=(q.a||[]).map(norm);return acc.includes(n)||acc.some(x=>x.length>4&&lev(x,n)<=1)}
 function qNext(timeout){
   if(!QZ)return;clearInterval(QZ.timer);$('#cd').hidden=true;$('#cd').dataset.n='';
-  const it=QZ.items[QZ.i],el=Math.min(QZ.lim,(Date.now()-QZ.t0)/1000),pick=timeout&&!(QZ.pkAt<=QZ.lim)?null:QZ.pick;
+  const it=QZ.items[QZ.i],el=Math.min(QZ.lim??Infinity,(Date.now()-QZ.t0)/1000),pick=timeout&&!(QZ.pkAt<=QZ.lim)?null:QZ.pick;
   const ok=pick!=null&&(it.q.k==='mc'?StrideQuiz.mcRight(it.order,pick,it.q.a):it.q.k==='in'?typedOK(it.q,pick):(pick==='1')===!!it.q.a);
   QZ.ans.push({pick,ok,time:el,timeout:timeout&&QZ.pick==null});
-  QZ.carry=timeout?0:Math.max(0,QZ.lim-el);QZ.i++;qStep();
+  QZ.carry=QZ.lim==null?QZ.cc||0:timeout?0:Math.max(0,QZ.lim-el);QZ.i++;qStep();
 }
 function qFinish(){
   clearInterval(QZ.timer);$('#tmr').hidden=true;$('#cd').hidden=true;
@@ -2372,7 +2391,7 @@ function qFinish(){
   const xp=right*10+(firstPass?50:0),was=curStreak();
   if(!prev.passed&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
   S.xp+=xp;S.hist[d]=(S.hist[d]||0)+xp;const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=xp;S.n++;
-  Z.ans.forEach((a,k)=>{const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
+  Z.ans.forEach((a,k)=>{if(ownT(Z.items[k].q))return;const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
   endRun('qz|'+id);
   save();pushBoard();QZ=null;
   const wrongFacts=[...new Set(Z.items.filter((it,k)=>!Z.ans[k].ok&&!it.pq).map(it=>it.fid))];

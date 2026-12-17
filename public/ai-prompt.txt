@@ -38,6 +38,7 @@ RULES
    - "mc": multiple choice with exactly 4 options in "o", and "a" = the 0-based index of the correct option (0 = first option). Vary which position is correct.
    - "tf": true or false, with "a" = true or false.
    - "in" (level 3 only): a short typed answer of 1 to 3 words, with "a" = a list of accepted lowercase answers. No LaTeX in typed answers.
+   Optional on any question (lesson, worked example, topic quiz or past question, but not theory): "t", its time limit in whole seconds. The app's defaults are 30 for easy, 45 for medium and 60 for hard questions, so give "t" only when a question needs clearly more or less time than that (for example "t": 120 for a long calculation), or "t": 0 for no time limit. Leave it out otherwise. "t" doesn't change "d".
 
 8. Calculation topics. If a topic involves calculations or numerical problem solving, set "calc": true and give it worked examples in "worked":
    - Attach each worked example to the fact whose method it practises, with "after": n, where n is that fact's number in its level, counted from 1. A worked example comes straight after its fact in the lesson.
