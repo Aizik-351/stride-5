@@ -4,10 +4,15 @@
 //   stage 2 (serious)      from 7 pm (or 90 min after stage 1 if that's later)
 //   stage 3 (most serious) from 9:30 pm (or 1 hour after stage 2), up to 11:30 pm
 // Each stage is sent at most once a day, and nothing is sent once the target is met.
+//
+// A signed-in student can also POST { "test": true } with their own token: a test reminder goes to each of their
+// devices straight away, and the reply says what happened on each one and what is wrong with the setup, if anything.
+import crypto from 'node:crypto';
 import webpush from 'web-push';
-import { admin } from './_lib.js';
+import { admin, requireUser } from './_lib.js';
 
 const hm = (s) => { const [h, m] = String(s).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const fmtHM = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${(h % 12) || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`; };
 
 function localNow(tz) {
   const fmt = (zone) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
@@ -27,19 +32,89 @@ function message(stage, pct, left, target, mins) {
   return { title: `Last call: ${pct}% of today's target`, body: "The day is almost over. Even one session now keeps you closer to your goal." };
 }
 
-export default async function handler(req, res) {
-  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ code: 'auth' });
+const b64 = (s) => Buffer.from(String(s || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+
+// Checks the reminder keys and sets them up. Returns a list of problems (empty when all is well).
+function setup() {
+  const problems = [];
+  const pub = (process.env.VAPID_PUBLIC_KEY || '').trim(), priv = (process.env.VAPID_PRIVATE_KEY || '').trim();
+  if (!pub || !priv) { problems.push('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must both be set in Vercel, followed by a redeploy.'); return problems; }
+  // A plain email is accepted too: web-push needs "mailto:" in front, and without it every run would fail.
+  let subject = (process.env.VAPID_SUBJECT || '').trim() || 'mailto:admin@example.com';
+  if (/^[^\s@:]+@[^\s@]+$/.test(subject)) subject = 'mailto:' + subject;
+  try {
+    if (b64(priv).length !== 32) throw new Error('length');
+    if (b64(pub).length !== 65) { problems.push('VAPID_PUBLIC_KEY is not a valid key. Copy it again exactly, with no spaces.'); return problems; }
+    const ecdh = crypto.createECDH('prime256v1'); ecdh.setPrivateKey(b64(priv));
+    if (!ecdh.getPublicKey().equals(b64(pub))) problems.push('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not a pair. Generate new keys and copy both (and CRON_SECRET) into Vercel together.');
+  } catch { problems.push('VAPID_PRIVATE_KEY is not a valid key. Copy it again exactly, with no spaces.'); }
+  if (!problems.length) {
+    try { webpush.setVapidDetails(subject, pub, priv); }
+    catch (e) { problems.push(/subject/i.test(e.message) ? 'VAPID_SUBJECT must be "mailto:" followed by your email, for example mailto:you@example.com.' : `The reminder keys can't be used: ${e.message}`); }
   }
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return res.status(500).json({ code: 'not_configured' });
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  return problems;
+}
+
+// What a push service's refusal means, in words an admin can act on.
+function why(err) {
+  const c = err && err.statusCode, body = String((err && err.body) || '');
+  if (c === 404 || c === 410) return { gone: true, why: 'This device\'s subscription has expired. Turn reminders on again on that device.' };
+  if (c === 403 || c === 401 || /vapid|credential|authoriz/i.test(body))
+    return { stale: true, why: 'This device subscribed with different reminder keys (keys were changed since). Open Stride on that device and it renews itself, or turn reminders off and on.' };
+  if (c === 413) return { why: 'The reminder was too large.' };
+  if (c === 429) return { why: 'The push service is rate limiting. It will work again later.' };
+  if (!c) return { why: `Couldn't reach the push service (${(err && err.message) || 'network error'}).` };
+  return { why: `The push service refused it (${c}${body ? ': ' + body.slice(0, 120) : ''}).` };
+}
+const device = (endpoint) => /fcm\.googleapis|android\.googleapis/.test(endpoint) ? 'Chrome or Android' : /push\.apple\.com/.test(endpoint) ? 'iPhone, iPad or Mac (Safari)' : /mozilla|push\.services/.test(endpoint) ? 'Firefox' : /notify\.windows/.test(endpoint) ? 'Edge on Windows' : 'Browser';
+
+async function sendTest(req, res) {
+  const who = await requireUser(req, res);
+  if (!who) return;
+  const problems = setup();
+  if (!process.env.CRON_SECRET) problems.push('CRON_SECRET is not set in Vercel, so the timer in Supabase can\'t run the daily reminders.');
+  const uid = who.user.id;
+  const [{ data: subs }, { data: p }] = await Promise.all([
+    admin.from('push_subs').select('endpoint,sub').eq('user_id', uid),
+    admin.from('profiles').select('tz,sched,today').eq('id', uid).maybeSingle(),
+  ]);
+  // Today's plan, as the daily reminders see it
+  const now = localNow(p && p.tz), entry = p && p.sched && p.sched[now.d];
+  const done = p && p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
+  let plan;
+  if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today. Reminders come only on days your study plan gives you a target.' };
+  else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };
+  else { const s1 = entry.t ? hm(entry.t) : 16 * 60; plan = { due: true, why: `Today's first reminder comes at ${fmtHM(s1)} (${(p && p.tz) || 'UTC'} time), then more from 7 pm and 9:30 pm until the target is done.` }; }
+  const out = [];
+  if (!problems.length) {
+    const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.', tag: 'stride-test' });
+    for (const s of subs || []) {
+      try { await webpush.sendNotification(s.sub, payload, { TTL: 600 }); out.push({ endpoint: s.endpoint, device: device(s.endpoint), ok: true }); }
+      catch (err) {
+        const w = why(err);
+        if (w.gone) await admin.from('push_subs').delete().eq('user_id', uid).eq('endpoint', s.endpoint);
+        out.push({ endpoint: s.endpoint, device: device(s.endpoint), ok: false, ...w, status: err.statusCode || null });
+      }
+    }
+  }
+  return res.status(200).json({ problems, devices: out, plan });
+}
+
+export default async function handler(req, res) {
+  const cron = !!process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
+  if (!cron) {
+    if (req.method === 'POST' && req.body && req.body.test) return sendTest(req, res);
+    return res.status(401).json({ code: 'auth', why: 'The Authorization header must be "Bearer " followed by CRON_SECRET, as in supabase/reminders.sql.' });
+  }
+  const problems = setup();
+  if (problems.length) return res.status(500).json({ code: 'not_configured', problems });
 
   const { data: subs, error } = await admin.from('push_subs').select('user_id,endpoint,sub');
-  if (error) return res.status(500).json({ code: 'db' });
+  if (error) return res.status(500).json({ code: 'db', why: error.message });
   const byUser = new Map();
   for (const s of subs || []) (byUser.get(s.user_id) || byUser.set(s.user_id, []).get(s.user_id)).push(s);
   const ids = [...byUser.keys()];
-  if (!ids.length) return res.status(200).json({ sent: 0 });
+  if (!ids.length) return res.status(200).json({ sent: 0, devices: 0, due: 0 });
 
   const profiles = [], logs = [];
   for (let i = 0; i < ids.length; i += 200) {
@@ -52,7 +127,8 @@ export default async function handler(req, res) {
   }
   const logMap = new Map(logs.map((l) => [l.user_id + '|' + l.d, l.stage]));
 
-  let sent = 0;
+  let sent = 0, due = 0;
+  const failed = {};   // reason → count, so the reply (seen in Supabase) shows what went wrong
   for (const p of profiles) {
     const now = localNow(p.tz);
     const entry = p.sched && p.sched[now.d];
@@ -65,6 +141,7 @@ export default async function handler(req, res) {
     const s3 = Math.min(23 * 60 + 30, Math.max(21 * 60 + 30, s2 + 60));
     const stage = now.m >= s3 ? 3 : now.m >= s2 ? 2 : now.m >= s1 ? 1 : 0;
     if (!stage || (logMap.get(p.id + '|' + now.d) || 0) >= stage) continue;
+    due++;
 
     const pct = Math.floor((100 * done) / entry.m);
     const payload = JSON.stringify({ ...message(stage, pct, Math.max(1, Math.ceil(entry.m - done - 1e-6)), entry.m, entry.mins), stage, tag: 'stride-daily' });
@@ -72,12 +149,14 @@ export default async function handler(req, res) {
     for (const s of byUser.get(p.id) || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); delivered = true; sent++; }
       catch (err) {
-        if (err.statusCode === 404 || err.statusCode === 410) {
-          await admin.from('push_subs').delete().eq('user_id', p.id).eq('endpoint', s.endpoint);
-        }
+        const w = why(err);
+        if (w.gone) await admin.from('push_subs').delete().eq('user_id', p.id).eq('endpoint', s.endpoint);
+        const k = w.gone ? 'expired' : w.stale ? 'old keys' : String(err.statusCode || 'network');
+        failed[k] = (failed[k] || 0) + 1;
+        console.error('remind: push failed', err.statusCode, String(err.body || err.message || '').slice(0, 200));
       }
     }
     if (delivered) await admin.from('push_log').upsert({ user_id: p.id, d: now.d, stage });
   }
-  return res.status(200).json({ sent });
+  return res.status(200).json({ sent, due, devices: (subs || []).length, failed });
 }

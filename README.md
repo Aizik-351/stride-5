@@ -224,7 +224,21 @@ Nothing is sent once the target is met, or on days they don't study.
 3. Redeploy: **Deployments → … next to the latest → Redeploy**.
 4. Open `supabase/reminders.sql`, replace `YOUR-APP.vercel.app` with your address and `YOUR_CRON_SECRET` with your `CRON_SECRET`, then run it in Supabase's **SQL Editor**. This checks every 15 minutes who needs a reminder.
 
-To confirm it's working, run `select * from cron.job_run_details order by start_time desc limit 5;` in the SQL Editor. Rows with status "succeeded" mean the check is running.
+**Check it works:**
+1. On your phone, open **My study plan and reminders**, turn reminders on, then tap **Send a test reminder**. A test notification arrives within a minute, and the app lists every device with reminders on for your account: sent, or what went wrong on it (for example keys that aren't a pair, `VAPID_SUBJECT` written wrongly, or a device that subscribed with old keys). It also says when today's first reminder is due, or why none will come today.
+2. To check that Supabase runs the reminder check every 15 minutes, run this in the SQL Editor (`cron.job_run_details` alone isn't enough: it says "succeeded" as soon as the request is queued, even if Vercel refused it):
+
+```sql
+select created, status_code, content::text from net._http_response order by created desc limit 5;
+```
+
+`200` with `{"sent":…,"due":…,"devices":…,"failed":{}}` means it's working; `due` is how many students were due a reminder then. `401`: the `YOUR_CRON_SECRET` in `supabase/reminders.sql` doesn't match `CRON_SECRET` in Vercel (run the file again with the right one). `404` or no rows: the address in the file is wrong, or the file wasn't run. `500` with `problems`: a setup problem, described. If `failed` shows `old keys`, those devices subscribed before the keys were last changed; they renew themselves the next time Stride is opened on them.
+
+**Good to know about reminders:**
+- Reminders come only on days a student's study plan gives them a target (they need courses registered and an exam date or target set). Without one, nothing is sent.
+- **iPhone and iPad** (iOS 16.4 or later) only get them from Stride added to the Home Screen and opened from there.
+- **Laptops** get them only while the browser is running (Chrome can keep running in the background), and only if the computer's notification settings allow the browser and Do Not Disturb or Focus is off.
+- If you generate new reminder keys, every device has to subscribe again. Stride does this by itself the next time it's opened on each device.
 
 ---
 
