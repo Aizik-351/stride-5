@@ -128,3 +128,31 @@ test('either copy missing: the other is used', () => {
   assert.equal(combine(null, base()).xp, 100);
   assert.equal(combine(base(), null).xp, 100);
 });
+
+test('a finished lesson is not brought back from the other copy', () => {
+  const server = Object.assign(base(), { t: 2000, runs: { c1uA: { at: 1500, i: 3 }, c1uB: { at: 1500, i: 1 } } });
+  const device = Object.assign(synced(base()), { t: 3000, runs: { c1uB: { at: 1500, i: 1 } }, rdone: { c1uA: 2500 } });
+  const M = combine(server, device);
+  assert.equal(M.runs.c1uA, undefined, 'finished on the device after the server saved it');
+  assert.ok(M.runs.c1uB, 'other unfinished lessons stay');
+  assert.equal(M.rdone.c1uA, 2500, 'the record of it ending is kept');
+});
+
+test('the same lesson started again after it ended is kept', () => {
+  const server = Object.assign(base(), { t: 2000, rdone: { c1uA: 2500 } });
+  const device = Object.assign(synced(base()), { t: 4000, runs: { c1uA: { at: 3500, i: 2 } } });
+  assert.ok(combine(server, device).runs.c1uA);
+});
+
+test("a lesson ended on the server isn't brought back by a device's older save", () => {
+  const server = Object.assign(base(), { t: 3000, rdone: { 'qz|c1uA': 2800 } });
+  const device = Object.assign(synced(base()), { t: 2000, runs: { 'qz|c1uA': { at: 2600, quiz: 1, i: 4 } } });
+  assert.equal(combine(server, device).runs['qz|c1uA'], undefined);
+});
+
+test('records of ended lessons older than 60 days are dropped', () => {
+  const day = 864e5, now = 100 * day;
+  const server = Object.assign(base(), { t: now, rdone: { old: now - 61 * day, recent: now - 5 * day } });
+  const M = combine(server, Object.assign(synced(base()), { t: now }));
+  assert.deepEqual(Object.keys(M.rdone), ['recent']);
+});

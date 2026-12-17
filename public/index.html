@@ -1373,7 +1373,7 @@ function finish(){
   if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
   const grp=d=>R.times.filter(x=>x[1]===d).map(x=>x[0]);
   [['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(([d,l])=>{const a=grp(d);if(!a.length)return;const avg=a.reduce((x,y)=>x+y,0)/a.length,[c,m]=pace(avg,d);msgs.push([c==='good'?'good':c==='bad'?'bad':'',`${l}: ${fmtS(avg)} average. ${m}`])});
-  if(R.key&&S.runs)delete S.runs[R.key];
+  if(R.key)endRun(R.key);
   save();pushBoard();
   const acc=R.n?Math.round(100*R.ok/R.n):100,avgAll=R.times.length?R.times.reduce((x,y)=>x+y[0],0)/R.times.length:0;
   $('#done').innerHTML=`<div class="dwrap pop">${MEDAL}<h1>${perfect?'Perfect lesson!':'Lesson complete'}</h1><div class="tiles"><div><b>+${R.xp}</b><span>XP earned</span></div><div><b>${acc}%</b><span>First try</span></div><div><b>${fmtS(avgAll)}</b><span>Avg time</span></div><div><b>${R.best}</b><span>Best combo</span></div></div>${perfect&&!isRedo()?'<div class="msg good">No mistakes and always in time: +10 bonus XP.</div>':''}${msgs.map(([c,m])=>`<div class="msg ${c}">${esc(m)}</div>`).join('')}${quizNow?'<button class="btn blue" id="toquiz">Take the topic quiz</button><button class="btn ghost" id="back">Later</button>':keep?'<button class="btn blue" id="more">Keep going</button><button class="btn ghost" id="back">Done for now</button>':'<button class="btn blue" id="back">Continue</button>'}<button class="linkb" id="lookback" style="display:block;margin:10px auto 0">Look back over this lesson</button></div>`;
@@ -1411,7 +1411,10 @@ function getRun(key){const r=S.runs&&S.runs[key];if(!r)return null;
   dropRun(key);return null}   // nothing done yet, already over, or its content changed: record what was answered and drop it
 const runPct=run=>Math.max(1,Math.min(99,Math.round(100*run.i/run.steps.length)));
 // Records the answered part of an unfinished session, then drops it. Returns the ids answered (for leaving them out next time).
-function dropRun(key,quiet){const r=S.runs&&S.runs[key];if(!r)return new Set();delete S.runs[key];
+// A saved lesson that is finished or dropped is recorded as ended (S.rdone), so a copy of it still on the server or
+// another device isn't brought back when the copies are combined (sync.js).
+function endRun(key){if(S.runs)delete S.runs[key];(S.rdone=S.rdone||{})[key]=Date.now()}
+function dropRun(key,quiet){const r=S.runs&&S.runs[key];if(!r)return new Set();endRun(key);
   const d=today(),done=new Set();
   if(r.quiz){const Z=quizFromRun(r);(r.ans||[]).forEach((a,k)=>{const it=Z&&Z.items[k];const fid=it?it.fid:(r.items[k]||{}).fid;if(fid)done.add(fid)});
     if(Z)quizRecord(Z,r.ans||[],d,false)}
@@ -2339,7 +2342,7 @@ function qFinish(){
   if(!prev.passed&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
   S.xp+=xp;S.hist[d]=(S.hist[d]||0)+xp;const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=xp;S.n++;
   Z.ans.forEach((a,k)=>{const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
-  if(S.runs)delete S.runs['qz|'+id];
+  endRun('qz|'+id);
   save();pushBoard();QZ=null;
   const wrongFacts=[...new Set(Z.items.filter((it,k)=>!Z.ans[k].ok&&!it.pq).map(it=>it.fid))];
   const C=2*Math.PI*50,used=Z.ans.reduce((x,a)=>x+a.time,0);
@@ -2687,8 +2690,12 @@ async function startApp(session){
     try{localStorage.setItem(ownKey(),'1')}catch(e){}
     ADMIN=!!PROFILE.is_admin;const L=load(),rs=PROFILE.state||{};
     // this device's copy and the server's are combined (never one replacing the other); then what's new here is uploaded
-    if(rs.v){const R=merge(rs);S=merge(StrideSync.combine(R,L.t?L:null));S.sync=StrideSync.counters(R);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}if(L.t){PENDING=true;push()}}
-    else{S=L;if(S.t){PENDING=true;push()}}
+    if(rs.v){const R=merge(rs);S=merge(StrideSync.combine(R,L.t?L:null));S.sync=StrideSync.counters(R);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}if(L.t)PENDING=true}
+    else{S=L;if(S.t)PENDING=true}
+    // once: saved lessons from before finished lessons were recorded may be ones already finished, brought back by
+    // syncing; they are cleared without counting their answers (which were counted when those lessons finished)
+    if(!S.rfix){Object.keys(S.runs||{}).forEach(k=>endRun(k));S.rfix=1;S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}PENDING=true}
+    if(PENDING)push();
     await loadSubjects();
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
