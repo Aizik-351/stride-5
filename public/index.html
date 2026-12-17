@@ -77,7 +77,6 @@ input.ans{background:var(--card);font-size:19px}
 .prow{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--ok);border-radius:16px;padding:12px 14px}
 .prow.ok{border-left-color:var(--sun)}.prow.bad{border-left-color:var(--bad)}.prow.none{border-left-color:var(--line)}
 .prow b{font:600 18px Fredoka,sans-serif}.prow p{margin:2px 0 0;font-size:15px}
-.goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 14px 0}.goal>span{font-weight:700;margin-right:4px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;font-weight:700;cursor:pointer}.chip.on{border-color:var(--blue2);background:var(--sel);color:var(--blue2)}
 .sync{color:var(--mute);font-size:14px;margin:18px 18px 0}
 .subhead{display:flex;align-items:center;gap:8px;padding:12px 10px}
@@ -631,7 +630,6 @@ function renderHome(){
   <div class="stats"><div><b>${lv}</b><span>Level</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <button class="btn ghost wide" data-plan="1" style="margin-top:12px">My study plan and reminders</button>
   <h2>Your pace</h2><div class="pace">${paceRows()}</div>
-  <div class="goal"><span>Daily goal</span>${[[10,'Casual'],[20,'Regular'],[30,'Serious'],[50,'Intense']].map(([v,l])=>`<button class="chip${g===v?' on':''}" data-goal="${v}">${l} · ${v} XP</button>`).join('')}</div>
   <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
@@ -648,7 +646,6 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
-    const gl=e.target.closest('[data-goal]');if(gl){S.goal=+gl.dataset.goal;save();renderHome();return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const up=e.target.closest('[data-upd]');if(up){e.stopPropagation();const [id,L]=up.dataset.upd.split('|'),t=byId(id);if(t)redoLevel(t,+L);return}
     const ux=e.target.closest('[data-updx]');if(ux){e.stopPropagation();const [id,L]=ux.dataset.updx.split('|'),t=byId(id);if(t){lvDismiss(t,+L);toast(`Level ${L} of ${t.title} marked as seen.`);if(root.id==='subj'&&t.sub)renderSubj(t.sub.id);else renderHome()}return}
