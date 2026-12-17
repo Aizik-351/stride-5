@@ -221,7 +221,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .badge2{display:inline-block;font:700 12px Nunito,sans-serif;padding:1px 8px;border-radius:99px;background:var(--warnbg);color:#b86200;margin-left:6px}
 .rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.rbtns .btn{min-height:40px;padding:6px 12px;font-size:14px}
 .unitd{margin:0 14px 10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}.unitd summary{font:600 17px Fredoka,sans-serif;min-height:40px;display:flex;align-items:center}
-.pqbox .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pqbox .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.pqbox .pqf{margin-top:10px}.pqbox .pqf .lbl{display:block;margin:0;font-size:14px}.pqbox .chips .chip{min-height:38px;padding:5px 12px;font-size:15px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .urow input.txt{min-height:44px;padding:6px 10px;font-size:15px}.urow.gone input{text-decoration:line-through;opacity:.45}.urow .del{width:auto;font-size:14px;font-weight:800}
 .mats .linkb{min-height:32px;font-size:14px;color:var(--bad)}
@@ -657,13 +657,11 @@ function renderSubj(id){
   $('#subj').innerHTML=`<div class="subhead"><button class="back" id="sback" aria-label="Back">${BACK}</button><h1>${esc(s.title)} <span class="flag">${esc(s.cat)}</span></h1></div>
   ${s.builtin?`<div class="panel" style="margin-bottom:6px"><b>${ln} of ${tot} items learned</b><span class="prog" style="margin-top:8px"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></div>`:(()=>{const tot2=sTotal(s),dn=s.units.reduce((n,u)=>n+uDone(s,u,false),0),inPlan=S.plan.subs.includes(s.id);
     return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p><p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button>${s.units.some(u=>fxHas(unitT(s,u)))||(AION()&&s.units.length)?'<button class="btn ghost" id="fxSub" style="width:100%;margin-top:10px">Download formulas (PDF)</button>':''}</div>`})()}
-  ${pqPanel(s)}
+  <div id="pqarea">${pqPanel(s)}</div>
   <h2>Units from the syllabus</h2><div class="tgrid">${s.units.map(u=>tcard(unitT(s,u))).join('')}</div>
   ${s.builtin?'<p class="sync">This is a built-in sample subject.</p>':ADMIN?'<div style="margin:18px 14px"><button class="btn ghost" id="toAdmin" style="width:100%">Manage this subject in Admin</button></div>':''}`;
   $('#sback').onclick=goHome;
-  $('#subj').querySelectorAll('[data-pqgo]').forEach(b=>b.onclick=()=>startPQ(s.id,b.dataset.pqgo||null));
-  $('#subj').querySelectorAll('[data-thgo]').forEach(b=>b.onclick=()=>startPQ(s.id,null,'th'));
-  $('#subj').querySelectorAll('[data-prgo]').forEach(b=>b.onclick=()=>startPQ(s.id,null,b.dataset.prgo==='th'?'pth':'pmc'));
+  bindPQ(s);
   const tg=$('#togPlan');if(tg)tg.onclick=()=>{if(!S.plan.subs.includes(s.id)){S.plan.subs.push(s.id);if(!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save()}renderPlan()};
   const ta=$('#toAdmin');if(ta)ta.onclick=renderAdmin;
   const fb=$('#fxSub');if(fb)fb.onclick=()=>downloadFormulas(s,s.units.map(u=>unitT(s,u)));
@@ -1381,7 +1379,7 @@ function finish(){
 $('#quit').onclick=()=>{if(QZ){if(!QZ.quitArm){QZ.quitArm=true;toast('Tap × again to end the quiz now. Unanswered questions count as wrong.');setTimeout(()=>{if(QZ)QZ.quitArm=false},4000);return}clearInterval(QZ.timer);while(QZ.ans.length<QZ.items.length)QZ.ans.push({pick:null,ok:false,time:0,timeout:false});QZ.i=QZ.items.length;qFinish();return}
   stopTimer();if(R&&R.closed){backToLive();return}
   const t=R&&R.steps[0]&&R.steps[0].t,kept=R&&R.key&&livePos()>0?R.key:null;if(R){accrue();credit();snapRun();save()}R=null;if(t&&t.sub)renderSubj(t.sub.id);else goHome();
-  if(kept)toast(kept==='rev'?'Saved. Tap Review to continue where you stopped.':kept.startsWith('pq|')?'Saved. Open these questions again to continue where you stopped.':'Saved. Tap the topic to continue where you stopped.')};
+  if(kept)toast(kept==='rev'?'Saved. Tap Review to continue where you stopped.':kept.startsWith('pq|')?'Saved. Choose the same questions again to continue where you stopped.':'Saved. Tap the topic to continue where you stopped.')};
 
 /* ---------- unfinished sessions ----------
    Lessons (key: topic id), reviews ('rev'), past-question practice ('pq|subject|year|kind') and topic quizzes ('qz|topic id')
@@ -1594,25 +1592,57 @@ function showInstallSteps(){
 $('#iclose').onclick=()=>{$('#imodal').hidden=true};
 
 /* ---------- past questions (students) ---------- */
-function pqPanel(s){const vis0=(PQ[s.id]||[]).filter(r=>r.q&&!r.q.hidden&&!r.q.qz),vis=vis0.filter(r=>!r.q.pr),prm=vis0.filter(r=>r.q.pr&&r.q.k!=='th'),prt=vis0.filter(r=>r.q.pr&&r.q.k==='th'),all=vis.filter(r=>r.q.k!=='th'),th=vis.filter(r=>r.q.k==='th');if(s.builtin||!vis0.length)return '';
-  const prDone=[...prm,...prt].filter(r=>S.pqs[r.id]).length;
-  const years=[...new Set(all.map(r=>r.year).filter(Boolean))].sort().reverse().slice(0,12),done=all.filter(r=>S.pqs[r.id]).length,tdone=th.filter(r=>S.pqs[r.id]).length;
-  return `${all.length?`<div class="panel pqbox" style="margin-bottom:6px"><b>Past questions</b> <small style="color:var(--mute)">${done} of ${all.length} tried</small><p class="help" style="margin:4px 0 10px">Real exam questions, timed like the rest. New and previously missed questions come first.</p><button class="btn blue" data-pqgo="" style="width:100%">Practise 10 questions</button>${years.length?`<div class="chips">${years.map(y=>`<button class="chip" data-pqgo="${esc(y)}">${esc(y)}</button>`).join('')}</div>`:''}</div>`:''}
-  ${th.length?`<div class="panel pqbox" style="margin-bottom:6px"><b>Theory questions</b> <small style="color:var(--mute)">${tdone} of ${th.length} tried</small><p class="help" style="margin:4px 0 10px">Write your answer, then see which key points you covered, with a green tick or red cross for each, and the model answer. You earn ${TH_XP} XP for each key point you include. Not timed.</p><button class="btn blue" data-thgo="1" style="width:100%">Answer 3 theory questions</button></div>`:''}
-  ${prm.length||prt.length?`<div class="panel pqbox" style="margin-bottom:6px"><b>Practice questions</b> <small style="color:var(--mute)">${prDone} of ${prm.length+prt.length} tried</small><p class="help" style="margin:4px 0 10px">Extra exam-style problems written for this course (not from past papers). New and previously missed ones come first.</p>${prm.length?'<button class="btn blue" data-prgo="mc" style="width:100%">Practise 10 questions</button>':''}${prt.length?`<button class="btn ${prm.length?'ghost':'blue'}" data-prgo="th" style="width:100%;margin-top:8px">Answer 3 theory questions</button>`:''}</div>`:''}`}
+/* ---------- past and practice questions on the course page ----------
+   Students choose which questions to take: topics, levels (easy, medium, hard) and, for past questions, years; any
+   number of each, and none chosen in a row means all. Within the choice, new and previously missed questions come
+   first. A row is shown only when there is more than one option. Choices are kept per course while the app is open. */
+const PQF={};
+function pqF(sid,box){const f=PQF[sid]=PQF[sid]||{past:{u:[],d:[],y:[]},pr:{u:[],d:[],y:[]}};return f[box]}
+const pqMC=r=>Array.isArray(r.q.o)&&Number.isInteger(r.q.a),pqTH=r=>r.q.k==='th'&&Array.isArray(r.q.pts)&&r.q.pts.length>0;
+const pqLv=r=>['easy','medium','hard'].includes(r.q.d)?r.q.d:'medium';
+const pqMatch=(r,f)=>(!f.u.length||f.u.includes(r.unit||''))&&(!f.d.length||f.d.includes(pqLv(r)))&&(!f.y.length||f.y.includes(String(r.year||'')));
+// the course's questions for a box: past (from papers) or practice (written for the course); never topic quiz questions
+const pqRows=(sid,box)=>(PQ[sid]||[]).filter(r=>r.q&&!r.q.hidden&&!r.q.qz&&!!r.q.pr===(box==='pr')&&(pqMC(r)||pqTH(r)));
+function pqChooser(s,box,rows){const f=pqF(s.id,box),have=new Set(rows.map(r=>r.unit||''));
+  const opts={u:s.units.filter(u=>have.has(u.id)).map(u=>[u.id,u.name]).concat(have.has('')?[['','Other']]:[]),
+    d:['easy','medium','hard'].filter(d=>rows.some(r=>pqLv(r)===d)).map(d=>[d,d[0].toUpperCase()+d.slice(1)]),
+    y:box==='past'?[...new Set(rows.map(r=>String(r.year||'')).filter(Boolean))].sort().reverse().map(y=>[y,y]):[]};
+  const row=(dim,name)=>{const o=opts[dim];if(o.length<2)return '';const sel=f[dim];
+    return `<div class="pqf" role="group" aria-label="${name}"><span class="lbl">${name}</span><div class="chips"><button class="chip${sel.length?'':' on'}" aria-pressed="${!sel.length}" data-pqf="${box}|${dim}|*">All</button>${o.map(([v,l])=>`<button class="chip${sel.includes(v)?' on':''}" aria-pressed="${sel.includes(v)}" data-pqf="${box}|${dim}|${esc(v)}">${esc(l)}</button>`).join('')}</div></div>`};
+  return row('u','Topics')+row('d','Level')+row('y','Years')}
+function pqPanel(s){if(s.builtin)return '';const out=[];
+  for(const box of ['past','pr']){const rows=pqRows(s.id,box);if(!rows.length)continue;
+    const f=pqF(s.id,box),m=rows.filter(r=>pqMatch(r,f)),mc=m.filter(pqMC).length,th=m.filter(pqTH).length,tried=rows.filter(r=>S.pqs[r.id]).length,past=box==='past';
+    out.push(`<div class="panel pqbox" style="margin-bottom:6px"><b>${past?'Past questions':'Practice questions'}</b> <small style="color:var(--mute)">${tried} of ${rows.length} tried</small>
+      <p class="help" style="margin:4px 0 6px">${past?'Real exam questions.':'Extra exam-style problems written for this course (not from past papers).'} Choose what to practise, or leave everything on <b>All</b>.</p>
+      ${pqChooser(s,box,rows)}
+      <p class="help pqn" style="margin:10px 0 8px">${mc||th?`${[mc?`${mc} multiple-choice question${mc===1?'':'s'}`:'',th?`${th} theory question${th===1?'':'s'}`:''].filter(Boolean).join(' and ')} match${mc+th===1?'es':''}. New and previously missed ones come first.`:'No questions match. Choose other topics, levels or years.'}</p>
+      ${mc?`<button class="btn blue" data-pqgo="${box}|mc" style="width:100%">Practise ${Math.min(10,mc)} question${Math.min(10,mc)===1?'':'s'}</button>`:''}
+      ${th?`<button class="btn ${mc?'ghost':'blue'}" data-pqgo="${box}|th" style="width:100%;margin-top:8px">Answer ${Math.min(3,th)} theory question${Math.min(3,th)===1?'':'s'}</button><p class="help" style="margin:6px 0 0">Theory questions aren't timed: write your answer, then see which key points you covered and the model answer. Each key point earns ${TH_XP} XP.</p>`:''}</div>`)}
+  return out.join('')}
+// the past and practice question boxes: choosing topics, levels and years, and starting
+function bindPQ(s){const area=$('#pqarea');if(!area)return;
+  area.querySelectorAll('[data-pqf]').forEach(b=>b.onclick=()=>{const [box,dim,v]=b.dataset.pqf.split('|'),f=pqF(s.id,box);
+    if(v==='*')f[dim]=[];else{const i=f[dim].indexOf(v);if(i<0)f[dim].push(v);else f[dim].splice(i,1)}
+    area.innerHTML=pqPanel(s);bindPQ(s);const again=area.querySelector(`[data-pqf="${CSS.escape(b.dataset.pqf)}"]`);if(again)again.focus()});
+  area.querySelectorAll('[data-pqgo]').forEach(b=>b.onclick=()=>{const [box,kind]=b.dataset.pqgo.split('|');startPQ(s.id,box,kind)})}
 const pqStep=(r,t)=>{const q=pqQ(r);return{k:'ask',t,q,pq:true,f:{id:'pq:'+r.id,t:q.p,why:q.k==='th'?q.model:q.sol,ex:'',q:[q],L:2}}};
 function pqQ(r){const q=r.q;if(q.k==='tf'||q.k==='in')return Object.assign({k:q.k,p:q.p,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{});if(q.k==='th')return Object.assign({k:'th',p:q.p,ctx:q.ctx||'',marks:q.marks||q.pts.reduce((a,p)=>a+(p.m||1),0),pts:q.pts,model:q.model||'',d:q.d||'medium'},q.img?{img:q.img}:{},Array.isArray(q.fa)&&q.fa.length?{fa:q.fa}:{});return Object.assign({k:'mc',p:q.p,o:q.o,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{})}
-async function startPQ(sid,year,kind,avoid){
+async function startPQ(sid,box,kind,avoid){
   const s=SUBS.find(x=>x.id===sid);if(!s)return;await loadPQ(sid);await loadImages(sid).catch(()=>{});
-  const key=`pq|${sid}|${year||''}|${kind||''}`;
-  if(!avoid){const run=getRun(key);if(run)return askResume(run,`You're ${runPct(run)}% through ${esc(run.meta.title)}.`,()=>resumeRun(key,run),()=>startPQ(sid,year,kind,dropRun(key)))}
-  const pr=kind==='pmc'||kind==='pth';if(kind==='pth')kind='th';else if(kind==='pmc')kind=null;
-  const pool=(PQ[sid]||[]).filter(r=>r.q&&!r.q.hidden&&!r.q.qz&&!!r.q.pr===pr&&(kind==='th'?r.q.k==='th'&&Array.isArray(r.q.pts)&&r.q.pts.length:Array.isArray(r.q.o)&&Number.isInteger(r.q.a))&&(!year||String(r.year)===String(year)));
-  if(!pool.length){toast('No questions found.');return}
+  box=box==='pr'?'pr':'past';kind=kind==='th'?'th':'mc';
+  const f=JSON.parse(JSON.stringify(pqF(sid,box)));['u','d','y'].forEach(k=>f[k].sort());
+  const key=`pq|${sid}|${box}|${kind}|${['u','d','y'].map(k=>f[k].join(',')).join('|')}`;
+  if(!avoid){const run=getRun(key);if(run)return askResume(run,`You're ${runPct(run)}% through ${esc(run.meta.title)}.`,()=>resumeRun(key,run),()=>startPQ(sid,box,kind,dropRun(key)))}
+  const pool=pqRows(sid,box).filter(r=>(kind==='th'?pqTH(r):pqMC(r))&&pqMatch(r,f));
+  if(!pool.length){toast('No questions match. Choose other topics, levels or years.');return}
   const rank=r=>{const o=S.pqs[r.id];return !o?0:o.last===0?1:2};
   const want=kind==='th'?3:10,av=avoid&&avoid.size?pool.filter(r=>!avoid.has('pq:'+r.id)):pool;   // after Start fresh: leave out what was just answered, if enough remain
   const pick=shuffle(av.length>=want?av:pool).sort((a,b)=>rank(a)-rank(b)).slice(0,want);
-  const t={id:'pq-'+sid,title:`${s.title} ${pr?'practice':''}${pr&&kind==='th'?' theory':''}${!pr?(kind==='th'?'theory questions':'past questions'):' questions'}${year?' '+year:''}`,color:s.color,sub:s,levels:[]};
+  // the title says what was chosen, e.g. "Chem past questions · Atoms, Bonds · Hard · 2019"
+  const nm=id=>id===''?'Other':(s.units.find(u=>u.id===id)||{}).name||'',lv=d=>d[0].toUpperCase()+d.slice(1);
+  const chosen=[f.u.map(nm).join(', '),f.d.map(lv).join(', '),box==='past'?f.y.join(', '):''].filter(Boolean).join(' · ');
+  const t={id:'pq-'+sid,title:`${s.title} ${box==='pr'?'practice':'past'}${kind==='th'?' theory':''} questions${chosen?' · '+chosen:''}`,color:s.color,sub:s,levels:[]};
   runSteps(pick.map(r=>pqStep(r,t)),key,{sid,title:t.title});
 }
 
