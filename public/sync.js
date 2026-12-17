@@ -55,6 +55,8 @@
     // extra notes opened, practice question turns: joined
     M.xn={};keys(R.xn,L.xn).forEach(k=>{const r=(R.xn||{})[k],l=(L.xn||{})[k];M.xn[k]=!r||!l?clone(r||l):{o:Math.max(num(r.o),num(l.o)),d:String(l.d||'')>String(r.d||'')?l.d:r.d,...((r.a||l.a)?{a:1}:{})}});
     M.wq=Object.assign({},R.wq,L.wq);
+    // versions of facts seen (updated lessons): both copies', the later copy's where both have one
+    const older=num(L.t)>=num(R.t)?R:L;M.fv=Object.assign({},older.fv||{},(older===R?L:R).fv||{});
     // unfinished lessons: both copies'; the same one saved in both, the later save. A lesson finished or dropped in
     // either copy (rdone: when) is left out unless it was saved again after that. Ended records older than 60 days go.
     M.rdone={};keys(R.rdone,L.rdone).forEach(k=>{const v=Math.max(num((R.rdone||{})[k]),num((L.rdone||{})[k]));if(v>Math.max(num(R.t),num(L.t))-60*864e5)M.rdone[k]=v});

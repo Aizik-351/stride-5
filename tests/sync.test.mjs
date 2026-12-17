@@ -156,3 +156,9 @@ test('records of ended lessons older than 60 days are dropped', () => {
   const M = combine(server, Object.assign(synced(base()), { t: now }));
   assert.deepEqual(Object.keys(M.rdone), ['recent']);
 });
+
+test('versions of facts seen: both copies kept, the later copy wins for the same fact', () => {
+  const server = Object.assign(base(), { t: 2000, fv: { a: 'old', b: 'x1' } });
+  const device = Object.assign(synced(base()), { t: 3000, fv: { a: 'new', c: 'y1' } });
+  assert.deepEqual(copy(combine(server, device).fv), { a: 'new', b: 'x1', c: 'y1' });
+});
