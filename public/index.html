@@ -77,7 +77,6 @@ input.ans{background:var(--card);font-size:19px}
 .prow{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--ok);border-radius:16px;padding:12px 14px}
 .prow.ok{border-left-color:var(--sun)}.prow.bad{border-left-color:var(--bad)}.prow.none{border-left-color:var(--line)}
 .prow b{font:600 18px Fredoka,sans-serif}.prow p{margin:2px 0 0;font-size:15px}
-.goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 14px 0}.goal>span{font-weight:700;margin-right:4px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;font-weight:700;cursor:pointer}.chip.on{border-color:var(--blue2);background:var(--sel);color:var(--blue2)}
 .sync{color:var(--mute);font-size:14px;margin:18px 18px 0}
 .subhead{display:flex;align-items:center;gap:8px;padding:12px 10px}
@@ -171,6 +170,8 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .fxdoc .fxi{padding:9px 0;border-bottom:1px solid #eef0f6;break-inside:avoid;page-break-inside:avoid}.fxdoc .fxi b{font-weight:800}.fxdoc .fxf{margin:2px 0}.fxdoc .fxf mjx-container[display="true"]{margin:6px 0!important;text-align:left!important}.fxdoc mjx-container svg{overflow:visible}
 .fxdoc .fxi p{margin:0;font-size:13px;color:#3d4256}.fxdoc .fxc{color:#6b7085!important;font-style:italic}
 .admsearch{margin:0 14px 14px}.admsearch .help{margin:6px 4px 0;min-height:0}.admsearch .help:empty{display:none}
+.updcard{display:block}.updcard p{margin:0 0 10px}.updl{display:grid;gap:8px}.updl .btn{text-align:left;min-height:48px;padding:8px 14px;font-size:16px}.updl .btn small{display:block;font:600 13px Nunito,sans-serif;opacity:.8}
+.xnl.upd b{color:#d97800;margin-right:2px}
 .tgl{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:4px}
 .tgs{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:center;width:100%;background:none;border:0;padding:5px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .tgs .dot{width:10px;height:10px;border-radius:50%}
@@ -422,7 +423,9 @@ function merge(r){const s=Object.assign(fresh(),r);
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY+'-'+UID));if(r&&r.v)return merge(r)}catch(e){}return fresh()}
 let NOTES={};   // extra notes per prepared level: "<unit id>-L<level>" -> Markdown
 let FORMS={};   // formula list per prepared level: "<unit id>-L<level>" -> [{name, formula, where}]
-let S=fresh(),R=null,pick=null,T=null,DB=null,USER=null,UID=null,ref=null,busy=false,again=false,boardTab='week',openSub=null,SUBS=[],LES={},LESIDS=new Set(),LOADED=new Set(),GEN={},ADMIN=false,PROFILE=null,pushT=null,CFG={},IMGS={},IMGLOADED=new Set(),PQ={},ALLOWED_IMG=new Set();
+// The Admin access link only shows when the site is opened at ?admin (kept for this tab, so signing in doesn't lose it)
+const WANTADMIN=(()=>{const q=/[?&]admin(=|&|$)/.test(location.search);try{if(q)sessionStorage.setItem('stride-admin','1');return q||sessionStorage.getItem('stride-admin')==='1'}catch(e){return q}})();
+let S=fresh(),R=null,pick=null,T=null,DB=null,USER=null,UID=null,ref=null,busy=false,again=false,boardTab='week',openSub=null,SUBS=[],LES={},LESIDS=new Set(),LOADED=new Set(),GEN={},ADMIN=false,ADMOPENED=false,PROFILE=null,pushT=null,CFG={},IMGS={},IMGLOADED=new Set(),PQ={},ALLOWED_IMG=new Set();
 const CP='content/main/';
 const chk=r=>{if(r&&r.error)throw{code:'db',message:r.error.message};return r};
 /* one device per account: each browser gets an id; the profile remembers the device that signed in last */
@@ -593,7 +596,7 @@ function goHome(){renderHome();show('home')}
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}${fxLink(t)}</span>${CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${xnLinks(t)}${fxLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
   return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
@@ -616,6 +619,7 @@ function renderHome(){
   </section>
   ${studyCard()}
   ${targetBanner(tp)}
+  ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Redo them to catch up.</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-upd="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
   ${installCard()}
   ${S.plan.subs.length&&!Object.values(S.plan.tt).some(r=>r&&r.on)?`<div class="rev"><p><b>Set up your timetable.</b> Choose your study days, or let the app create a timetable for you.</p><button class="btn sun" data-plan="1">Set up</button></div>`:''}
   ${st&&!(S.day&&S.day.d===d)&&!xpT?`<div class="warn">${FLAME}<p>Your ${st}-day streak ends at midnight. One new lesson keeps it alive.</p></div>`:''}
@@ -628,12 +632,11 @@ function renderHome(){
   <div class="stats"><div><b>${lv}</b><span>Level</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <button class="btn ghost wide" data-plan="1" style="margin-top:12px">My study plan and reminders</button>
   <h2>Your pace</h2><div class="pace">${paceRows()}</div>
-  <div class="goal"><span>Daily goal</span>${[[10,'Casual'],[20,'Regular'],[30,'Serious'],[50,'Intense']].map(([v,l])=>`<button class="chip${g===v?' on':''}" data-goal="${v}">${l} · ${v} XP</button>`).join('')}</div>
-  <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
+  <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
   $('#chNick').onclick=()=>renderNick(true);$('#signOut').onclick=async()=>{await pushBoard();try{localStorage.removeItem(ownKey())}catch(e){}await signOutHere();location.reload()};
-  if(!ADMIN)$('#adminCode').onclick=()=>{$('#pmodal').hidden=false;$('#pcode').value='';$('#pcode').focus()};
+  if(!ADMIN&&WANTADMIN){const op=()=>{$('#pmodal').hidden=false;$('#pcode').value='';$('#pcode').focus()};$('#adminCode').onclick=op;if(!ADMOPENED){ADMOPENED=true;op()}}
   $('#go').onclick=()=>cur?startTopic(cur.id):renderReg(false);
   $('#lbBtn').onclick=()=>openBoard(boardTab);bindInstall();
   if(ADMIN)$('#adBtn').onclick=renderAdmin;
@@ -645,8 +648,9 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
-    const gl=e.target.closest('[data-goal]');if(gl){S.goal=+gl.dataset.goal;save();renderHome();return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
+    const up=e.target.closest('[data-upd]');if(up){e.stopPropagation();const [id,L]=up.dataset.upd.split('|'),t=byId(id);if(t)redoLevel(t,+L);return}
+    const ux=e.target.closest('[data-updx]');if(ux){e.stopPropagation();const [id,L]=ux.dataset.updx.split('|'),t=byId(id);if(t){lvDismiss(t,+L);toast(`Level ${L} of ${t.title} marked as seen.`);if(root.id==='subj'&&t.sub)renderSubj(t.sub.id);else renderHome()}return}
     const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const t=byId(fx.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t]);return}
     const sc=e.target.closest('[data-s]');if(sc){renderSubj(sc.dataset.s);return}
     const c=e.target.closest('[data-t]');if(c)startTopic(c.dataset.t);
@@ -1108,13 +1112,13 @@ function askRedo(t,msg){const p=P(t.id);
   const m=document.createElement('div');
   m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','rdh');
   m.innerHTML=`<div class="mbox pop"><h3 id="rdh">${esc(t.title)}</h3><p>${esc(msg)}</p><div style="display:grid;gap:10px">
-    ${lv.map(L=>{const fs=facts(t,L),w=fs.filter(f=>f.w).length;return `<button class="btn blue" data-redo="${L}">Redo level ${L}<small style="display:block;font-weight:600;font-size:14px;opacity:.85">${fs.length-w} fact${fs.length-w===1?'':'s'}${w?` · ${w} worked example${w===1?'':'s'}`:''}</small></button>`}).join('')}
+    ${lv.map(L=>{const fs=facts(t,L),w=fs.filter(f=>f.w).length;const c=lvChanges(t,L);return `<button class="btn blue" data-redo="${L}">Redo level ${L}${c?' · Updated':''}<small style="display:block;font-weight:600;font-size:14px;opacity:.85">${fs.length-w} fact${fs.length-w===1?'':'s'}${w?` · ${w} worked example${w===1?'':'s'}`:''}</small></button>`}).join('')}
     <p class="help" style="margin:0;font-size:14px">Redoing a level only earns XP for questions you haven't answered correctly before.</p>
     <button class="btn ghost" id="rdq">${due?`Review ${Math.min(due,4)} due question${Math.min(due,4)===1?'':'s'}`:'Quick practice · 4 questions'}</button>
     <button class="linkb" id="rdx">Cancel</button></div></div>`;
   const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
   document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
-  m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();const L=+b.dataset.redo;const p=P(t.id),fs=facts(t,L);begin(fs.map(f=>({t,f})),[],t.id,{redo:true,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})});
+  m.querySelectorAll('[data-redo]').forEach(b=>b.onclick=()=>{close();redoLevel(t,+b.dataset.redo)});
   $('#rdq').onclick=()=>{close();quickPractice(t)};$('#rdx').onclick=close;
   m.querySelector('[data-redo]').focus();return true}
 // The next practice question of a worked example, in turn (S.wq remembers the last one asked).
@@ -1135,6 +1139,32 @@ function begin(learn,rev,key,meta){
 // (never answered, or got wrong last time). The list is saved with the lesson, so Continue keeps it.
 // Answers still update review timing either way.
 const isRedo=()=>!!(R&&R.meta&&R.meta.redo);
+/* ---------- updated lessons ----------
+   Each fact a student has studied remembers the version they last saw (S.fv[fact id] = a fingerprint of the fact, its
+   explanation, example, picture, worked steps and its questions with their options, answers and explanations). When
+   an admin adds, corrects or edits them, the student is told which level changed and advised to redo it. Hiding an item
+   or clearing an AI check changes nothing. A fact studied before this existed is taken as up to date the first time it's
+   seen. Facts added to a level below the student's current one count as new (lessons only teach the current level);
+   ones added to the current level are taught by the next lessons. A fact answered in any lesson, review or redo is up
+   to date again; Dismiss marks the whole level. */
+function fHash(f){const s=JSON.stringify([f.t,f.why||'',f.ex||'',f.img||'',f.w?[f.w.steps,f.w.ans,f.w.why,f.w.mistakes]:0,(f.q||[]).map(q=>[q.k,q.p,q.o||0,q.a,q.sol||'',q.steps||0,q.img||''])]);
+  let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+let fvT=null;const fvSave=()=>{clearTimeout(fvT);fvT=setTimeout(save,0)};
+// what changed in level L of a topic since the student studied it: {changed, added}, or null
+function lvChanges(t,L){if(!t||!t.unit||t.sub.builtin)return null;const p=S.tp[t.id];if(!p)return null;const fs=facts(t,L);if(!fs.length)return null;
+  S.fv=S.fv||{};let changed=0,added=0,rec=false;const lvl=p.lvl||1;
+  fs.forEach(f=>{const v=S.fv[f.id];if(p.f[f.id]){if(!v){S.fv[f.id]=fHash(f);rec=true}else if(v!==fHash(f))changed++}else if(L<lvl&&!v)added++});
+  if(rec)fvSave();return changed||added?{changed,added}:null}
+const lvChangeText=c=>[c.changed?`${c.changed} fact${c.changed===1?'':'s'} changed`:'',c.added?`${c.added} new fact${c.added===1?'':'s'}`:''].filter(Boolean).join(', ');
+// every changed level across the student's courses: [[topic, level, changes], …]
+function updList(){const subs=SUBS.filter(s=>S.plan.subs.includes(s.id)||s.units.some(u=>S.tp[u.id]));
+  return subs.flatMap(s=>s.units.map(u=>unitT(s,u))).flatMap(t=>[1,2,3].map(L=>[t,L,lvChanges(t,L)]).filter(x=>x[2]))}
+function lvDismiss(t,L){S.fv=S.fv||{};facts(t,L).forEach(f=>S.fv[f.id]=fHash(f));save()}
+// redo one level: its facts, worked examples and questions again (XP only for questions not answered correctly before)
+async function redoLevel(t,L){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lesson…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(t.id)}
+  const p=P(t.id),fs=facts(t,L);if(!fs.length){toast(`Level ${L} of ${t.title} isn't ready yet.`);return}
+  begin(fs.map(f=>({t,f})),[],t.id,{redo:true,L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
+function updLinks(t){return [1,2,3].map(L=>[L,lvChanges(t,L)]).filter(x=>x[1]).map(([L,c])=>`<span class="xnl upd"><b>Updated</b> Level ${L}: ${lvChangeText(c)}.<button class="linkb" data-upd="${t.id}|${L}">Redo level ${L}</button><button class="linkb" data-updx="${t.id}|${L}">Dismiss</button></span>`).join('')}
 const noXP=s=>isRedo()&&!!s&&!!s.f&&(R.meta.done||[]).includes(s.f.id);
 
 /* ---------- theory questions ----------
@@ -1348,6 +1378,7 @@ function finish(){
   markStart(units);const rb={};units.forEach(id=>{const t=byId(id);uBefore[id]=uProg(t.sub,t.unit);rb[id]=quizReady(t)});
   const lvBefore={};R.tops.forEach(id=>{const t=byId(id);if(t&&t.unit&&!t.sub.builtin)lvBefore[id]=[1,2,3].map(L=>done(t,L))});
   R.seen.forEach(fid=>recSeen(fid,R.wrong.has(fid),d));
+  S.fv=S.fv||{};R.steps.forEach(x=>{if(x.f&&x.t&&x.t.unit&&!String(x.f.id).startsWith('pq:')&&R.seen.has(x.f.id))S.fv[x.f.id]=fHash(x.f)});   // these facts' current versions have been seen
   const msgs=[];
   const newlyMet=credit(),tpNow=todayPlan();
   if(R.n>0&&!R.fresh&&S.last!==d)msgs.push(['',curStreak()?'Practice and revision don\'t extend your streak. Learn something new today to keep it going.':'Practice and revision don\'t start a streak. Learn something new to start one.']);
@@ -1373,7 +1404,7 @@ function finish(){
   if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
   const grp=d=>R.times.filter(x=>x[1]===d).map(x=>x[0]);
   [['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(([d,l])=>{const a=grp(d);if(!a.length)return;const avg=a.reduce((x,y)=>x+y,0)/a.length,[c,m]=pace(avg,d);msgs.push([c==='good'?'good':c==='bad'?'bad':'',`${l}: ${fmtS(avg)} average. ${m}`])});
-  if(R.key&&S.runs)delete S.runs[R.key];
+  if(R.key)endRun(R.key);
   save();pushBoard();
   const acc=R.n?Math.round(100*R.ok/R.n):100,avgAll=R.times.length?R.times.reduce((x,y)=>x+y[0],0)/R.times.length:0;
   $('#done').innerHTML=`<div class="dwrap pop">${MEDAL}<h1>${perfect?'Perfect lesson!':'Lesson complete'}</h1><div class="tiles"><div><b>+${R.xp}</b><span>XP earned</span></div><div><b>${acc}%</b><span>First try</span></div><div><b>${fmtS(avgAll)}</b><span>Avg time</span></div><div><b>${R.best}</b><span>Best combo</span></div></div>${perfect&&!isRedo()?'<div class="msg good">No mistakes and always in time: +10 bonus XP.</div>':''}${msgs.map(([c,m])=>`<div class="msg ${c}">${esc(m)}</div>`).join('')}${quizNow?'<button class="btn blue" id="toquiz">Take the topic quiz</button><button class="btn ghost" id="back">Later</button>':keep?'<button class="btn blue" id="more">Keep going</button><button class="btn ghost" id="back">Done for now</button>':'<button class="btn blue" id="back">Continue</button>'}<button class="linkb" id="lookback" style="display:block;margin:10px auto 0">Look back over this lesson</button></div>`;
@@ -1411,7 +1442,10 @@ function getRun(key){const r=S.runs&&S.runs[key];if(!r)return null;
   dropRun(key);return null}   // nothing done yet, already over, or its content changed: record what was answered and drop it
 const runPct=run=>Math.max(1,Math.min(99,Math.round(100*run.i/run.steps.length)));
 // Records the answered part of an unfinished session, then drops it. Returns the ids answered (for leaving them out next time).
-function dropRun(key,quiet){const r=S.runs&&S.runs[key];if(!r)return new Set();delete S.runs[key];
+// A saved lesson that is finished or dropped is recorded as ended (S.rdone), so a copy of it still on the server or
+// another device isn't brought back when the copies are combined (sync.js).
+function endRun(key){if(S.runs)delete S.runs[key];(S.rdone=S.rdone||{})[key]=Date.now()}
+function dropRun(key,quiet){const r=S.runs&&S.runs[key];if(!r)return new Set();endRun(key);
   const d=today(),done=new Set();
   if(r.quiz){const Z=quizFromRun(r);(r.ans||[]).forEach((a,k)=>{const it=Z&&Z.items[k];const fid=it?it.fid:(r.items[k]||{}).fid;if(fid)done.add(fid)});
     if(Z)quizRecord(Z,r.ans||[],d,false)}
@@ -2339,7 +2373,7 @@ function qFinish(){
   if(!prev.passed&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
   S.xp+=xp;S.hist[d]=(S.hist[d]||0)+xp;const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=xp;S.n++;
   Z.ans.forEach((a,k)=>{const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
-  if(S.runs)delete S.runs['qz|'+id];
+  endRun('qz|'+id);
   save();pushBoard();QZ=null;
   const wrongFacts=[...new Set(Z.items.filter((it,k)=>!Z.ans[k].ok&&!it.pq).map(it=>it.fid))];
   const C=2*Math.PI*50,used=Z.ans.reduce((x,a)=>x+a.time,0);
@@ -2687,8 +2721,12 @@ async function startApp(session){
     try{localStorage.setItem(ownKey(),'1')}catch(e){}
     ADMIN=!!PROFILE.is_admin;const L=load(),rs=PROFILE.state||{};
     // this device's copy and the server's are combined (never one replacing the other); then what's new here is uploaded
-    if(rs.v){const R=merge(rs);S=merge(StrideSync.combine(R,L.t?L:null));S.sync=StrideSync.counters(R);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}if(L.t){PENDING=true;push()}}
-    else{S=L;if(S.t){PENDING=true;push()}}
+    if(rs.v){const R=merge(rs);S=merge(StrideSync.combine(R,L.t?L:null));S.sync=StrideSync.counters(R);try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}if(L.t)PENDING=true}
+    else{S=L;if(S.t)PENDING=true}
+    // once: saved lessons from before finished lessons were recorded may be ones already finished, brought back by
+    // syncing; they are cleared without counting their answers (which were counted when those lessons finished)
+    if(!S.rfix){Object.keys(S.runs||{}).forEach(k=>endRun(k));S.rfix=1;S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}PENDING=true}
+    if(PENDING)push();
     await loadSubjects();
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();

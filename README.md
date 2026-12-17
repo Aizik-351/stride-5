@@ -75,13 +75,13 @@ You'll add four more settings for reminders in step 8: `VAPID_PUBLIC_KEY`, `VAPI
 
 ## 5. Make yourself admin
 
-1. Open your Vercel address, sign in (with Google or email and password), and pick a nickname.
-2. At the bottom of the home screen, tap **Admin access** and enter your `ADMIN_PASSCODE`.
+1. Open your Vercel address with `?admin` at the end (for example `https://your-app.vercel.app/?admin`), sign in (with Google or email and password), and pick a nickname.
+2. The passcode box opens by itself (or tap **Admin access** at the bottom of the home screen). Enter your `ADMIN_PASSCODE`. Students using the normal address don't see **Admin access** at all.
 3. The **Admin: add and manage subjects** button appears. Your Google account stays admin from now on, on any device.
 
 After 5 wrong passcode attempts, that account is locked out of trying again for an hour.
 
-**Other teachers:** give them the passcode, or skip that and make them admin yourself: Supabase **Table Editor → profiles**, find their row, set `is_admin` to `true`.
+**Other teachers:** give them the `?admin` address and the passcode, or skip that and make them admin yourself: Supabase **Table Editor → profiles**, find their row, set `is_admin` to `true`.
 **Removing an admin:** set `is_admin` back to `false` in the same place.
 **Changing the passcode:** change `ADMIN_PASSCODE` in Vercel (**Settings → Environment Variables**), then redeploy. Existing admins stay admin.
 
@@ -124,6 +124,7 @@ Only admins can open this page; the database refuses anyone else. It shows nickn
 ### Checking content (Admin → each subject)
 
 - **Review lessons:** every prepared level, unit by unit, with facts, explanations, worked examples, questions and their figures. **Edit** any item to fix the fact, explanation, example, worked steps, answer, common mistakes, or any question's text, options, correct answer, difficulty, explanation and steps, with a live preview of how students will see it (including maths and chemistry formatting). You can also tap an option to make it the correct one, **Remove** an item (students' progress is kept), or **Rewrite this level**.
+- **Students are told about changes.** When a level a student has already studied gets new facts, or a fact, worked example or question in it is corrected or edited (by editing here, rewriting the level or importing it again), the topic card shows **Updated: Level N: 1 fact changed, 1 new fact**, with **Redo level N** and **Dismiss**. The home screen lists such levels under **Updated lessons**. Redoing the level goes through all of it again, including the changes, and clears the notice. Removing an item, or clearing its "written by AI" mark, doesn't count as a change. New facts in the level a student is still on are just taught in their next lesson.
 - **Images:** every image cut out of your materials and past questions, showing which file and page it came from and how often it's used. Edit captions, **Replace with JPG** (other image types are converted to JPG automatically) or **Remove**. A replaced image updates everywhere it's used.
 - **Past questions:** import and check past papers (below).
 - **Flagged by students:** facts, worked examples and questions students have flagged, most-flagged first, with each student's reason, any details they added, their nickname and what they saw at the time. Fix the item here (tap the right option, **Edit** or **Remove**), then tap **Mark as fixed**. Fixed flags move to the **Fixed** tab; if a student flags the item again, it comes back. The button shows how many items are waiting.
