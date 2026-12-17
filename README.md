@@ -75,13 +75,13 @@ You'll add four more settings for reminders in step 8: `VAPID_PUBLIC_KEY`, `VAPI
 
 ## 5. Make yourself admin
 
-1. Open your Vercel address, sign in (with Google or email and password), and pick a nickname.
-2. At the bottom of the home screen, tap **Admin access** and enter your `ADMIN_PASSCODE`.
+1. Open your Vercel address with `?admin` at the end (for example `https://your-app.vercel.app/?admin`), sign in (with Google or email and password), and pick a nickname.
+2. The passcode box opens by itself (or tap **Admin access** at the bottom of the home screen). Enter your `ADMIN_PASSCODE`. Students using the normal address don't see **Admin access** at all.
 3. The **Admin: add and manage subjects** button appears. Your Google account stays admin from now on, on any device.
 
 After 5 wrong passcode attempts, that account is locked out of trying again for an hour.
 
-**Other teachers:** give them the passcode, or skip that and make them admin yourself: Supabase **Table Editor → profiles**, find their row, set `is_admin` to `true`.
+**Other teachers:** give them the `?admin` address and the passcode, or skip that and make them admin yourself: Supabase **Table Editor → profiles**, find their row, set `is_admin` to `true`.
 **Removing an admin:** set `is_admin` back to `false` in the same place.
 **Changing the passcode:** change `ADMIN_PASSCODE` in Vercel (**Settings → Environment Variables**), then redeploy. Existing admins stay admin.
 

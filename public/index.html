@@ -423,7 +423,9 @@ function merge(r){const s=Object.assign(fresh(),r);
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY+'-'+UID));if(r&&r.v)return merge(r)}catch(e){}return fresh()}
 let NOTES={};   // extra notes per prepared level: "<unit id>-L<level>" -> Markdown
 let FORMS={};   // formula list per prepared level: "<unit id>-L<level>" -> [{name, formula, where}]
-let S=fresh(),R=null,pick=null,T=null,DB=null,USER=null,UID=null,ref=null,busy=false,again=false,boardTab='week',openSub=null,SUBS=[],LES={},LESIDS=new Set(),LOADED=new Set(),GEN={},ADMIN=false,PROFILE=null,pushT=null,CFG={},IMGS={},IMGLOADED=new Set(),PQ={},ALLOWED_IMG=new Set();
+// The Admin access link only shows when the site is opened at ?admin (kept for this tab, so signing in doesn't lose it)
+const WANTADMIN=(()=>{const q=/[?&]admin(=|&|$)/.test(location.search);try{if(q)sessionStorage.setItem('stride-admin','1');return q||sessionStorage.getItem('stride-admin')==='1'}catch(e){return q}})();
+let S=fresh(),R=null,pick=null,T=null,DB=null,USER=null,UID=null,ref=null,busy=false,again=false,boardTab='week',openSub=null,SUBS=[],LES={},LESIDS=new Set(),LOADED=new Set(),GEN={},ADMIN=false,ADMOPENED=false,PROFILE=null,pushT=null,CFG={},IMGS={},IMGLOADED=new Set(),PQ={},ALLOWED_IMG=new Set();
 const CP='content/main/';
 const chk=r=>{if(r&&r.error)throw{code:'db',message:r.error.message};return r};
 /* one device per account: each browser gets an id; the profile remembers the device that signed in last */
@@ -630,11 +632,11 @@ function renderHome(){
   <div class="stats"><div><b>${lv}</b><span>Level</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <button class="btn ghost wide" data-plan="1" style="margin-top:12px">My study plan and reminders</button>
   <h2>Your pace</h2><div class="pace">${paceRows()}</div>
-  <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
+  <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
   $('#chNick').onclick=()=>renderNick(true);$('#signOut').onclick=async()=>{await pushBoard();try{localStorage.removeItem(ownKey())}catch(e){}await signOutHere();location.reload()};
-  if(!ADMIN)$('#adminCode').onclick=()=>{$('#pmodal').hidden=false;$('#pcode').value='';$('#pcode').focus()};
+  if(!ADMIN&&WANTADMIN){const op=()=>{$('#pmodal').hidden=false;$('#pcode').value='';$('#pcode').focus()};$('#adminCode').onclick=op;if(!ADMOPENED){ADMOPENED=true;op()}}
   $('#go').onclick=()=>cur?startTopic(cur.id):renderReg(false);
   $('#lbBtn').onclick=()=>openBoard(boardTab);bindInstall();
   if(ADMIN)$('#adBtn').onclick=renderAdmin;
