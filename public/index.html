@@ -104,7 +104,8 @@ input.ans{background:var(--card);font-size:19px}
 .ansline{font:600 20px Fredoka,sans-serif;margin-top:12px}
 ul.bul{margin:4px 0 0;padding-left:20px}
 .hint{color:var(--mute);text-align:center;margin-top:18px}
-.kind{color:var(--mute);font-weight:800;font-size:14px}.kind em{font-style:normal;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin-left:6px}.kind em.tlim{background:none;color:var(--mute);padding:0;font-weight:700;font-size:13px}
+.kind{color:var(--mute);font-weight:800;font-size:14px}.kind em{font-style:normal;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin-left:6px}.rtres{margin-top:12px;display:grid;gap:8px}.rtres p{margin:0;padding:10px 12px;border-radius:12px;background:var(--sel);font-size:14px;line-height:1.4}.rtres p{color:var(--ink);border-left:5px solid var(--blue2)}.rtres p.good{background:var(--okbg);border-left-color:var(--ok)}.rtres p.bad{background:var(--badbg);border-left-color:var(--bad)}.rtres p.warn{background:var(--warnbg);border-left-color:var(--sun)}
+.kind em.tlim{background:none;color:var(--mute);padding:0;font-weight:700;font-size:13px}
 .qp{font:600 clamp(21px,5.8vw,27px)/1.25 Fredoka,sans-serif;margin:6px 0 20px;text-wrap:balance}
 .opts{display:grid;gap:12px}.tfrow{grid-template-columns:1fr 1fr}
 .opt{font:700 17px Nunito,sans-serif;padding:14px 16px;min-height:58px;border-radius:16px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);text-align:left;cursor:pointer}
@@ -2535,7 +2536,7 @@ function renderPlan(onb){
   <p class="sync" style="margin:0 18px 10px">Or set it up yourself. Tick your study days, choose which courses on each day, and add a time if you want your reminder then.</p>`:''}
   ${mine.length?`<div class="panel">${days.map(d=>{const r=S.plan.tt[d]||{};return `<div class="ttrow"><label class="chk"><input type="checkbox" data-day="${d}" ${r.on?'checked':''}><b>${WD[d]}</b></label><input type="time" class="txt tm" data-time="${d}" value="${r.time||''}" aria-label="${WD[d]} study time" ${r.on?'':'disabled'}>${r.on&&mine.length>1?`<div class="chips">${mine.map(s=>`<button class="chip${!r.subs||r.subs.includes(s.id)?' on':''}" data-ds="${d}" data-sid="${s.id}">${esc(s.title)}</button>`).join('')}</div>`:''}</div>`}).join('')}</div>
   `:''}${mine.length?'<h2>Your daily targets</h2><div class="panel" id="ptg"></div>':''}
-  <h2>Reminders</h2><div class="panel"><p class="help" id="rstat"></p><button class="btn blue" id="rbtn" style="width:100%"></button></div>`;
+  <h2>Reminders</h2><div class="panel"><p class="help" id="rstat"></p><button class="btn blue" id="rbtn" style="width:100%"></button><button class="btn ghost" id="rtest" style="width:100%;margin-top:10px" hidden>Send a test reminder</button><div id="rtres" class="rtres" hidden></div></div>`;
   $('#pback').onclick=goHome;
   const P2=$('#plan');
   P2.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>renderReg(false));
@@ -2572,11 +2573,38 @@ function paintTargets(){
 async function swReg(){if(!('serviceWorker' in navigator))return null;try{return await navigator.serviceWorker.register('/sw.js')}catch(e){return null}}
 async function currentSub(){const reg=await swReg();return reg&&reg.pushManager?await reg.pushManager.getSubscription():null}
 function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+// This device's subscription, renewed if it was made with reminder keys that have since changed (the push service
+// refuses those, so reminders would silently stop), and saved to the server so the reminder check can reach it.
+async function ensureSub(){
+  if(!CFG.vapid||!('Notification' in window)||Notification.permission!=='granted')return null;
+  const reg=await swReg();if(!reg||!reg.pushManager)return null;let sub=await reg.pushManager.getSubscription();if(!sub)return null;
+  const key=b64u(CFG.vapid),cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+  if(cur&&(cur.length!==key.length||cur.some((v,i)=>v!==key[i]))){
+    try{await SB.from('push_subs').delete().eq('user_id',UID).eq('endpoint',sub.endpoint)}catch(e){}
+    await sub.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+  chk(await SB.from('push_subs').upsert({user_id:UID,endpoint:sub.endpoint,sub:sub.toJSON()}));
+  if(!S.plan.remind){S.plan.remind=true;save()}return sub}
+async function testReminder(){
+  const out=$('#rtres'),b=$('#rtest');if(!out)return;b.disabled=true;b.textContent='Sending…';out.hidden=false;out.innerHTML='';
+  try{await ensureSub();if(PENDING)await push();   // the server needs this device and today's plan first
+    const r=await fetch('/api/remind',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:JSON.stringify({test:true})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===401?'auth':'net'};
+    const sub=await currentSub(),mine=sub&&sub.endpoint;
+    const lines=(d.problems||[]).map(x=>['bad',x]);
+    if(!(d.problems||[]).length){
+      if(!(d.devices||[]).length)lines.push(['bad','No device has reminders on for your account. Turn them on above.']);
+      (d.devices||[]).forEach(x=>lines.push([x.ok?'good':'bad',`${x.endpoint===mine?'This device':x.device}: ${x.ok?'sent. It should appear within a minute. If it doesn\'t, check that notifications for this browser are allowed in your phone or computer settings, and that Do Not Disturb or Focus is off.':x.why}`]))}
+    if(d.plan)lines.push([d.plan.due?'':'warn',d.plan.why]);
+    out.innerHTML=lines.map(([c,t])=>`<p class="${c}">${esc(t)}</p>`).join('')}
+  catch(e){out.innerHTML=`<p class="bad">${esc(errMsg(e))}</p>`}
+  b.disabled=false;b.textContent='Send a test reminder'}
 async function paintReminder(){
   const st=$('#rstat'),btn=$('#rbtn');if(!st)return;
   if(!CFG.vapid){st.textContent='Reminders are not set up for this app yet. Ask your admin.';btn.hidden=true;return}
   if(!('PushManager' in window)||!('Notification' in window)){st.textContent=isIOS()&&!standalone()?'On iPhone: tap the Share button, then "Add to Home Screen". Open Stride from your home screen and turn reminders on there.':'This browser can\'t show reminders. Try Chrome.';btn.hidden=true;return}
-  const sub=await currentSub();btn.hidden=false;
+  let sub=await currentSub();btn.hidden=false;
+  if(sub&&Notification.permission==='granted')try{sub=await ensureSub()||sub}catch(e){}
+  const tb=$('#rtest');if(tb){tb.hidden=!(sub&&Notification.permission==='granted');tb.onclick=testReminder}
   if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. They come at your study time, then get more urgent in the evening if today\'s target isn\'t done.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
   else if(Notification.permission==='denied'){st.textContent='Notifications are blocked for this site. Allow them in your browser\'s site settings, then come back.';btn.hidden=true}
   else{st.textContent='Get a reminder at your study time, and more urgent ones in the evening if you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
@@ -2746,6 +2774,7 @@ async function startApp(session){
     // syncing; they are cleared without counting their answers (which were counted when those lessons finished)
     if(!S.rfix){Object.keys(S.runs||{}).forEach(k=>endRun(k));S.rfix=1;S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}PENDING=true}
     if(PENDING)push();
+    ensureSub().catch(()=>{});   // keep this device's reminders working (renewed after key changes, saved on the server)
     await loadSubjects();
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
