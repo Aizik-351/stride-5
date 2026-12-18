@@ -541,7 +541,7 @@ function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s
   const tm=rows.reduce((n,r)=>n+r.tgt,0),dm=Math.round(rows.reduce((n,r)=>n+r.done,0)*100)/100;return{rows,tm,dm,pct:tm?Math.min(1,dm/tm):1,left:rows.reduce((n,r)=>n+r.left,0),mins:rows.reduce((n,r)=>n+r.tgt*sLen(r.s),0)}}
 function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem={};subs.forEach(s=>rem[s.id]=sRemain(s,true));
   for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m)out[k]={m,mins,t:r&&r.time||null}}return out}
-function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=21*60+30?3:m>=19*60?2:1}
+function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
 function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=r.s.units.find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
   for(const s of planSubs()){const u=s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
 function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&R.lt)R.tm[prev.t.id]=(R.tm[prev.t.id]||0)+Math.min(now-R.lt,prev.q&&prev.q.k==='th'?1200000:180000);R.lt=now;R.pi=R.i}
@@ -603,6 +603,16 @@ function show(id){SCREENS.forEach(x=>$('#'+x).hidden=x!==id);if(id==='lesson')$(
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4800)}
 function loading(on,m){$('#load').hidden=!on;if(m)$('#loadtxt').textContent=m}
 function goHome(){renderHome();show('home')}
+// The number on the app icon: sessions left in today's target (iPhone/iPad Home Screen app, installed desktop app).
+// Cleared when the target is done or there is none. Reminders set it too while the app is closed (sw.js).
+function setBadge(){if(!('setAppBadge' in navigator))return;try{const n=S.plan&&planSubs().length?todayPlan().left:0;(n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
+// Long-press shortcuts on the app icon (manifest.json) open the app at ?go=study|review|plan.
+function shortcut(){const m=/[?&]go=(study|review|plan)\b/.exec(location.search);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])go=[a-z]+&?/,'$1').replace(/[?&]$/,''))}catch(e){}
+  if($('#home').hidden)return;   // still signing up (nickname, category): that comes first
+  if(m[1]==='plan')return renderPlan();
+  if(m[1]==='review'){const b=$('#review');if(b)b.click();else toast('Nothing is due for review right now.');return}
+  const g=$('#go');if(g)g.click()}
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
@@ -651,6 +661,7 @@ function renderHome(){
   $('#lbBtn').onclick=()=>openBoard(boardTab);bindInstall();
   if(ADMIN)$('#adBtn').onclick=renderAdmin;
   if(due)$('#review').onclick=()=>{const run=getRun('rev');if(run)return askResume(run,'You\'re '+runPct(run)+'% through a review session.',()=>resumeRun('rev',run),()=>{dropRun('rev');begin([],shuffle(dueList()).slice(0,6),'rev')});begin([],shuffle(dueList()).slice(0,6),'rev')};
+  setBadge();
 }
 function listClicks(root){
   root.addEventListener('click',e=>{
@@ -2605,9 +2616,9 @@ async function paintReminder(){
   let sub=await currentSub();btn.hidden=false;
   if(sub&&Notification.permission==='granted')try{sub=await ensureSub()||sub}catch(e){}
   const tb=$('#rtest');if(tb){tb.hidden=!(ADMIN&&sub&&Notification.permission==='granted');tb.onclick=testReminder}   // admins only: checks the reminder setup
-  if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. They come at your study time, then get more urgent in the evening if today\'s target isn\'t done.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
+  if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. Up to 5 a day (morning, afternoon, evening and two at night) until today\'s target is done, one of them at your study time if you set one.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
   else if(Notification.permission==='denied'){st.textContent='Notifications are blocked for this site. Allow them in your browser\'s site settings, then come back.';btn.hidden=true}
-  else{st.textContent='Get a reminder at your study time, and more urgent ones in the evening if you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
+  else{st.textContent='Get up to 5 reminders a day (morning, afternoon, evening and two at night) while you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
 }
 async function enableReminders(){
   try{const reg=await swReg();if(!reg)throw 0;const perm=await Notification.requestPermission();if(perm!=='granted'){paintReminder();return}
@@ -2780,7 +2791,7 @@ async function startApp(session){
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
   }catch(e){renderAuth('Could not load your account. Check your connection and refresh the page.');return}
   swReg();save();
-  nextStep();
+  nextStep();shortcut();
   setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
 }

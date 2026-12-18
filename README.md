@@ -204,12 +204,13 @@ Next, in **My study plan**, they either tap **Create my timetable for me** (pick
 
 ## 8. Turn on phone reminders
 
-Reminders arrive at each student's study time if today's target isn't done, then get more urgent:
-- **Regular:** at their study time (4 pm if they didn't set one), showing the percentage of today's target done.
-- **Serious:** from 7 pm.
-- **Most serious:** from 9:30 pm.
+Students get up to 5 reminders a day while today's target isn't done, each more urgent than the last, in their own time zone:
+- **Morning**, 8 am: today's target.
+- **Afternoon**, 1 pm: how much is done and what's left.
+- **Evening**, 6 pm: the percentage done, more serious.
+- **Night**, 9 pm, and a **last call** at 10:30 pm that stays on screen until tapped.
 
-Nothing is sent once the target is met, or on days they don't study.
+If a student set a study time, the reminder for that part of the day comes at their study time instead (morning is before noon, afternoon before 5 pm, evening before 8 pm), and the later ones move back if needed to keep at least 45 minutes apart. Nothing is sent once the target is met, or on days they don't study.
 
 1. In the app, open **Admin → Reminder setup → Generate reminder keys**. Copy the three values it shows (they're created on your phone and not saved anywhere).
 2. In Vercel, **Settings → Environment Variables**, add:
@@ -238,6 +239,8 @@ select created, status_code, content::text from net._http_response order by crea
 - Reminders come only on days a student's study plan gives them a target (they need courses registered and an exam date or target set). Without one, nothing is sent.
 - **iPhone and iPad** (iOS 16.4 or later) only get them from Stride added to the Home Screen and opened from there.
 - **Laptops** get them only while the browser is running (Chrome can keep running in the background), and only if the computer's notification settings allow the browser and Do Not Disturb or Focus is off.
+- **Icon badge:** the Stride icon shows how many sessions are left in today's target, updated when the app is open and with each reminder, and cleared once the target is done. It appears on iPhone and iPad (Home Screen app, notifications allowed) and on computers where Stride is installed. Android shows only a dot while a reminder is unread.
+- **Shortcuts:** long-pressing the Stride icon (or right-clicking it on a computer) offers **Continue studying**, **Review** and **Today's plan**. They appear on Android and computers once Stride is installed; iPhones don't show web app shortcuts.
 - If you generate new reminder keys, every device has to subscribe again. Stride does this by itself the next time it's opened on each device.
 
 ---

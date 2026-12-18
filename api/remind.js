@@ -1,9 +1,9 @@
 // Sends escalating daily reminders. Supabase calls this every 15 minutes (see supabase/reminders.sql).
-// For each student with reminders on, it checks today's target in their own time zone:
-//   stage 1 (regular)      from their study time, or 4 pm if they didn't set one
-//   stage 2 (serious)      from 7 pm (or 90 min after stage 1 if that's later)
-//   stage 3 (most serious) from 9:30 pm (or 1 hour after stage 2), up to 11:30 pm
-// Each stage is sent at most once a day, and nothing is sent once the target is met.
+// For each student with reminders on, it checks today's target in their own time zone. Up to 5 reminders a day,
+// each more urgent than the last (see stageTimes):
+//   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 10:30 pm).
+//   If the student set a study time, the reminder for that part of the day comes at their study time instead.
+// Each is sent at most once a day (if several are due at once, only the latest goes), and none once the target is met.
 //
 // A signed-in student can also POST { "test": true } with their own token: a test reminder goes to each of their
 // devices straight away, and the reply says what happened on each one and what is wrong with the setup, if anything.
@@ -23,12 +23,28 @@ function localNow(tz) {
   return { d: `${p.year}-${p.month}-${p.day}`, m: Number(p.hour) * 60 + Number(p.minute) };
 }
 
+const STAGES = 5;
+// The local time (minutes after midnight) each reminder is due from. study: the student's study time, or null.
+// Morning is before noon, afternoon before 5 pm, evening before 8 pm, night after that.
+function stageTimes(study) {
+  const t = [8 * 60, 13 * 60, 18 * 60, 21 * 60, 22 * 60 + 30];
+  if (study != null) {
+    const i = study < 12 * 60 ? 0 : study < 17 * 60 ? 1 : study < 20 * 60 ? 2 : 3;
+    t[i] = study;
+    for (let k = i + 1; k < t.length; k++) t[k] = Math.max(t[k], t[k - 1] + 45);   // the later ones keep some room
+  }
+  return t.map((m) => Math.min(m, 23 * 60 + 30));
+}
 const ses = (n) => `${n} session${n === 1 ? '' : 's'}`;
 function message(stage, pct, left, target, mins) {
   if (stage === 1) return pct > 0
+    ? { title: 'Good start', body: `You're already ${pct}% through today's target. ${ses(left)} to go.` }
+    : { title: 'Good morning', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. An early start makes the day easier.` };
+  if (stage === 2) return pct > 0
     ? { title: 'Keep going', body: `You're ${pct}% through today's study target. ${ses(left)} to go.` }
-    : { title: 'Time to study', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. Start your first one now.` };
-  if (stage === 2) return { title: `Only ${pct}% of today's target done`, body: `The evening is here and you still have ${ses(left)} to do to stay on track for your exam.` };
+    : { title: 'Time to study', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. Start your first one this afternoon.` };
+  if (stage === 3) return { title: `Only ${pct}% of today's target done`, body: `The evening is here and you still have ${ses(left)} to do to stay on track for your exam.` };
+  if (stage === 4) return { title: `Don't fall behind: ${pct}% done`, body: `${ses(left)} left today. Every session you skip makes tomorrow's target bigger.` };
   return { title: `Last call: ${pct}% of today's target`, body: "The day is almost over. Even one session now keeps you closer to your goal." };
 }
 
@@ -84,7 +100,10 @@ async function sendTest(req, res) {
   let plan;
   if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today. Reminders come only on days your study plan gives you a target.' };
   else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };
-  else { const s1 = entry.t ? hm(entry.t) : 16 * 60; plan = { due: true, why: `Today's first reminder comes at ${fmtHM(s1)} (${(p && p.tz) || 'UTC'} time), then more from 7 pm and 9:30 pm until the target is done.` }; }
+  else {
+    const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
+    plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.` };
+  }
   const out = [];
   if (!problems.length) {
     const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.', tag: 'stride-test' });
@@ -136,15 +155,15 @@ export default async function handler(req, res) {
     // Targets and progress are in sessions of content.
     const done = p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
     if (done >= entry.m) continue;                            // target met: stay quiet
-    const s1 = entry.t ? hm(entry.t) : 16 * 60;
-    const s2 = Math.max(19 * 60, s1 + 90);
-    const s3 = Math.min(23 * 60 + 30, Math.max(21 * 60 + 30, s2 + 60));
-    const stage = now.m >= s3 ? 3 : now.m >= s2 ? 2 : now.m >= s1 ? 1 : 0;
+    const times = stageTimes(entry.t ? hm(entry.t) : null);
+    let stage = 0;
+    for (let i = 0; i < STAGES; i++) if (now.m >= times[i]) stage = i + 1;
     if (!stage || (logMap.get(p.id + '|' + now.d) || 0) >= stage) continue;
     due++;
 
     const pct = Math.floor((100 * done) / entry.m);
-    const payload = JSON.stringify({ ...message(stage, pct, Math.max(1, Math.ceil(entry.m - done - 1e-6)), entry.m, entry.mins), stage, tag: 'stride-daily' });
+    const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
+    const payload = JSON.stringify({ ...message(stage, pct, left, entry.m, entry.mins), stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
     let delivered = false;
     for (const s of byUser.get(p.id) || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); delivered = true; sent++; }
