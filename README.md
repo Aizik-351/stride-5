@@ -225,7 +225,7 @@ Nothing is sent once the target is met, or on days they don't study.
 4. Open `supabase/reminders.sql`, replace `YOUR-APP.vercel.app` with your address and `YOUR_CRON_SECRET` with your `CRON_SECRET`, then run it in Supabase's **SQL Editor**. This checks every 15 minutes who needs a reminder.
 
 **Check it works:**
-1. On your phone, open **My study plan and reminders**, turn reminders on, then tap **Send a test reminder**. A test notification arrives within a minute, and the app lists every device with reminders on for your account: sent, or what went wrong on it (for example keys that aren't a pair, `VAPID_SUBJECT` written wrongly, or a device that subscribed with old keys). It also says when today's first reminder is due, or why none will come today.
+1. On your phone, signed in as an admin, open **My study plan and reminders**, turn reminders on, then tap **Send a test reminder** (only admins see this button). A test notification arrives within a minute, and the app lists every device with reminders on for your account: sent, or what went wrong on it (for example keys that aren't a pair, `VAPID_SUBJECT` written wrongly, or a device that subscribed with old keys). It also says when today's first reminder is due, or why none will come today.
 2. To check that Supabase runs the reminder check every 15 minutes, run this in the SQL Editor (`cron.job_run_details` alone isn't enough: it says "succeeded" as soon as the request is queued, even if Vercel refused it):
 
 ```sql
