@@ -473,7 +473,9 @@ async function getMat(id){let t=null;try{t=localStorage.getItem('stride-mat-'+id
 async function saveSubj(s){chk(await SB.from('subjects').upsert({id:s.id,title:s.title,cat:s.cat,color:s.color,units:s.units,mats:s.mats,exam_date:s.exam_date||null,session_min:s.session_min||15}))}
 async function putLesson(k,sid,fs){chk(await SB.from('lessons').upsert({id:k,subject_id:sid,f:fs}));LES[k]=fs;LESIDS.add(k)}
 async function loadSubjects(){const r=chk(await SB.from('subjects').select('*').order('created_at'));SUBS=r.data||[]}
-async function loadLessons(sid){if(LOADED.has(sid))return;await Promise.all([loadImages(sid).catch(()=>{}),loadPQ(sid).catch(()=>{})]);const r=chk(await SB.from('lessons').select('*').eq('subject_id',sid));(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id];if(Array.isArray(x.formulas)&&x.formulas.length)FORMS[x.id]=x.formulas;else delete FORMS[x.id]});LOADED.add(sid)}
+// A course's lessons and pictures, fetched at the same time; its past questions start downloading too, but
+// aren't waited for (home doesn't need them, and everything that does waits for loadPQ itself).
+async function loadLessons(sid){if(LOADED.has(sid))return;loadPQ(sid).catch(()=>{});const [,r]=await Promise.all([loadImages(sid).catch(()=>{}),SB.from('lessons').select('*').eq('subject_id',sid).then(chk)]);(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id];if(Array.isArray(x.formulas)&&x.formulas.length)FORMS[x.id]=x.formulas;else delete FORMS[x.id]});LOADED.add(sid)}
 async function loadLessonIds(){const r=chk(await SB.from('lessons').select('id'));(r.data||[]).forEach(x=>LESIDS.add(x.id))}
 async function putGen(k,fs){GEN[k]=fs;try{chk(await SB.from('gen').upsert({user_id:UID,key:k,f:fs}))}catch(e){}}
 async function fetchGen(k){if(GEN[k])return GEN[k];try{const r=chk(await SB.from('gen').select('f').eq('user_id',UID).eq('key',k).maybeSingle());if(r.data){GEN[k]=r.data.f;return GEN[k]}}catch(e){}return null}
@@ -701,6 +703,7 @@ function renderSubj(id){
   ${s.builtin?'<p class="sync">This is a built-in sample subject.</p>':ADMIN?'<div style="margin:18px 14px"><button class="btn ghost" id="toAdmin" style="width:100%">Manage this subject in Admin</button></div>':''}`;
   $('#sback').onclick=goHome;
   bindPQ(s);
+  if(!s.builtin&&!PQ[s.id])loadPQ(s.id).then(()=>{const a=$('#pqarea');if(a&&!$('#subj').hidden&&openSub===id){a.innerHTML=pqPanel(s);bindPQ(s)}}).catch(()=>{});
   const tg=$('#togPlan');if(tg)tg.onclick=()=>{if(!S.plan.subs.includes(s.id)){S.plan.subs.push(s.id);if(!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save()}renderPlan()};
   const ta=$('#toAdmin');if(ta)ta.onclick=renderAdmin;
   const fb=$('#fxSub');if(fb)fb.onclick=()=>downloadFormulas(s,s.units.map(u=>unitT(s,u)));
@@ -826,7 +829,11 @@ const loadJS=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src=
 /* ---------- figures: storage, extraction, display ---------- */
 const imgUrl=id=>{const m=IMGS[id];return m?SB.storage.from('images').getPublicUrl(m.path).data.publicUrl:''};
 async function loadImages(sid){if(IMGLOADED.has(sid))return;const r=chk(await SB.from('images').select('id,path,caption,src,kind,v').eq('subject_id',sid));(r.data||[]).forEach(x=>{IMGS[x.id]=Object.assign(x,{sid})});IMGLOADED.add(sid)}
-async function loadPQ(sid,force){if(PQ[sid]&&!force)return;const r=chk(await SB.from('pq').select('id,unit,year,src,q,created_at,batch').eq('subject_id',sid).order('created_at'));PQ[sid]=r.data||[]}
+// One download per course at a time: a second request while one is under way waits for that one.
+const PQP={};
+function loadPQ(sid,force){if(PQ[sid]&&!force)return Promise.resolve();if(!force&&PQP[sid])return PQP[sid];
+  const p=PQP[sid]=SB.from('pq').select('id,unit,year,src,q,created_at,batch').eq('subject_id',sid).order('created_at').then(r=>{PQ[sid]=chk(r).data||[]});
+  p.then(()=>{if(PQP[sid]===p)delete PQP[sid]},()=>{if(PQP[sid]===p)delete PQP[sid]});return p}
 // A picture with its caption. Students see "Fig. N: title", numbered in the order pictures appear in the lesson or
 // quiz (num). The title is the picture's caption (editable in Admin → Images) without the source document's own figure
 // number, labels such as "Sample Problem 2.2:", references in [brackets] or a cut-off ending. Admin shows the caption as saved.
@@ -2782,6 +2789,7 @@ $('#pform').onsubmit=async e=>{e.preventDefault();const code=$('#pcode').value;i
     else toast(d.code==='locked'?'Too many wrong tries. Wait an hour and try again.':'Wrong passcode.')}catch(err){toast(errMsg({code:'net'}))}};
 async function startApp(session){
   UID=session.user.id;
+  const subsP=loadSubjects();subsP.catch(()=>{});   // the course list doesn't depend on the profile: fetch both at once
   try{
     const r=chk(await SB.from('profiles').select('nickname,is_admin,state,category,device').eq('id',UID).maybeSingle());PROFILE=r.data||{nickname:null,is_admin:false,state:{}};
     let own=false;try{own=localStorage.getItem(ownKey())==='1'}catch(e){}
@@ -2795,21 +2803,29 @@ async function startApp(session){
     // once: saved lessons from before finished lessons were recorded may be ones already finished, brought back by
     // syncing; they are cleared without counting their answers (which were counted when those lessons finished)
     if(!S.rfix){Object.keys(S.runs||{}).forEach(k=>endRun(k));S.rfix=1;S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}PENDING=true}
-    if(PENDING)push();
-    ensureSub().catch(()=>{});   // keep this device's reminders working (renewed after key changes, saved on the server)
-    await loadSubjects();
+    await subsP;
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
-    await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
+    loadFlags();await Promise.all([...mine].map(loadLessons).concat(ADMIN?[loadLessonIds()]:[]));
   }catch(e){renderAuth('Could not load your account. Check your connection and refresh the page.');return}
   swReg();save();
   nextStep();shortcut();
+  // after the first screen is up, so they don't slow it down on a weak connection
+  if(PENDING)push();
+  ensureSub().catch(()=>{});   // keep this device's reminders working (renewed after key changes, saved on the server)
   setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
 }
 (async()=>{
   const H=new URLSearchParams(location.hash.slice(1)),Q=new URLSearchParams(location.search),RECOVERY=H.get('type')==='recovery';
   const LINKERR=H.get('error_description')||Q.get('error_description');
-  try{const c=await (await fetch('/api/config')).json();CFG=c;SB=supabase.createClient(c.url,c.anon,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true}})}catch(e){$('#auth').innerHTML='<h1>Stride</h1><p>Could not start. Check your connection and refresh.</p>';return}
+  // The app's settings (/api/config) rarely change, so the copy saved last time is used straight away and refreshed in
+  // the background (the server function can take a while to wake up). The first visit waits for it.
+  const fresh=fetch('/api/config').then(r=>r.json()).then(c=>{if(!c||!c.url||!c.anon)throw 0;try{localStorage.setItem('stride-cfg',JSON.stringify(c))}catch(e){}return c});
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('stride-cfg')||'null')}catch(e){}
+  try{const c=saved&&saved.url&&saved.anon?saved:await fresh;CFG=Object.assign({},c);
+    if(c===saved)fresh.then(n=>{['vapid','google','ai'].forEach(k=>CFG[k]=n[k]??null)}).catch(()=>{});   // the same client; newer flags apply at once
+    SB=supabase.createClient(c.url,c.anon,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true}})}
+  catch(e){$('#auth').innerHTML='<h1>Stride</h1><p>Could not start. Check your connection and refresh.</p>';return}
   let started=false;
   let recovering=RECOVERY;
   SB.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;started=true;setTimeout(renderNewPw,0);return}
