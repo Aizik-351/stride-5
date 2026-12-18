@@ -144,7 +144,8 @@ export default async function handler(req, res) {
     due++;
 
     const pct = Math.floor((100 * done) / entry.m);
-    const payload = JSON.stringify({ ...message(stage, pct, Math.max(1, Math.ceil(entry.m - done - 1e-6)), entry.m, entry.mins), stage, tag: 'stride-daily' });
+    const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
+    const payload = JSON.stringify({ ...message(stage, pct, left, entry.m, entry.mins), stage, tag: 'stride-daily', badge: left });
     let delivered = false;
     for (const s of byUser.get(p.id) || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); delivered = true; sent++; }

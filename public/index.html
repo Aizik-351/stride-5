@@ -603,6 +603,16 @@ function show(id){SCREENS.forEach(x=>$('#'+x).hidden=x!==id);if(id==='lesson')$(
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4800)}
 function loading(on,m){$('#load').hidden=!on;if(m)$('#loadtxt').textContent=m}
 function goHome(){renderHome();show('home')}
+// The number on the app icon: sessions left in today's target (iPhone/iPad Home Screen app, installed desktop app).
+// Cleared when the target is done or there is none. Reminders set it too while the app is closed (sw.js).
+function setBadge(){if(!('setAppBadge' in navigator))return;try{const n=S.plan&&planSubs().length?todayPlan().left:0;(n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
+// Long-press shortcuts on the app icon (manifest.json) open the app at ?go=study|review|plan.
+function shortcut(){const m=/[?&]go=(study|review|plan)\b/.exec(location.search);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])go=[a-z]+&?/,'$1').replace(/[?&]$/,''))}catch(e){}
+  if($('#home').hidden)return;   // still signing up (nickname, category): that comes first
+  if(m[1]==='plan')return renderPlan();
+  if(m[1]==='review'){const b=$('#review');if(b)b.click();else toast('Nothing is due for review right now.');return}
+  const g=$('#go');if(g)g.click()}
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
@@ -651,6 +661,7 @@ function renderHome(){
   $('#lbBtn').onclick=()=>openBoard(boardTab);bindInstall();
   if(ADMIN)$('#adBtn').onclick=renderAdmin;
   if(due)$('#review').onclick=()=>{const run=getRun('rev');if(run)return askResume(run,'You\'re '+runPct(run)+'% through a review session.',()=>resumeRun('rev',run),()=>{dropRun('rev');begin([],shuffle(dueList()).slice(0,6),'rev')});begin([],shuffle(dueList()).slice(0,6),'rev')};
+  setBadge();
 }
 function listClicks(root){
   root.addEventListener('click',e=>{
@@ -2780,7 +2791,7 @@ async function startApp(session){
     await Promise.all([...mine].map(loadLessons));if(ADMIN)await loadLessonIds();loadFlags();
   }catch(e){renderAuth('Could not load your account. Check your connection and refresh the page.');return}
   swReg();save();
-  nextStep();
+  nextStep();shortcut();
   setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
 }

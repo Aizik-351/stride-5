@@ -238,6 +238,8 @@ select created, status_code, content::text from net._http_response order by crea
 - Reminders come only on days a student's study plan gives them a target (they need courses registered and an exam date or target set). Without one, nothing is sent.
 - **iPhone and iPad** (iOS 16.4 or later) only get them from Stride added to the Home Screen and opened from there.
 - **Laptops** get them only while the browser is running (Chrome can keep running in the background), and only if the computer's notification settings allow the browser and Do Not Disturb or Focus is off.
+- **Icon badge:** the Stride icon shows how many sessions are left in today's target, updated when the app is open and with each reminder, and cleared once the target is done. It appears on iPhone and iPad (Home Screen app, notifications allowed) and on computers where Stride is installed. Android shows only a dot while a reminder is unread.
+- **Shortcuts:** long-pressing the Stride icon (or right-clicking it on a computer) offers **Continue studying**, **Review** and **Today's plan**. They appear on Android and computers once Stride is installed; iPhones don't show web app shortcuts.
 - If you generate new reminder keys, every device has to subscribe again. Stride does this by itself the next time it's opened on each device.
 
 ---

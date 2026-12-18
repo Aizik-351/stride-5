@@ -5,7 +5,11 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Stride', {
+  // The number on the app icon: sessions left today, sent with each daily reminder (0 clears it).
+  const nav = self.navigator;
+  const badge = typeof d.badge === 'number' && nav && nav.setAppBadge
+    ? (d.badge > 0 ? nav.setAppBadge(d.badge) : nav.clearAppBadge()).catch(() => {}) : Promise.resolve();
+  e.waitUntil(badge.then(() => self.registration.showNotification(d.title || 'Stride', {
     body: d.body || 'Time to study.',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
@@ -13,7 +17,7 @@ self.addEventListener('push', (e) => {
     renotify: true,
     requireInteraction: d.stage === 3,
     data: { url: '/' },
-  }));
+  })));
 });
 
 self.addEventListener('notificationclick', (e) => {
