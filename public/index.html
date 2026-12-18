@@ -213,6 +213,10 @@ figure.fig{margin:14px 0 4px;text-align:center}figure.fig img{max-width:100%;max
 figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .zoom{position:fixed;inset:0;background:rgba(5,8,30,.92);z-index:11;overflow:auto;display:flex;padding:60px 12px 16px}.zoom img{margin:auto;flex:none;max-width:none;width:min(1400px,200%);background:#fff;border-radius:8px}
 .zoom .btn{position:fixed;top:12px;right:12px;min-height:44px}
+/* phones: the picture fits the screen; pinch zooms in and out, one finger moves it, double-tap jumps in or back */
+.zoom.touch{overflow:hidden;touch-action:none;padding:0;align-items:center;justify-content:center}
+.zoom.touch img{margin:0;width:auto;max-width:100vw;max-height:calc(100vh - 120px);border-radius:0;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.zoom .zhint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:#cfd3ea;font-size:.85rem;pointer-events:none}
 .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 14px}
 .icard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .icard img{width:100%;height:120px;object-fit:contain;background:#fff;border-radius:10px;cursor:zoom-in}
@@ -323,7 +327,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 <div class="modal" id="fmodal" hidden role="dialog" aria-modal="true" aria-labelledby="fh"><form class="mbox fbox pop" id="fform"></form></div>
 <div class="modal" id="pmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ph"><form class="mbox pop" id="pform"><h3 id="ph">Admin access</h3><p>Enter the admin passcode. This unlocks Admin for your account.</p><input class="txt" id="pcode" type="password" autocomplete="off" aria-label="Passcode" style="margin-bottom:14px"><div class="two"><button type="button" class="btn ghost" id="pcancel">Cancel</button><button class="btn blue">Unlock</button></div></form></div>
 <div class="modal" id="imodal" hidden role="dialog" aria-modal="true" aria-labelledby="ih"><div class="mbox pop"><h3 id="ih">Install Stride</h3><p id="isub">Two quick steps:</p><ol class="isteps" id="isteps"></ol><button class="btn blue" id="iclose" style="width:100%">Got it</button></div></div>
-<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Image"><button class="btn ghost" id="zclose">Close</button><img id="zimg" alt=""></div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Image"><button class="btn ghost" id="zclose">Close</button><img id="zimg" alt="" draggable="false"><div class="zhint" id="zhint" hidden>Pinch to zoom in or out · double-tap to zoom</div></div>
 <div class="load" id="load" hidden><div class="spin"></div><p id="loadtxt">Working…</p><button class="btn ghost" id="stopgen" hidden>Stop</button></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>
@@ -847,11 +851,45 @@ function figHtml(id,num){if(!id||!IMGS[id])return '';const m=IMGS[id],ti=num?fig
 // The number of a picture in a lesson or quiz: the first one shown is 1, a picture shown again keeps its number.
 function figNo(map,id){if(!map||!id||!IMGS[id])return null;if(!map.has(id))map.set(id,map.size+1);return map.get(id)}
 const figR=id=>figHtml(id,figNo(R&&R.figs,id));
+const TOUCHZ=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;   // phones and tablets only
 document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;const zm=$('#zoom'),im=$('#zimg');
+  zm.classList.toggle('touch',TOUCHZ);$('#zhint').hidden=!TOUCHZ;
+  if(TOUCHZ){ZP.reset();im.onload=null;im.src=z.src||imgUrl(z.dataset.zoom);im.alt=z.alt||'';zm.hidden=false;return}
   // open on the middle of the picture; the rest is reached by scrolling either way
   const mid=()=>{zm.scrollLeft=(zm.scrollWidth-zm.clientWidth)/2;zm.scrollTop=0};im.onload=mid;
   im.src=z.src||imgUrl(z.dataset.zoom);im.alt=z.alt||'';zm.hidden=false;if(im.complete)mid()});
-$('#zclose').onclick=()=>{$('#zoom').hidden=true};
+$('#zclose').onclick=()=>{$('#zoom').hidden=true;ZP.reset()};
+// Pinch zoom on phones: s is the scale (1 = fitted to the screen, up to 6), x/y how far the picture is moved.
+// The picture can't be moved past its edges, and stays centred along any side that fits on the screen.
+const ZP=(()=>{const im=$('#zimg'),MAX=6,pts=new Map();let s=1,x=0,y=0,pinch=null,pan=null,tap=0,moved=false;
+  const base=()=>{const r=im.getBoundingClientRect();return{l:r.left-x,t:r.top-y,w:r.width/s,h:r.height/s}};
+  const fit=(v,size,start,view)=>size<=view?(view-size)/2-start:Math.min(-start,Math.max(view-start-size,v));
+  const draw=()=>{im.style.transform=s===1&&!x&&!y?'':`translate(${x}px,${y}px) scale(${s})`};
+  const set=(ns,cx,cy,b)=>{ns=Math.min(MAX,Math.max(1,ns));b=b||base();
+    // keep the point under the fingers (cx,cy) in place while the scale changes
+    const px=(cx-b.l-x)/s,py=(cy-b.t-y)/s;x=cx-b.l-px*ns;y=cy-b.t-py*ns;s=ns;
+    if(s===1){x=0;y=0}else{x=fit(x,b.w*s,b.l,innerWidth);y=fit(y,b.h*s,b.t,innerHeight)}draw()};
+  const mid=()=>{const [a,c]=[...pts.values()];return{cx:(a.x+c.x)/2,cy:(a.y+c.y)/2,d:Math.hypot(a.x-c.x,a.y-c.y)||1}};
+  const zm=$('#zoom');
+  zm.addEventListener('pointerdown',e=>{if(!zm.classList.contains('touch')||e.target.closest('button'))return;e.preventDefault();
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+    if(pts.size===2){const m=mid();pinch={d:m.d,s,b:base(),cx:m.cx,cy:m.cy,x,y};pan=null}
+    else if(pts.size===1)pan={x:e.clientX,y:e.clientY,ox:x,oy:y}});
+  zm.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size===2){const m=mid();moved=true;
+      // scale around where the pinch started, then follow the fingers as they move together
+      x=pinch.x;y=pinch.y;s=pinch.s;set(pinch.s*m.d/pinch.d,pinch.cx,pinch.cy,pinch.b);
+      const b=pinch.b;x=fit(x+m.cx-pinch.cx,b.w*s,b.l,innerWidth);y=fit(y+m.cy-pinch.cy,b.h*s,b.t,innerHeight);if(s===1){x=0;y=0}draw()}
+    else if(pan&&pts.size===1){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
+      if(s>1){const b=base();x=fit(pan.ox+dx,b.w*s,b.l,innerWidth);y=fit(pan.oy+dy,b.h*s,b.t,innerHeight);draw()}}});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+    if(pts.size<2)pinch=null;
+    if(pts.size===1){const [p]=[...pts.values()];pan={x:p.x,y:p.y,ox:x,oy:y}}
+    if(pts.size===0){pan=null;
+      if(!moved&&e.type==='pointerup'){const now=Date.now();
+        if(now-tap<300){tap=0;s>1?set(1,e.clientX,e.clientY):set(2.5,e.clientX,e.clientY)}else tap=now}}};
+  ['pointerup','pointercancel'].forEach(t=>zm.addEventListener(t,up));
+  return{reset(){pts.clear();pinch=pan=null;s=1;x=0;y=0;tap=0;draw()},get s(){return s}}})();
 function canvasBlob(c,q=.86){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q))}
 async function toJpeg(src,maxSide=1400){const bmp=await createImageBitmap(src),k=Math.min(1,maxSide/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);return{blob:await canvasBlob(c),w:c.width,h:c.height}}
 const newId=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
