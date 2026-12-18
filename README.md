@@ -204,12 +204,13 @@ Next, in **My study plan**, they either tap **Create my timetable for me** (pick
 
 ## 8. Turn on phone reminders
 
-Reminders arrive at each student's study time if today's target isn't done, then get more urgent:
-- **Regular:** at their study time (4 pm if they didn't set one), showing the percentage of today's target done.
-- **Serious:** from 7 pm.
-- **Most serious:** from 9:30 pm.
+Students get up to 5 reminders a day while today's target isn't done, each more urgent than the last, in their own time zone:
+- **Morning**, 8 am: today's target.
+- **Afternoon**, 1 pm: how much is done and what's left.
+- **Evening**, 6 pm: the percentage done, more serious.
+- **Night**, 9 pm, and a **last call** at 10:30 pm that stays on screen until tapped.
 
-Nothing is sent once the target is met, or on days they don't study.
+If a student set a study time, the reminder for that part of the day comes at their study time instead (morning is before noon, afternoon before 5 pm, evening before 8 pm), and the later ones move back if needed to keep at least 45 minutes apart. Nothing is sent once the target is met, or on days they don't study.
 
 1. In the app, open **Admin → Reminder setup → Generate reminder keys**. Copy the three values it shows (they're created on your phone and not saved anywhere).
 2. In Vercel, **Settings → Environment Variables**, add:

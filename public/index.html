@@ -541,7 +541,7 @@ function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s
   const tm=rows.reduce((n,r)=>n+r.tgt,0),dm=Math.round(rows.reduce((n,r)=>n+r.done,0)*100)/100;return{rows,tm,dm,pct:tm?Math.min(1,dm/tm):1,left:rows.reduce((n,r)=>n+r.left,0),mins:rows.reduce((n,r)=>n+r.tgt*sLen(r.s),0)}}
 function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem={};subs.forEach(s=>rem[s.id]=sRemain(s,true));
   for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m)out[k]={m,mins,t:r&&r.time||null}}return out}
-function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=21*60+30?3:m>=19*60?2:1}
+function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
 function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=r.s.units.find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
   for(const s of planSubs()){const u=s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
 function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&R.lt)R.tm[prev.t.id]=(R.tm[prev.t.id]||0)+Math.min(now-R.lt,prev.q&&prev.q.k==='th'?1200000:180000);R.lt=now;R.pi=R.i}
@@ -2616,9 +2616,9 @@ async function paintReminder(){
   let sub=await currentSub();btn.hidden=false;
   if(sub&&Notification.permission==='granted')try{sub=await ensureSub()||sub}catch(e){}
   const tb=$('#rtest');if(tb){tb.hidden=!(ADMIN&&sub&&Notification.permission==='granted');tb.onclick=testReminder}   // admins only: checks the reminder setup
-  if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. They come at your study time, then get more urgent in the evening if today\'s target isn\'t done.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
+  if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. Up to 5 a day (morning, afternoon, evening and two at night) until today\'s target is done, one of them at your study time if you set one.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
   else if(Notification.permission==='denied'){st.textContent='Notifications are blocked for this site. Allow them in your browser\'s site settings, then come back.';btn.hidden=true}
-  else{st.textContent='Get a reminder at your study time, and more urgent ones in the evening if you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
+  else{st.textContent='Get up to 5 reminders a day (morning, afternoon, evening and two at night) while you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
 }
 async function enableReminders(){
   try{const reg=await swReg();if(!reg)throw 0;const perm=await Notification.requestPermission();if(perm!=='granted'){paintReminder();return}

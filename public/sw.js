@@ -15,7 +15,7 @@ self.addEventListener('push', (e) => {
     badge: '/icon-192.png',
     tag: d.tag || 'stride-daily',   // replaces the previous reminder instead of stacking
     renotify: true,
-    requireInteraction: d.stage === 3,
+    requireInteraction: !!d.last,   // the day's last call stays until tapped
     data: { url: '/' },
   })));
 });
