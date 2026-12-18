@@ -210,6 +210,8 @@ Students get up to 5 reminders a day while today's target isn't done, each more 
 - **Evening**, 6 pm: the percentage done, more serious.
 - **Night**, 9 pm, and a **last call** at 10:30 pm that stays on screen until tapped.
 
+Each reminder also counts down to the student's nearest exam ("23 days to your Chemistry exam", then "…exam is tomorrow" and "…exam is today. Good luck!"). The same count shows on each course card on the home screen and on the course page, in red in the last two weeks.
+
 If a student set a study time, the reminder for that part of the day comes at their study time instead (morning is before noon, afternoon before 5 pm, evening before 8 pm), and the later ones move back if needed to keep at least 45 minutes apart. Nothing is sent once the target is met, or on days they don't study.
 
 1. In the app, open **Admin → Reminder setup → Generate reminder keys**. Copy the three values it shows (they're created on your phone and not saved anywhere).

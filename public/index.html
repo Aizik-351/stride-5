@@ -105,6 +105,8 @@ input.ans{background:var(--card);font-size:19px}
 ul.bul{margin:4px 0 0;padding-left:20px}
 .hint{color:var(--mute);text-align:center;margin-top:18px}
 .kind{color:var(--mute);font-weight:800;font-size:14px}.kind em{font-style:normal;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin-left:6px}.rtres{margin-top:12px;display:grid;gap:8px}.rtres p{margin:0;padding:10px 12px;border-radius:12px;background:var(--sel);font-size:14px;line-height:1.4}.rtres p{color:var(--ink);border-left:5px solid var(--blue2)}.rtres p.good{background:var(--okbg);border-left-color:var(--ok)}.rtres p.bad{background:var(--badbg);border-left-color:var(--bad)}.rtres p.warn{background:var(--warnbg);border-left-color:var(--sun)}
+.exd{display:table;font-style:normal;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--sel);color:var(--blue2);margin:3px 0 2px}.exd.soon{background:var(--badbg);color:var(--bad)}
+.exline{margin:0 0 8px;font-size:15px;color:var(--blue2)}.exline.soon{color:var(--bad)}
 .kind em.tlim{background:none;color:var(--mute);padding:0;font-weight:700;font-size:13px}
 .qp{font:600 clamp(21px,5.8vw,27px)/1.25 Fredoka,sans-serif;margin:6px 0 20px;text-wrap:balance}
 .opts{display:grid;gap:12px}.tfrow{grid-template-columns:1fr 1fr}
@@ -530,6 +532,10 @@ const planSubs=()=>SUBS.filter(s=>S.plan.subs.includes(s.id));
 const ownEx=s=>(S.plan&&S.plan.own&&S.plan.own[s.id])||null;
 const exDate=s=>ownEx(s)||s.exam_date||null;
 const activeS=s=>{const e=exDate(s);return !!e&&e>today()};
+// Days from a date (default today) to a course's exam: 0 on the day, null without an exam date or once it has passed.
+const exDays=(s,from)=>{const e=exDate(s),k=from||today();if(!e||e<k)return null;const [a,b,c]=e.split('-').map(Number),[x,y,z]=k.split('-').map(Number);return Math.round((Date.UTC(a,b-1,c)-Date.UTC(x,y-1,z))/864e5)};
+const exTxt=n=>n===0?'Exam today':n===1?'Exam tomorrow':`${n} days to the exam`;
+const exChip=s=>{const n=exDays(s);return n==null?'':`<em class="exd${n<=14?' soon':''}">${exTxt(n)}</em>`};
 const fmtDate=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
 function daysLeft(s,from,until){until=until||exDate(s);let n=0,k=from;for(let i=0;i<1500&&until&&k<until;i++){if(onDay(s.id,k))n++;k=addDays(k,1)}return n}
 // Sessions per study day if the course must be finished by a given date.
@@ -540,7 +546,9 @@ function sTarget(s,k,rem){if(!activeS(s)||!onDay(s.id,k)||rem<.01)return 0;const
 function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s=>{const tgt=sTarget(s,k,sRemain(s,true)),done=s.units.reduce((n,u)=>n+Math.max(0,uProg(s,u)-uStart(s,u)),0);const dn=Math.min(done,tgt);return{s,tgt,done:dn,left:tgt?Math.max(0,Math.ceil(tgt-dn-1e-6)):0}});
   const tm=rows.reduce((n,r)=>n+r.tgt,0),dm=Math.round(rows.reduce((n,r)=>n+r.done,0)*100)/100;return{rows,tm,dm,pct:tm?Math.min(1,dm/tm):1,left:rows.reduce((n,r)=>n+r.left,0),mins:rows.reduce((n,r)=>n+r.tgt*sLen(r.s),0)}}
 function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem={};subs.forEach(s=>rem[s.id]=sRemain(s,true));
-  for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m)out[k]={m,mins,t:r&&r.time||null}}return out}
+  for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m){out[k]={m,mins,t:r&&r.time||null};
+    // the nearest exams from that day, for the reminders' countdown
+    const x=subs.map(s=>({n:s.title,d:exDays(s,k)})).filter(e=>e.d!=null).sort((a,b)=>a.d-b.d).slice(0,2);if(x.length)out[k].x=x}}return out}
 function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
 function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=r.s.units.find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
   for(const s of planSubs()){const u=s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
@@ -627,7 +635,7 @@ function renderHome(){
   const week=[...Array(7)].map((_,i)=>{const k=addDays(d,i-6),[y,m,dd]=k.split('-').map(Number),on=S.hist[k]>0;return `<div class="day"><span class="dot${on?' on':''}${k===d?' today':''}">${on?CHECK:''}</span>${'SMTWTFS'[new Date(y,m-1,dd).getDay()]}</div>`}).join('');
   const title=usePlan?(tp.pct>=1?'Target done. You\'re on track.':`${tp.left} session${tp.left===1?'':'s'} left today`):xpT>=g?'Daily goal done. Nice work.':st?`Keep your ${st}-day streak going`:'Start a streak today';
   const myC=planSubs();
-  const subjHtml=myC.map(s=>`<div class="tcard" role="button" tabindex="0" data-s="${s.id}"><span class="badge" style="background:${s.color}">${initial(s.title)}</span><span><b>${esc(s.title)}</b><small>${s.units.reduce((n,u)=>n+uDone(s,u,false),0)} of ${sTotal(s)} sessions done · ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length} topics mastered</small><span class="prog"><i style="width:${Math.round(100*s.units.reduce((n,u)=>n+uDone(s,u,false),0)/Math.max(1,sTotal(s)))}%"></i></span></span>${CHEV}</div>`).join('');
+  const subjHtml=myC.map(s=>`<div class="tcard" role="button" tabindex="0" data-s="${s.id}"><span class="badge" style="background:${s.color}">${initial(s.title)}</span><span><b>${esc(s.title)}</b>${exChip(s)}<small>${s.units.reduce((n,u)=>n+uDone(s,u,false),0)} of ${sTotal(s)} sessions done · ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length} topics mastered</small><span class="prog"><i style="width:${Math.round(100*s.units.reduce((n,u)=>n+uDone(s,u,false),0)/Math.max(1,sTotal(s)))}%"></i></span></span>${CHEV}</div>`).join('');
   const lv=Math.floor(Math.sqrt(S.xp/40))+1,factsN=topics().reduce((n,t)=>n+learned(t),0);
   $('#home').innerHTML=`
   <header class="top"><span class="brand">Stride</span><span class="pills"><span class="pill${st?'':' off'}${S.tmet[d]?' met':''}" title="${S.tmet[d]?'Day streak · today\'s target met':'Day streak'}">${FLAME}${st}</span><span class="pill" title="Total XP">${BOLT}${S.xp}</span><button class="pill" id="lbBtn" aria-label="Leaderboard">${CUP}</button></span></header>
@@ -687,7 +695,7 @@ function renderSubj(id){
   const {ln,tot}=subjStats(s);
   $('#subj').innerHTML=`<div class="subhead"><button class="back" id="sback" aria-label="Back">${BACK}</button><h1>${esc(s.title)} <span class="flag">${esc(s.cat)}</span></h1></div>
   ${s.builtin?`<div class="panel" style="margin-bottom:6px"><b>${ln} of ${tot} items learned</b><span class="prog" style="margin-top:8px"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></div>`:(()=>{const tot2=sTotal(s),dn=s.units.reduce((n,u)=>n+uDone(s,u,false),0),inPlan=S.plan.subs.includes(s.id);
-    return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p><p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button>${s.units.some(u=>fxHas(unitT(s,u)))||(AION()&&s.units.length)?'<button class="btn ghost" id="fxSub" style="width:100%;margin-top:10px">Download formulas (PDF)</button>':''}</div>`})()}
+    return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p>${(n=>n==null?'':`<p class="exline${n<=14?' soon':''}"><b>${exTxt(n)}</b>${n?` · ${fmtDate(exDate(s))}`:' · good luck!'}</p>`)(exDays(s))}<p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button>${s.units.some(u=>fxHas(unitT(s,u)))||(AION()&&s.units.length)?'<button class="btn ghost" id="fxSub" style="width:100%;margin-top:10px">Download formulas (PDF)</button>':''}</div>`})()}
   <div id="pqarea">${pqPanel(s)}</div>
   <h2>Units from the syllabus</h2><div class="tgrid">${s.units.map(u=>tcard(unitT(s,u))).join('')}</div>
   ${s.builtin?'<p class="sync">This is a built-in sample subject.</p>':ADMIN?'<div style="margin:18px 14px"><button class="btn ghost" id="toAdmin" style="width:100%">Manage this subject in Admin</button></div>':''}`;
