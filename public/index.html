@@ -2604,7 +2604,7 @@ async function paintReminder(){
   if(!('PushManager' in window)||!('Notification' in window)){st.textContent=isIOS()&&!standalone()?'On iPhone: tap the Share button, then "Add to Home Screen". Open Stride from your home screen and turn reminders on there.':'This browser can\'t show reminders. Try Chrome.';btn.hidden=true;return}
   let sub=await currentSub();btn.hidden=false;
   if(sub&&Notification.permission==='granted')try{sub=await ensureSub()||sub}catch(e){}
-  const tb=$('#rtest');if(tb){tb.hidden=!(sub&&Notification.permission==='granted');tb.onclick=testReminder}
+  const tb=$('#rtest');if(tb){tb.hidden=!(ADMIN&&sub&&Notification.permission==='granted');tb.onclick=testReminder}   // admins only: checks the reminder setup
   if(sub&&Notification.permission==='granted'){st.textContent='Reminders are on for this device. They come at your study time, then get more urgent in the evening if today\'s target isn\'t done.';btn.textContent='Turn off reminders on this device';btn.className='btn ghost';btn.onclick=disableReminders}
   else if(Notification.permission==='denied'){st.textContent='Notifications are blocked for this site. Allow them in your browser\'s site settings, then come back.';btn.hidden=true}
   else{st.textContent='Get a reminder at your study time, and more urgent ones in the evening if you\'re behind on today\'s target.';btn.textContent='Turn on reminders';btn.className='btn blue';btn.onclick=enableReminders}
