@@ -211,7 +211,7 @@ textarea.thans{width:100%;min-height:150px;resize:vertical;margin-top:12px;font:
 .opt .katex{font-size:1.05em}
 figure.fig{margin:14px 0 4px;text-align:center}figure.fig img{max-width:100%;max-height:300px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
 figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
-.zoom{position:fixed;inset:0;background:rgba(5,8,30,.92);z-index:11;overflow:auto;display:grid;place-items:center;padding:60px 12px 16px}.zoom img{max-width:none;width:min(1400px,200%);background:#fff;border-radius:8px}
+.zoom{position:fixed;inset:0;background:rgba(5,8,30,.92);z-index:11;overflow:auto;display:flex;padding:60px 12px 16px}.zoom img{margin:auto;flex:none;max-width:none;width:min(1400px,200%);background:#fff;border-radius:8px}
 .zoom .btn{position:fixed;top:12px;right:12px;min-height:44px}
 .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 14px}
 .icard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -840,7 +840,10 @@ function figHtml(id,num){if(!id||!IMGS[id])return '';const m=IMGS[id],ti=num?fig
 // The number of a picture in a lesson or quiz: the first one shown is 1, a picture shown again keeps its number.
 function figNo(map,id){if(!map||!id||!IMGS[id])return null;if(!map.has(id))map.set(id,map.size+1);return map.get(id)}
 const figR=id=>figHtml(id,figNo(R&&R.figs,id));
-document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;$('#zimg').src=z.src||imgUrl(z.dataset.zoom);$('#zimg').alt=z.alt||'';$('#zoom').hidden=false});
+document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;const zm=$('#zoom'),im=$('#zimg');
+  // open on the middle of the picture; the rest is reached by scrolling either way
+  const mid=()=>{zm.scrollLeft=(zm.scrollWidth-zm.clientWidth)/2;zm.scrollTop=0};im.onload=mid;
+  im.src=z.src||imgUrl(z.dataset.zoom);im.alt=z.alt||'';zm.hidden=false;if(im.complete)mid()});
 $('#zclose').onclick=()=>{$('#zoom').hidden=true};
 function canvasBlob(c,q=.86){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q))}
 async function toJpeg(src,maxSide=1400){const bmp=await createImageBitmap(src),k=Math.min(1,maxSide/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);return{blob:await canvasBlob(c),w:c.width,h:c.height}}
