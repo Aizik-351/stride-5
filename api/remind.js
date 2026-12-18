@@ -48,6 +48,14 @@ function message(stage, pct, left, target, mins) {
   return { title: `Last call: ${pct}% of today's target`, body: "The day is almost over. Even one session now keeps you closer to your goal." };
 }
 
+// The countdown to the nearest exam, from the day's schedule ("x": [{ n: course, d: days }], sent by the app).
+function examLine(entry) {
+  const e = Array.isArray(entry && entry.x) ? entry.x.filter((x) => x && Number.isInteger(x.d) && x.d >= 0).sort((a, b) => a.d - b.d)[0] : null;
+  if (!e) return '';
+  const n = String(e.n || 'your').slice(0, 60);
+  return e.d === 0 ? `Your ${n} exam is today. Good luck!` : e.d === 1 ? `Your ${n} exam is tomorrow.` : `${e.d} days to your ${n} exam.`;
+}
+
 const b64 = (s) => Buffer.from(String(s || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
 // Checks the reminder keys and sets them up. Returns a list of problems (empty when all is well).
@@ -102,7 +110,7 @@ async function sendTest(req, res) {
   else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };
   else {
     const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
-    plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.` };
+    plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.${examLine(entry) ? ' ' + examLine(entry) : ''}` };
   }
   const out = [];
   if (!problems.length) {
@@ -163,7 +171,9 @@ export default async function handler(req, res) {
 
     const pct = Math.floor((100 * done) / entry.m);
     const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
-    const payload = JSON.stringify({ ...message(stage, pct, left, entry.m, entry.mins), stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
+    const msg = message(stage, pct, left, entry.m, entry.mins), ex = examLine(entry);
+    if (ex) msg.body += ' ' + ex;
+    const payload = JSON.stringify({ ...msg, stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
     let delivered = false;
     for (const s of byUser.get(p.id) || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); delivered = true; sent++; }
