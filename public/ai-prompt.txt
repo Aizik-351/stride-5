@@ -38,7 +38,7 @@ RULES
    - "mc": multiple choice with exactly 4 options in "o", and "a" = the 0-based index of the correct option (0 = first option). Vary which position is correct.
    - "tf": true or false, with "a" = true or false.
    - "in" (level 3 only): a short typed answer of 1 to 3 words, with "a" = a list of accepted lowercase answers. No LaTeX in typed answers.
-   - Optional "t": the question's time limit in seconds (see rule 20).
+   - "t": the question's time limit in whole seconds (rule 20).
 
 8. Calculation topics. If a topic involves calculations or numerical problem solving, set "calc": true and give it worked examples in "worked":
    - Attach each worked example to the fact whose method it practises, with "after": n, where n is that fact's number in its level, counted from 1. A worked example comes straight after its fact in the lesson.
@@ -62,7 +62,8 @@ RULES
    - "topic": the exact name of the matching topic from your topic list.
    - "year": the exam year if the paper shows it, otherwise "".
    - "d": "easy", "medium" or "hard".
-   - "t": the time limit in seconds, when the question needs more or less time than the default for its "d" (rule 20).
+   - "t": 0 (past questions are untimed when practised on their own, rule 20).
+   - "qt": its time limit when it appears in a topic quiz, by the quiz table in rule 20 (not for theory questions).
    - Skip instructions, adverts, page numbers and anything that is not a question.
    Theory questions (essay, "describe", "explain", "show that", calculations to be written out): copy each part (a), (b)(i) and so on as its own question, exactly as written, with "k": "th" and:
    - "ctx": the shared text the part depends on (the question's introduction or scenario), copied exactly; "" if none.
@@ -80,7 +81,11 @@ RULES
 
 12. Maths and chemistry formatting. Write every formula, power, fraction or equation in LaTeX inside \( and \), for example \(\dfrac{22}{44} = 0.5\ \text{mol}\) (use \dfrac for fractions), \(x^{2}\), \(6.02 \times 10^{23}\). Write chemical formulas and equations with \ce{} inside \( \), for example \(\ce{H2O}\), \(\ce{2H2 + O2 -> 2H2O}\), \(\ce{Na+}\). Because the reply is JSON, every backslash must be doubled inside JSON strings: write "\\(\\dfrac{1}{2}\\)" and "\\(\\ce{H2O}\\)". Plain words stay plain text.
 
-13. Extra notes (optional). Each level may have "extra_notes": a Markdown string of 150–600 words that goes deeper than the facts: derivations, why methods work, background maths the level depends on, and connections between ideas. Use ## / ### headings, short paragraphs, lists and tables. Write maths in LaTeX with \( \) inline and \[ \] for displayed formulas (double the backslashes in JSON). Do not repeat the facts word for word.
+13. Study notes. Every level has "extra_notes": a Markdown string of 150 to 1,200 words (one to two pages). Use the longer length only when the material needs it.
+   - First include every exam-relevant point from the textbook for that level's content that the facts and worked examples do not teach: extra definitions, examples and lists, properties, laws and their applications, experiments and their steps, derivations, special cases, comparisons, and exam traps shown by the past questions.
+   - Then add points from the lessons that students remember better when arranged together, for example the fundamental quantities with their units and symbols in one table, or a comparison table of two similar things. Do not copy a fact word for word, and do not add a table that only restates one fact.
+   - Keep each level's notes to that level's content and difficulty; do not use ideas the student has not been taught yet.
+   - Use ## / ### headings, short paragraphs, lists and tables. Write maths in LaTeX with \( \) inline and \[ \] for displayed formulas (double the backslashes in JSON).
 
 14. Formulas. Each level that uses formulas must have "formulas": a list of every formula, law written as an equation, and standard relationship that the level teaches or uses. Put each formula in the level where it is first taught. Each item has "name" (short, e.g. "Number of moles"), "formula" (LaTeX without \( \) around it, e.g. "n = \dfrac{m}{M}"; double the backslashes in JSON) and "where" (what each symbol means, with units; symbols in LaTeX inside \( \)), never left empty. Do not list worked numbers or chemical reaction equations. Students download these as a formulas sheet for the topic or the whole subject. A level with no formulas has "formulas": [].
 
@@ -92,7 +97,7 @@ RULES
 16. Full syllabus coverage, including the "hidden" parts.
    - Cover every sub-type, case and named variant the syllabus or materials mention, each with its own fact or a clear place in a fact. Example: under types of fluids, cover ideal fluid, Newtonian, non-Newtonian (pseudoplastic, dilatant), ideal plastic (Bingham), ideal solid and viscoelastic fluids.
    - Where a topic has both a one-variable and a several-variable version at this level, teach both. Example: under limits and continuity, include limits and continuity of f(x, y): path independence, the two-path test, the polar-coordinates method, and the fact that having partial derivatives does not guarantee continuity.
-   - Use the room that 4 to 9 facts per level gives: never drop syllabus content to save space. Move only minor background points into extra_notes.
+   - Use the room that 4 to 9 facts per level gives: never drop syllabus content to save space. Put supporting points, lists, comparisons and exam tips into the level's study notes (rule 13), not in place of facts the syllabus needs.
 
 17. Diagram files (only when I ask you to draw the diagrams yourself).
    - Draw each one, check it visually for overlapping labels, and deliver them in a PDF that the app can crop: one figure per page; each figure embedded as a single raster image, never vector drawing, so the cropper does not split it; the caption under the figure as real selectable text, in the form "Fig. N: description [reference_name]".
@@ -102,21 +107,37 @@ RULES
 18. No repeated problems. Every problem in a topic is used once, apart from this one exception:
    - A fact's example ("ex") may be used again in at most one place: either as a worked example (to show its full solution), or as one of that worked example's practice questions. Never both.
    - Worked-example practice questions must use different numbers or situations from their worked example and from the lesson examples.
-   - Apart from that exception, no problem, question or example appears twice anywhere in a topic: in its facts, worked examples, practice questions and quiz questions. Changing only the wording of a question does not make it a different question.
+   - Apart from that exception, no problem, question or example appears twice anywhere in a topic: in its facts, worked examples, practice questions and quiz questions. Changing only the wording of a question, or rewording it with the same numbers, does not make it a different question.
+   - A topic's quiz questions must not repeat any question, worked example or practice question from that topic's lessons. Test the same idea with a new question instead.
+   - Avoid putting the same lesson or quiz question in two different topics; if two topics need the same idea, write a different question for each.
+   - Past questions: if the same past question appears more than once in the materials (for example printed under two chapters), keep it only once, under the topic it fits best.
 
 19. Topic quiz questions. Each topic has "quiz_questions": 20 to 25 new questions that test the whole topic, so that each quiz attempt can draw a different set of 15.
    - None of them may appear anywhere in the lessons (rule 18): new problems, new numbers, new situations.
    - Cover all three levels, roughly in proportion to their content, with a mix of "easy", "medium" and "hard".
-   - Use the question format of rule 7: "mc" and "tf", and "in" only for hard questions. Calculation questions also have "steps" (the worked solution) and usually "t" (rule 20).
+   - Use the question format of rule 7: "mc" and "tf", and "in" only for hard questions. Calculation questions also have "steps" (the worked solution). Every quiz question has "t" (rule 20).
    - Each must be answerable from the topic's facts and worked examples (rule 15).
 
-20. Time limits ("t"). Every question is timed. Without "t", the app gives 30 seconds to an "easy", 45 to a "medium" and 60 to a "hard" question, which suits short recall and one-step questions. Add "t" to any "mc", "tf" or "in" question (in facts, worked-example practice, quiz, past and practice questions) whose fair time is clearly different:
-   - "t" is a whole number of seconds: the time a well-prepared student needs to read the question (and any diagram), do the working on paper and choose the answer, plus a little margin. Not the time an expert needs.
-   - Guide: quick recall or a one-line true/false: 15 to 25. Reading a long passage, table or graph: 60 to 90. A calculation with 2 to 3 steps: 60 to 120. A long, multi-step calculation or derivation: 120 to 300.
-   - "t": 0 means no time limit. Use it only where timing would be unfair or pointless, for example a question built around a long case study. Never use it to avoid deciding.
-   - Leave "t" out when the default for the question's "d" is about right. Don't add "t": 30 to an easy question or "t": 45 to a medium one.
-   - "d" still says how hard the question is, and "t" only sets the clock: a hard conceptual question may need no extra time, and an easy but long calculation may need a lot.
+20. Time limits ("t"). Every "mc", "tf" and "in" question has "t": its time limit in whole seconds.
+   - Topic quiz questions are timed, never more than 90 seconds, to train exam speed:
+     - true/false: 20
+     - short recall or concept question: 30
+     - longer wording, a diagram to read, or a one-step calculation: 45
+     - two-step calculation: 60
+     - longer calculation: 75
+     - long calculation, or one with numbers in standard form (for example \(6.0 \times 10^{24}\)): 90
+   - Lesson questions (on facts), worked-example practice questions, past questions and practice questions are untimed: "t": 0 (0 means no time limit).
+   - Every question in a topic quiz is timed, including the past questions and practice questions the app mixes into it. So every multiple-choice, true/false and typed-answer past question and practice question also has "qt": its time limit in a topic quiz, set by the same table (20 to 90). The app uses "qt" only in topic quizzes; "t": 0 keeps it untimed everywhere else. Quiz questions use "t" for this and have no "qt".
+   - "t" does not replace "d": keep "d" ("easy", "medium" or "hard") on every question as well.
    - On a question, "t" is always the time limit. (On a fact, "t" is the fact's text, and on a theory key point it is the point's text; theory questions are not timed, so never give them a time limit.)
+
+21. Lessons must teach what the past questions test.
+   - Before finishing a topic, go through every past question in it. For each one, check that a fact (with its "why") teaches the idea it tests, or that a worked example teaches the method it needs.
+   - If something is missing, add a fact, or expand a level, or add a worked example (with its 4 to 5 practice questions) for that type of calculation. Calculation types that the exam repeats (ratios and proportions, rearranged formulas, special cases) must each have a worked example.
+   - Include the specific values, definitions and lists the exam asks about, taken from the materials where they give them. For example, for measurements: the least count and reading accuracy of each instrument (least count: metre rule 1 mm, vernier calipers 0.1 mm, micrometer screw gauge 0.01 mm, protractor 1 degree; the reading accuracy (uncertainty) of a reading is half the least count), minimum possible error, uncertainty, and zero error and how to correct for it.
+   - Respect the 4 to 9 facts per level limit (rule 6). If a level is already full, cover the gap with a worked example or put the new fact in the level where it fits by difficulty. Add new facts and worked examples after the existing ones so that the "after" numbers of worked examples stay correct.
+   - Keep facts short and focused on one idea. Put the supporting points, lists of properties, comparisons and exam tips for the level into its study notes (rule 13).
+   - Recount "sessions" after adding content (rule 9).
 
 OUTPUT
 
@@ -142,8 +163,8 @@ OUTPUT
               "source": "materials",
               "img": null,
               "q": [
-                { "k": "mc", "d": "easy", "p": "Question?", "o": ["A", "B", "C", "D"], "a": 2, "sol": "Why C is right." },
-                { "k": "tf", "d": "easy", "p": "Statement.", "a": true, "sol": "Why it is true." }
+                { "k": "mc", "d": "easy", "p": "Question?", "o": ["A", "B", "C", "D"], "a": 2, "sol": "Why C is right.", "t": 0 },
+                { "k": "tf", "d": "easy", "p": "Statement.", "a": true, "sol": "Why it is true.", "t": 0 }
               ]
             }
           ],
@@ -158,7 +179,7 @@ OUTPUT
               "source": "ai",
               "img": null,
               "q": [
-                { "k": "mc", "d": "easy", "p": "Practice question 1?", "o": ["A", "B", "C", "D"], "a": 1, "steps": ["Its worked solution"], "sol": "Why B is right.", "t": 90 }
+                { "k": "mc", "d": "easy", "p": "Practice question 1?", "o": ["A", "B", "C", "D"], "a": 1, "steps": ["Its worked solution"], "sol": "Why B is right.", "t": 0 }
               ]
             }
           ],
@@ -171,22 +192,24 @@ OUTPUT
         { "level": 3, "facts": [], "worked": [] }
       ],
       "quiz_questions": [
-        { "k": "mc", "d": "medium", "p": "A new calculation question on the topic?", "o": ["A", "B", "C", "D"], "a": 3, "steps": ["Its worked solution, for calculations"], "sol": "Why D is right.", "t": 120 },
-        { "k": "tf", "d": "easy", "p": "A new statement.", "a": false, "sol": "Why it is false." }
+        { "k": "mc", "d": "medium", "p": "A new calculation question on the topic?", "o": ["A", "B", "C", "D"], "a": 3, "steps": ["Its worked solution, for calculations"], "sol": "Why D is right.", "t": 60 },
+        { "k": "tf", "d": "easy", "p": "A new statement.", "a": false, "sol": "Why it is false.", "t": 20 }
       ]
     }
   ],
   "past_questions": [
-    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null },
+    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null, "t": 0, "qt": 45 },
     { "k": "th", "topic": "Topic name", "year": "2019", "d": "medium", "ctx": "", "p": "Theory question exactly as written", "marks": 3, "points": [ { "t": "Key point.", "kw": ["phrase one", "phrase two"], "m": 1 } ], "final": ["final answer"], "model": "A full-marks answer.", "img": null }
   ]
 }
 
-(In the example above, the worked-example practice question and the calculation quiz question have "t" because their working takes longer than the default; the other questions leave it out. Level 1 shows one fact and one worked example with one practice question, levels 2 and 3 are shown empty, and the quiz has two questions, only to save space. Yours must be full: 4 to 9 facts per level, 4 to 5 practice questions per worked example, and 20 to 25 quiz questions per topic.)
+(In the example above, the lesson, practice and past questions have "t": 0 (untimed), the quiz questions have their time limits, and the multiple-choice past question also has "qt", its time limit in a topic quiz (rule 20); the theory question has neither. Level 1 shows one fact and one worked example with one practice question, levels 2 and 3 are shown empty, and the quiz has two questions, only to save space. Yours must be full: 4 to 9 facts per level, 4 to 5 practice questions per worked example, and 20 to 25 quiz questions per topic.)
 
 - Only if you are asked for extra practice questions: write your own original exam-style questions (never copied from a book or paper) in a separate "practice_questions" list next to "past_questions". Use the same two formats as above, but leave out "year", "answer_source" and "explanation_source". Every theory question needs a full model answer as well as its key points.
 
-- If everything will not fit in one reply, split it into batches of whole topics. Each batch must be a complete JSON file in the same format, with the same "course", some of the topics, and the past questions for those topics. After the code block, add one line: "Batch 1 of N. Reply next for the next batch." Never cut a topic in half.
+- If everything will not fit in one reply, split it into batches of whole topics. Each batch must be a complete JSON file in the same format, with the same "course", some of the topics, and the past questions for those topics. Each batch file must stand on its own: every past question's topic must be in the same file. After the code block, add one line: "Batch 1 of N. Reply next for the next batch." Never cut a topic in half.
+
+- When the course is done in batches, also give one compiled course file at the end containing all topics in syllabus order, with every past question grouped by topic in the same order, and with all picture ids, fixes and time limits included.
 
 - Before replying, check:
   - JSON is valid, backslashes are doubled and every \( has a matching \).
@@ -197,5 +220,9 @@ OUTPUT
   - Every item that needs a picture has one, or is listed as a new diagram needed.
   - Every level has "formulas", with "where" filled in.
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
-  - Every question whose fair time differs clearly from the default for its "d" has "t" (rule 20), as a whole number of seconds; theory questions have none.
+  - Every "mc", "tf" and "in" question has "t" (rule 20): quiz questions 20 to 90 by the table, all other questions 0; theory questions have none. Every question still has "d".
+  - Every "mc", "tf" and "in" past question and practice question also has "qt", 20 to 90 by the same table, so it is timed in topic quizzes.
+  - Every level has "extra_notes" of 150 to 1,200 words (rule 13).
+  - Every past question's idea or method is taught by a fact or worked example in its topic (rule 21).
+  - No past question is included twice, and no lesson or quiz question is used in two topics (rule 18).
   - No problem is used twice in a topic, apart from a lesson example reused once (rule 18).
