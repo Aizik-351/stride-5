@@ -62,7 +62,8 @@ RULES
    - "topic": the exact name of the matching topic from your topic list.
    - "year": the exam year if the paper shows it, otherwise "".
    - "d": "easy", "medium" or "hard".
-   - "t": 0 (past questions are untimed, rule 20).
+   - "t": 0 (past questions are untimed when practised on their own, rule 20).
+   - "qt": its time limit when it appears in a topic quiz, by the quiz table in rule 20 (not for theory questions).
    - Skip instructions, adverts, page numbers and anything that is not a question.
    Theory questions (essay, "describe", "explain", "show that", calculations to be written out): copy each part (a), (b)(i) and so on as its own question, exactly as written, with "k": "th" and:
    - "ctx": the shared text the part depends on (the question's introduction or scenario), copied exactly; "" if none.
@@ -126,6 +127,7 @@ RULES
      - longer calculation: 75
      - long calculation, or one with numbers in standard form (for example \(6.0 \times 10^{24}\)): 90
    - Lesson questions (on facts), worked-example practice questions, past questions and practice questions are untimed: "t": 0 (0 means no time limit).
+   - Every question in a topic quiz is timed, including the past questions and practice questions the app mixes into it. So every multiple-choice, true/false and typed-answer past question and practice question also has "qt": its time limit in a topic quiz, set by the same table (20 to 90). The app uses "qt" only in topic quizzes; "t": 0 keeps it untimed everywhere else. Quiz questions use "t" for this and have no "qt".
    - "t" does not replace "d": keep "d" ("easy", "medium" or "hard") on every question as well.
    - On a question, "t" is always the time limit. (On a fact, "t" is the fact's text, and on a theory key point it is the point's text; theory questions are not timed, so never give them a time limit.)
 
@@ -196,12 +198,12 @@ OUTPUT
     }
   ],
   "past_questions": [
-    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null, "t": 0 },
+    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null, "t": 0, "qt": 45 },
     { "k": "th", "topic": "Topic name", "year": "2019", "d": "medium", "ctx": "", "p": "Theory question exactly as written", "marks": 3, "points": [ { "t": "Key point.", "kw": ["phrase one", "phrase two"], "m": 1 } ], "final": ["final answer"], "model": "A full-marks answer.", "img": null }
   ]
 }
 
-(In the example above, the lesson, practice and past questions have "t": 0 (untimed), and the quiz questions have their time limits (rule 20); the theory question has no "t". Level 1 shows one fact and one worked example with one practice question, levels 2 and 3 are shown empty, and the quiz has two questions, only to save space. Yours must be full: 4 to 9 facts per level, 4 to 5 practice questions per worked example, and 20 to 25 quiz questions per topic.)
+(In the example above, the lesson, practice and past questions have "t": 0 (untimed), the quiz questions have their time limits, and the multiple-choice past question also has "qt", its time limit in a topic quiz (rule 20); the theory question has neither. Level 1 shows one fact and one worked example with one practice question, levels 2 and 3 are shown empty, and the quiz has two questions, only to save space. Yours must be full: 4 to 9 facts per level, 4 to 5 practice questions per worked example, and 20 to 25 quiz questions per topic.)
 
 - Only if you are asked for extra practice questions: write your own original exam-style questions (never copied from a book or paper) in a separate "practice_questions" list next to "past_questions". Use the same two formats as above, but leave out "year", "answer_source" and "explanation_source". Every theory question needs a full model answer as well as its key points.
 
@@ -219,6 +221,7 @@ OUTPUT
   - Every level has "formulas", with "where" filled in.
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
   - Every "mc", "tf" and "in" question has "t" (rule 20): quiz questions 20 to 90 by the table, all other questions 0; theory questions have none. Every question still has "d".
+  - Every "mc", "tf" and "in" past question and practice question also has "qt", 20 to 90 by the same table, so it is timed in topic quizzes.
   - Every level has "extra_notes" of 150 to 1,200 words (rule 13).
   - Every past question's idea or method is taught by a fact or worked example in its topic (rule 21).
   - No past question is included twice, and no lesson or quiz question is used in two topics (rule 18).

@@ -509,10 +509,16 @@ const TLIM={easy:30,medium:45,hard:60},tlim=d=>TLIM[d]||TLIM.medium,TMK={easy:'e
 // applied on top of "t", so lessons, reviews, past questions and topic quizzes all follow it.
 const ownT=q=>!!q&&Number.isInteger(q.t)&&q.t>=0;
 function qLim(q,d){if(ownT(q))return q.t>0?q.t:null;return tlim(d)}
+// In a topic quiz every question is timed: its quiz time limit ("qt", given to past and practice questions, which
+// are untimed elsewhere), else its own "t" if above 0, else the default for its level.
+const ownQT=q=>!!q&&Number.isInteger(q.qt)&&q.qt>0,quizOwnT=q=>ownQT(q)||(ownT(q)&&q.t>0);
+function quizLim(q,d){return ownQT(q)?q.qt:ownT(q)&&q.t>0?q.t:tlim(d)}
 const limTxt=lim=>lim==null?'No time limit':`Limit ${lim}s`;
 // Reading "t" from a course file: a whole number of seconds, 0 or more. Anything else is ignored (the default is used).
 function impT(x,where,P){if(!x||x.t==null||x.t==='')return undefined;const v=typeof x.t==='string'&&/^\s*\d+\s*$/.test(x.t)?+x.t:x.t;
   if(Number.isInteger(v)&&v>=0)return v;if(P)P.err.push(`${where}: "t" must be a whole number of seconds (0 for no time limit), so the default time limit is used.`);return undefined}
+function impQT(x,where,P){if(!x||x.qt==null||x.qt==='')return undefined;const v=typeof x.qt==='string'&&/^\s*\d+\s*$/.test(x.qt)?+x.qt:x.qt;
+  if(Number.isInteger(v)&&v>0)return v;if(P)P.err.push(`${where}: "qt" (its time limit in a topic quiz) must be a whole number of seconds above 0, so the quiz uses its usual limit.`);return undefined}
 function pace(avg,d){const lim=tlim(d);if(avg<=lim)return['good','Great pace. You are answering within the time limit. Keep it up!'];if(avg<lim+30)return['ok','A little slow. Try harder to answer within the time limit next time.'];return['bad','This needs improvement: you are taking well over the time limit. Re-read the explanations and keep practising. Speed comes with practice, and you will get there.']}
 
 /* ---------- study plan engine ---------- */
@@ -1768,7 +1774,7 @@ function renderPQSel(sid,box){const s=SUBS.find(x=>x.id===sid);if(!s)return goHo
   const go=$('#pqgo');if(go)go.onclick=()=>startPQ(sid,box,f.k,null,n);
   show('pqsel')}
 const pqStep=(r,t)=>{const q=pqQ(r);return{k:'ask',t,q,pq:true,f:{id:'pq:'+r.id,t:q.p,why:q.k==='th'?q.model:q.sol,ex:'',q:[q],L:2}}};
-function pqQ(r){const q=r.q,tt=ownT(q)?{t:q.t}:{};if(q.k==='tf'||q.k==='in')return Object.assign({k:q.k,p:q.p,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt);if(q.k==='th')return Object.assign({k:'th',p:q.p,ctx:q.ctx||'',marks:q.marks||q.pts.reduce((a,p)=>a+(p.m||1),0),pts:q.pts,model:q.model||'',d:q.d||'medium'},q.img?{img:q.img}:{},Array.isArray(q.fa)&&q.fa.length?{fa:q.fa}:{});return Object.assign({k:'mc',p:q.p,o:q.o,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt)}
+function pqQ(r){const q=r.q,tt=Object.assign(ownT(q)?{t:q.t}:{},ownQT(q)?{qt:q.qt}:{});if(q.k==='tf'||q.k==='in')return Object.assign({k:q.k,p:q.p,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt);if(q.k==='th')return Object.assign({k:'th',p:q.p,ctx:q.ctx||'',marks:q.marks||q.pts.reduce((a,p)=>a+(p.m||1),0),pts:q.pts,model:q.model||'',d:q.d||'medium'},q.img?{img:q.img}:{},Array.isArray(q.fa)&&q.fa.length?{fa:q.fa}:{});return Object.assign({k:'mc',p:q.p,o:q.o,a:q.a,d:q.d||'medium',sol:q.sol||'',steps:q.steps||null},q.img?{img:q.img}:{},tt)}
 async function startPQ(sid,box,kind,avoid,count){
   const s=SUBS.find(x=>x.id===sid);if(!s)return;await loadPQ(sid);await loadImages(sid).catch(()=>{});
   box=box==='pr'?'pr':'past';kind=kind==='th'?'th':'mc';
@@ -1858,7 +1864,7 @@ function qReview(q,key,flag){
     <ul class="thpts">${(q.pts||[]).map(p=>`<li class="ok"><span class="mk">✓</span><span>${esc(p.t)}${(p.m||1)>1?` <small>(${p.m} marks)</small>`:''}<small style="display:block;color:var(--mute)">Key words: ${esc((p.kw||[]).join(' · '))}</small></span></li>`).join('')}</ul>
     <div class="sec"><h4>Model answer</h4><p class="model">${esc(q.model||'')}</p></div>`;
   const opts=q.k==='mc'?q.o.map((o,i)=>`<button class="ro${i===q.a?' right':''}" data-setans="${key}|${i}">${i===q.a?'✓ ':''}${esc(o)}</button>`).join(''):q.k==='tf'?`<p><b>Answer:</b> ${q.a?'True':'False'}</p>`:`<p><b>Accepted answers:</b> ${esc(q.a.join(', '))}</p>`;
-  return `<p style="font-weight:800;margin:8px 0 4px">${esc(q.p)}${flag||''}</p>${figHtml(q.img)}${opts}${ownT(q)?`<p class="help" style="margin:6px 0 0"><b>Time limit:</b> ${q.t?q.t+'s':'none'}</p>`:''}${q.sol?`<p class="help" style="margin:6px 0 0"><b>Why:</b> ${esc(q.sol)}</p>`:''}${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`}
+  return `<p style="font-weight:800;margin:8px 0 4px">${esc(q.p)}${flag||''}</p>${figHtml(q.img)}${opts}${ownT(q)||ownQT(q)?`<p class="help" style="margin:6px 0 0"><b>Time limit:</b> ${ownT(q)?(q.t?q.t+'s':'none'):'default'}${ownQT(q)?` · in topic quizzes: ${q.qt}s`:''}</p>`:''}${q.sol?`<p class="help" style="margin:6px 0 0"><b>Why:</b> ${esc(q.sol)}</p>`:''}${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`}
 function paintReview(){
   const s=SUBS.find(x=>x.id===RV.sid),box=$('#rvbody');if(!s||!box)return;
   if(RV.mode==='lessons'){
@@ -2054,7 +2060,7 @@ async function impQ(x,where,P,mcOnly){
   const k=x.k||(Array.isArray(x.o)?'mc':typeof x.a==='boolean'?'tf':Array.isArray(x.a)?'in':'');
   if(mcOnly&&k!=='mc'){P.err.push(`${where}: practice questions on worked examples must be multiple choice.`);return null}
   const extra={d:['easy','medium','hard'].includes(x.d)?x.d:null,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)&&x.steps.length?x.steps.map(String):null};
-  const tt=impT(x,where,P);if(tt!==undefined)extra.t=tt;
+  const tt=impT(x,where,P);if(tt!==undefined)extra.t=tt;const qt=impQT(x,where,P);if(qt!==undefined)extra.qt=qt;
   let q=null;
   if(k==='mc'){const o=Array.isArray(x.o)?x.o.map(v=>String(v??'').trim()):[];let a=x.a;
     if(typeof a==='string'&&/^[A-Ea-e]$/.test(a.trim()))a=a.trim().toUpperCase().charCodeAt(0)-65;else if(typeof a==='string'&&/^\d+$/.test(a.trim()))a=+a;
@@ -2174,13 +2180,13 @@ async function importCourse(data,label,target,files,P){
       const k=q.k==='mc'?key(q.p,q.o):norm(q.p)+'|'+q.k;
       if(have.has(k)){P.dup++;   // already there: only its time limit ("t") follows the file; answers, edits and progress are kept
         const old=(PQ[s.id]||[]).find(r=>r.q&&r.q.k!=='th'&&(q.k==='mc'?Array.isArray(r.q.o)&&key(r.q.p,r.q.o)===k:norm(r.q.p)+'|'+r.q.k===k));
-        if(old&&(old.q.t??null)!==(ownT(q)?q.t:null)){if(ownT(q))old.q.t=q.t;else delete old.q.t;await savePQ(old);P.tUpd=(P.tUpd||0)+1}
+        if(old&&((old.q.t??null)!==(ownT(q)?q.t:null)||(old.q.qt??null)!==(ownQT(q)?q.qt:null))){if(ownT(q))old.q.t=q.t;else delete old.q.t;if(ownQT(q))old.q.qt=q.qt;else delete old.q.qt;await savePQ(old);P.tUpd=(P.tUpd||0)+1}
         continue}have.add(k);
       const u=x.__qz?x.__u:matchUnit(s,x.topic);if(x.topic&&!u)P.err.push(`${where}: topic “${x.topic}” isn't in the course, so it was saved without a topic.`);
       const aiAns=String(x.answer_source||'').toLowerCase()==='ai',aiSol=!!q.sol&&String(x.explanation_source||'').toLowerCase()==='ai';
       const own=x.__pr||x.__qz;   // practice and quiz questions are written for the course: no year, answer and explanation are the writer's
       rows.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),subject_id:s.id,unit:u?u.id:null,year:own?null:String(x.year||'').trim().slice(0,12)||null,src:label,batch,
-        q:Object.assign(q.k==='mc'?{}:{k:q.k},{p:q.p,o:q.o,a:q.a,img:q.img||null,sol:q.sol||'',steps:q.steps||null,d:q.d||'medium',ai_answer:own?false:aiAns,check:false,ai_sol:own?false:aiSol},ownT(q)?{t:q.t}:{},x.__pr?{pr:true}:x.__qz?{qz:true}:{})})}
+        q:Object.assign(q.k==='mc'?{}:{k:q.k},{p:q.p,o:q.o,a:q.a,img:q.img||null,sol:q.sol||'',steps:q.steps||null,d:q.d||'medium',ai_answer:own?false:aiAns,check:false,ai_sol:own?false:aiSol},ownT(q)?{t:q.t}:{},ownQT(q)?{qt:q.qt}:{},x.__pr?{pr:true}:x.__qz?{qz:true}:{})})}
     for(let i=0;i<rows.length;i+=100)chk(await SB.from('pq').insert(rows.slice(i,i+100)));const nq=rows.filter(r=>r.q.qz).length;P.qz=(P.qz||0)+nq;P.pq+=rows.length-nq;await loadPQ(s.id,true)}
   P.courses.add(s.title+(made?' (new)':''));P.topicsNew+=added;P.topics+=plan.length;
   LOADED.delete(s.id);
@@ -2400,7 +2406,7 @@ function startQuiz(id,items){
 }
 function qStep(){
   const it=QZ.items[QZ.i];setFlag(null);if(!it)return qFinish();
-  const d=diffOf(it.q,it.f,QZ.t),base=qLim(it.q,d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base==null?null:base+carry;   // no time limit: carried-over time waits for the next timed question
+  const d=diffOf(it.q,it.f,QZ.t),base=quizLim(it.q,d),carry=Math.floor(QZ.carry);QZ.carry=0;QZ.cc=carry;QZ.lim=base==null?null:base+carry;   // no time limit: carried-over time waits for the next timed question
   QZ.t0=Date.now()-(QZ.el0||0)*1000;QZ.el0=0;QZ.pick=QZ.pick0!=null?QZ.pick0:null;QZ.pkAt=QZ.pick0!=null?QZ.pkAt0:null;QZ.pick0=QZ.pkAt0=null;quizSnap();save();
   $('#lbar').style.width=Math.round(100*QZ.i/QZ.items.length)+'%';$('#combo').textContent=`${QZ.i+1} of ${QZ.items.length}`;
   const q=it.q,opts=q.k==='mc'?it.order.map((i,pos)=>`<button class="opt" data-v="${pos}">${esc(q.o[i])}</button>`).join(''):q.k==='in'?'':'<button class="opt" data-v="1">True</button><button class="opt" data-v="0">False</button>';
@@ -2428,7 +2434,7 @@ function resumeQuiz(run){const r=run.r,Z=run.Z;
 // The answered part of a quiz that was left and then started again: XP for right answers, missed ones go to review.
 // It doesn't count as an attempt.
 function quizRecord(Z,ans,d){let right=0;
-  ans.forEach((a,k)=>{const it=Z.items[k];if(!it)return;if(!ownT(it.q)){const b=S.tm[TMK[diffOf(it.q,it.f,Z.t)]||'m'];b[0]+=a.time;b[1]++}if(a.ok){right++;return}
+  ans.forEach((a,k)=>{const it=Z.items[k];if(!it)return;if(!quizOwnT(it.q)){const b=S.tm[TMK[diffOf(it.q,it.f,Z.t)]||'m'];b[0]+=a.time;b[1]++}if(a.ok){right++;return}
     if(it.pq){const o=S.pqs[it.fid.slice(3)]||{n:0,ok:0};o.n++;o.last=0;S.pqs[it.fid.slice(3)]=o;return}
     const r=P(Z.t.id).f[it.fid];if(r){r.b=0;r.due=d}});
   addXP(right*10,d)}
@@ -2459,7 +2465,7 @@ function qFinish(){
   const xp=right*10+(firstPass?50:0),was=curStreak();
   if(!prev.passed&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
   S.xp+=xp;S.hist[d]=(S.hist[d]||0)+xp;const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=xp;S.n++;
-  Z.ans.forEach((a,k)=>{if(ownT(Z.items[k].q))return;const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
+  Z.ans.forEach((a,k)=>{if(quizOwnT(Z.items[k].q))return;const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
   endRun('qz|'+id);
   save();pushBoard();QZ=null;
   const wrongFacts=[...new Set(Z.items.filter((it,k)=>!Z.ans[k].ok&&!it.pq).map(it=>it.fid))];
