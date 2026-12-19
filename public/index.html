@@ -659,7 +659,7 @@ function renderHome(){
   </section>
   ${studyCard()}
   ${targetBanner(tp)}
-  ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Redo them to catch up.</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-upd="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
+  ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
   ${installCard()}
   ${S.plan.subs.length&&!Object.values(S.plan.tt).some(r=>r&&r.on)?`<div class="rev"><p><b>Set up your timetable.</b> Choose your study days, or let the app create a timetable for you.</p><button class="btn sun" data-plan="1">Set up</button></div>`:''}
   ${st&&!(S.day&&S.day.d===d)&&!xpT?`<div class="warn">${FLAME}<p>Your ${st}-day streak ends at midnight. One new lesson keeps it alive.</p></div>`:''}
@@ -690,6 +690,7 @@ function listClicks(root){
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
+    const uc=e.target.closest('[data-updc]');if(uc){e.stopPropagation();const [id,L]=uc.dataset.updc.split('|'),t=byId(id);if(t)redoLevel(t,+L,true);return}
     const up=e.target.closest('[data-upd]');if(up){e.stopPropagation();const [id,L]=up.dataset.upd.split('|'),t=byId(id);if(t)redoLevel(t,+L);return}
     const ux=e.target.closest('[data-updx]');if(ux){e.stopPropagation();const [id,L]=ux.dataset.updx.split('|'),t=byId(id);if(t){lvDismiss(t,+L);toast(`Level ${L} of ${t.title} marked as seen.`);if(root.id==='subj'&&t.sub)renderSubj(t.sub.id);else renderHome()}return}
     const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const t=byId(fx.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t]);return}
@@ -1243,11 +1244,16 @@ const lvChangeText=c=>[c.changed?`${c.changed} fact${c.changed===1?'':'s'} chang
 function updList(){const subs=SUBS.filter(s=>S.plan.subs.includes(s.id)||s.units.some(u=>S.tp[u.id]));
   return subs.flatMap(s=>s.units.map(u=>unitT(s,u))).flatMap(t=>[1,2,3].map(L=>[t,L,lvChanges(t,L)]).filter(x=>x[2]))}
 function lvDismiss(t,L){S.fv=S.fv||{};facts(t,L).forEach(f=>S.fv[f.id]=fHash(f));save()}
-// redo one level: its facts, worked examples and questions again (XP only for questions not answered correctly before)
-async function redoLevel(t,L){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lesson…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(t.id)}
-  const p=P(t.id),fs=facts(t,L);if(!fs.length){toast(`Level ${L} of ${t.title} isn't ready yet.`);return}
-  begin(fs.map(f=>({t,f})),[],t.id,{redo:true,L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
-function updLinks(t){return [1,2,3].map(L=>[L,lvChanges(t,L)]).filter(x=>x[1]).map(([L,c])=>`<span class="xnl upd"><b>Updated</b> Level ${L}: ${lvChangeText(c)}.<button class="linkb" data-upd="${t.id}|${L}">Redo level ${L}</button><button class="linkb" data-updx="${t.id}|${L}">Dismiss</button></span>`).join('')}
+// the facts of level L that changed or are new since the student studied it (the same rule as lvChanges)
+function lvChangedFacts(t,L){const p=S.tp[t.id];if(!p)return[];const lvl=p.lvl||1;S.fv=S.fv||{};
+  return facts(t,L).filter(f=>{const v=S.fv[f.id];return p.f[f.id]?!!v&&v!==fHash(f):L<lvl&&!v})}
+// redo one level: its facts, worked examples and questions again (XP only for questions not answered correctly before).
+// only: just the facts that changed or are new, with their worked examples and questions.
+async function redoLevel(t,L,only){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lesson…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(t.id)}
+  const p=P(t.id),fs=only?lvChangedFacts(t,L):facts(t,L);
+  if(!fs.length){if(only){lvDismiss(t,L);toast(`You're up to date with level ${L} of ${t.title}.`);renderHome();return}toast(`Level ${L} of ${t.title} isn't ready yet.`);return}
+  begin(fs.map(f=>({t,f})),[],t.id,{redo:true,upd:!!only,L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
+function updLinks(t){return [1,2,3].map(L=>[L,lvChanges(t,L)]).filter(x=>x[1]).map(([L,c])=>`<span class="xnl upd"><b>Updated</b> Level ${L}: ${lvChangeText(c)}.<button class="linkb" data-updc="${t.id}|${L}">Study the changes</button><button class="linkb" data-upd="${t.id}|${L}">Redo level ${L}</button><button class="linkb" data-updx="${t.id}|${L}">Dismiss</button></span>`).join('')}
 const noXP=s=>isRedo()&&!!s&&!!s.f&&(R.meta.done||[]).includes(s.f.id);
 
 /* ---------- theory questions ----------
@@ -1484,7 +1490,8 @@ function finish(){
   // levels finished in this lesson that have extra notes: offered before leaving this screen
   const XN=[];Object.keys(lvBefore).forEach(id=>{const t=byId(id);[1,2,3].forEach(L=>{const k=id+'-L'+L;if(!lvBefore[id][L-1]&&done(t,L)&&NOTES[k]&&!(S.xn[k]&&S.xn[k].a))XN.push([t,L])})});
   XN.forEach(([t,L])=>msgs.push(['',`Level ${L} of ${t.title} done. Its extra notes come next; you can skip them.`]));
-  if(isRedo())msgs.push(['',R.xp?'You redid a level. Only questions you hadn\'t answered correctly before earned XP.':'You redid a level you\'d already learned, so it earns no XP. Your answers still count toward when its facts come back for review.']);
+  if(isRedo()&&R.meta.upd)msgs.push(['',`You caught up on the changes to level ${R.meta.L}.`+(R.xp?' New facts, and questions you hadn\'t answered correctly before, earned XP.':' You\'d already answered these correctly, so they earn no XP. Your answers still count toward review.')]);
+  else if(isRedo())msgs.push(['',R.xp?'You redid a level. Only questions you hadn\'t answered correctly before earned XP.':'You redid a level you\'d already learned, so it earns no XP. Your answers still count toward when its facts come back for review.']);
   if(R.late)msgs.push(['bad',`${R.late} correct answer${R.late>1?'s were':' was'} too slow to earn XP.`]);
   const grp=d=>R.times.filter(x=>x[1]===d&&!x[2]).map(x=>x[0]);
   [['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(([d,l])=>{const a=grp(d);if(!a.length)return;const avg=a.reduce((x,y)=>x+y,0)/a.length,[c,m]=pace(avg,d);msgs.push([c==='good'?'good':c==='bad'?'bad':'',`${l}: ${fmtS(avg)} average. ${m}`])});
