@@ -421,6 +421,9 @@ async function ai(prompt,o={}){
 async function imgData(f){const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return{type:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]}}
 
 /* ---------- state + sync ---------- */
+// XP for a correct answer (lessons, reviews, practice, topic quizzes, a theory question's final answer); +XP_COMBO
+// from 3 right in a row (so 3 XP); a second try after a wrong answer earns XP_RETRY.
+const XP_OK=2,XP_COMBO=1,XP_RETRY=1,XP_QUIZ_PASS=30;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
 const DEF={v:2,xp:0,goal:30,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 function merge(r){const s=Object.assign(fresh(),r);
@@ -1261,7 +1264,7 @@ const noXP=s=>isRedo()&&!!s&&!!s.f&&(R.meta.done||[]).includes(s.f.id);
    The final answer alone is enough to earn TH_FA_XP and count the question as correct; each other key point covered
    in the workings earns TH_XP more. The final answer is the question's "fa" list if it has one, otherwise its last key point.
    With a Claude API key set, Claude judges by meaning; otherwise the app looks for key words and phrases (spelling slips allowed). */
-const TH_XP=5,TH_FA_XP=10;
+const TH_XP=1,TH_FA_XP=5;
 const thFinal=q=>Array.isArray(q.fa)&&q.fa.length?{kw:q.fa,pt:-1}:{kw:(q.pts[q.pts.length-1]||{}).kw||[],pt:q.pts.length-1};
 const thWork=q=>{const F=thFinal(q);return q.pts.map((_,i)=>i).filter(i=>i!==F.pt)};
 const thNorm=t=>String(t||'').toLowerCase().replace(/π/g,' pi ').replace(/ω/g,' w ').replace(/\bomega\b/g,' w ').replace(/τ/g,' tau ').replace(/δ/g,' delta ').replace(/σ/g,' sigma ').replace(/∞/g,' infinity ').replace(/√/g,' sqrt ').replace(/²/g,' 2 ').replace(/³/g,' 3 ').replace(/¹/g,' 1 ').replace(/[⁰⁴⁵⁶⁷⁸⁹]/g,c=>' '+'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)+' ').replace(/½/g,' 1 2 ').replace(/⅓/g,' 1 3 ').replace(/¼/g,' 1 4 ').replace(/¾/g,' 3 4 ').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1400,7 +1403,7 @@ function check(auto){auto=auto===true;   // true only from the timer; a click pa
   $('#stage').querySelectorAll('.opt').forEach(b=>{b.disabled=true;const v=b.dataset.v,isR=q.k==='mc'?+v===q.a:(v==='1')===!!q.a;if(isR)b.classList.add('right');else if(v===pick)b.classList.add('wrong')});
   record(s,ok,e);s.ans=true;setBack();
   let gain=0;
-  if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(!noXP(s)){if(inTime){gain=(s.retry?5:10)+(R.combo>=3?2:0);R.xp+=gain}else R.late++}}
+  if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(!noXP(s)){if(inTime){gain=(s.retry?XP_RETRY:XP_OK)+(R.combo>=3?XP_COMBO:0);R.xp+=gain}else R.late++}}
   bar(R.i+1);$('#tmr').className='tmr'+(inTime?'':' over');$('#tmr').textContent=fmtS(e);
   const meta=`<p class="meta${inTime?'':' no'}">${ok&&!inTime?'Correct, but the timer ran out, so no XP. ':''}Answered in ${fmtS(e)} (${T.lim==null?'no time limit':`limit ${T.lim}s`}).${note?' '+esc(note):''}</p>`;
   const sol=ok?`${q.sol?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4><p>${esc(q.sol)}</p></div>`:''}${q.steps&&q.steps.length?`<details style="margin-top:10px"><summary>See the full solution</summary>${solHtml(s)}</details>`:''}`:solHtml(s);
@@ -2444,7 +2447,7 @@ function quizRecord(Z,ans,d){let right=0;
   ans.forEach((a,k)=>{const it=Z.items[k];if(!it)return;if(!quizOwnT(it.q)){const b=S.tm[TMK[diffOf(it.q,it.f,Z.t)]||'m'];b[0]+=a.time;b[1]++}if(a.ok){right++;return}
     if(it.pq){const o=S.pqs[it.fid.slice(3)]||{n:0,ok:0};o.n++;o.last=0;S.pqs[it.fid.slice(3)]=o;return}
     const r=P(Z.t.id).f[it.fid];if(r){r.b=0;r.due=d}});
-  addXP(right*10,d)}
+  addXP(right*XP_OK,d)}
 function qTick(){
   const tm=$('#tmr'),cd=$('#cd');if(QZ.lim==null){tm.hidden=true;cd.hidden=true;return}
   const left=QZ.lim-(Date.now()-QZ.t0)/1000;tm.hidden=false;
@@ -2469,7 +2472,7 @@ function qFinish(){
   // missed questions come back in Review straight away
   Z.items.forEach((it,k)=>{if(Z.ans[k].ok)return;if(it.pq){const o=S.pqs[it.fid.slice(3)]||{n:0,ok:0};o.n++;o.last=0;S.pqs[it.fid.slice(3)]=o;return}
     const p=P(t.id),r=p.f[it.fid];if(r){r.b=0;r.due=d}});
-  const xp=right*10+(firstPass?50:0),was=curStreak();
+  const xp=right*XP_OK+(firstPass?XP_QUIZ_PASS:0),was=curStreak();
   if(!prev.passed&&S.last!==d){S.streak=S.last===addDays(d,-1)?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}
   S.xp+=xp;S.hist[d]=(S.hist[d]||0)+xp;const wk=weekKey();if(S.wk!==wk){S.wk=wk;S.wxp=0}S.wxp+=xp;S.n++;
   Z.ans.forEach((a,k)=>{if(quizOwnT(Z.items[k].q))return;const b=S.tm[TMK[diffOf(Z.items[k].q,Z.items[k].f,t)]||'m'];b[0]+=a.time;b[1]++});
@@ -2480,7 +2483,7 @@ function qFinish(){
   const ansTxt=(q,v,it)=>v==null?'No answer':q.k==='mc'?q.o[it.order[+v]]:q.k==='in'?v:(v==='1'?'True':'False'),right_=q=>q.k==='mc'?q.o[q.a]:q.k==='in'?q.a[0]:(q.a?'True':'False');
   $('#qz').innerHTML=`<div class="dwrap pop" style="padding-bottom:10px"><div class="ring" style="margin:0 auto;width:150px;height:150px;color:${passed?'var(--ok)':'var(--bad)'}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" style="fill:none;stroke:var(--line);stroke-width:12"/><circle cx="60" cy="60" r="50" style="fill:none;stroke:currentColor;stroke-width:12;stroke-linecap:round;stroke-dasharray:${C};stroke-dashoffset:${C*(1-right/Math.max(1,n))}"/></svg><div class="rtxt" style="color:var(--ink)"><b>${pct}%</b><span>${right} of ${n}</span></div></div>
     <h1 style="margin-top:14px">${passed?(firstPass?'Topic mastered!':'Passed again'):'Not quite yet'}</h1>
-    <div class="msg ${passed?'good':'bad'}">${passed?`${esc(t.title)} is now marked Mastered.${firstPass?' +50 bonus XP.':''}`:`You need ${Math.round(QUIZ_PASS*100)}% to pass. The ${n-right} question${n-right===1?'':'s'} you missed are below, and their facts are added to your review.`}</div>
+    <div class="msg ${passed?'good':'bad'}">${passed?`${esc(t.title)} is now marked Mastered.${firstPass?` +${XP_QUIZ_PASS} bonus XP.`:''}`:`You need ${Math.round(QUIZ_PASS*100)}% to pass. The ${n-right} question${n-right===1?'':'s'} you missed are below, and their facts are added to your review.`}</div>
     <div class="msg">+${xp} XP · ${fmtS(used)} used · best score ${S.quiz[id].best}%</div>
     ${passed?'':`<button class="btn blue" id="qreview">Review what I missed</button>`}<button class="btn ${passed?'blue':'ghost'}" id="qagain">${passed?'Back to the subject':'Retake the quiz'}</button>${passed?'':'<button class="btn ghost" id="qdone">Back to the subject</button>'}</div>
     <h2>Your answers</h2><div style="margin:0 14px 30px">${Z.items.map((it,k)=>{const a=Z.ans[k],q=it.q;const ft=flagTarget(t,it.f,it.q);return `<div class="rcard"><div class="meta2">Question ${k+1}${it.pq&&!it.qz?` · past question${it.yr?' · '+esc(it.yr):''}`:''} · ${fmtS(a.time)}${a.timeout?' · time ran out':''}${ft?`<button class="linkb qflag" data-qflag="${k}">${FLAGS.has(ft.item)?'Flagged':'Flag a problem'}</button>`:''}</div><p style="font-weight:800;margin:0 0 6px">${esc(q.p)}</p>${figHtml(q.img,figNo(Z.figs,q.img))}<p style="margin:4px 0;color:${a.ok?'var(--ok)':'var(--bad)'};font-weight:800">${a.ok?'✓':'✗'} Your answer: ${esc(ansTxt(q,a.pick,it))}</p>${a.ok?'':`<p style="margin:4px 0;font-weight:800">Correct answer: ${esc(right_(q))}</p>`}${q.sol||it.f.why?`<details${a.ok?'':' open'}><summary>Why</summary><p class="help" style="margin:4px 0 0">${esc(q.sol||it.f.why)}</p>${q.steps&&q.steps.length?`<ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}${it.aiAns?'<p class="help" style="margin:6px 0 0;color:var(--mute)">Answer worked out, not from the paper\'s key.</p>':''}</div>`}).join('')}</div>`;
