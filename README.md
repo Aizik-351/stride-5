@@ -249,7 +249,7 @@ select created, status_code, content::text from net._http_response order by crea
 
 ## 9. Games, leagues and badges
 
-Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it is safe to run again). It adds weekly leagues, friend challenges and daily-challenge rankings. Until it's run, the rest of the app works as before: the leaderboard shows everyone in the category, challenges and daily rankings say they aren't available right now, and the daily challenge and speed round still work.
+Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it is safe to run again). It adds weekly leagues, friend challenges and daily-challenge rankings. Until it's run, the rest of the app works as before: the leaderboard shows everyone in the category, challenge a friend and the daily rankings say "…aren't set up yet. Ask your admin to run supabase/fun.sql." The daily challenge itself and the speed round still work.
 
 - **Celebrations:** confetti after a lesson or a passed quiz, sounds, and a short vibration on each answer (a double buzz when wrong) on phones that support it. Students switch sounds and vibration on or off at the bottom of **My stats**. Confetti is skipped when the phone asks for reduced motion.
 - **Streak freezes:** finishing a lesson earns a freeze once a week, up to 2 held. If a student misses a day (or two), freezes cover it automatically the next time they open the app and the streak continues. If there aren't enough freezes to cover every missed day, the streak resets and the freezes are kept.

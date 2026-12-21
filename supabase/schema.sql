@@ -50,8 +50,13 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- leaderboard: nicknames and XP only ----------
+-- league columns (used by supabase/fun.sql's weekly leagues) are added here too, so running this file again after fun.sql keeps them
+alter table public.profiles add column if not exists league integer not null default 0;
+alter table public.profiles add column if not exists lg_grp integer not null default 0;
+alter table public.profiles add column if not exists lg_res text;
+alter table public.profiles add column if not exists lg_wk text;
 create or replace view public.leaderboard as
-  select id, nickname, xp, wk, wxp, category from public.profiles where nickname is not null;
+  select id, nickname, xp, wk, wxp, category, league, lg_grp from public.profiles where nickname is not null;
 revoke all on public.leaderboard from anon, authenticated;
 grant select on public.leaderboard to authenticated;
 
