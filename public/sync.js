@@ -13,7 +13,7 @@
   // The totals that are added up between copies.
   function counters(S){S=S||{};return clone({xp:num(S.xp),n:num(S.n),tdays:num(S.tdays),wk:S.wk||null,wxp:num(S.wxp),
     hist:S.hist||{},um:S.um||{},tm:S.tm||{},st:{tot:num(S.st&&S.st.tot),d:(S.st&&S.st.d)||{}},
-    day:{d:(S.day&&S.day.d)||null,u:(S.day&&S.day.u)||{}}})}
+    day:{d:(S.day&&S.day.d)||null,u:(S.day&&S.day.u)||{}},qr:num(S.qr),qd:S.qd||{}})}
   // A fact's progress: the more advanced record (higher box, then later due date); "e" (ever correct) is kept if either has it.
   function betterFact(a,b){if(!a)return clone(b);if(!b)return clone(a);
     const w=num(b.b)>num(a.b)||(num(b.b)===num(a.b)&&String(b.due||'')>String(a.due||''))?b:a;return Object.assign(clone(w),(a.e||b.e)?{e:1}:{})}
@@ -63,6 +63,20 @@
     M.runs={};keys(R.runs,L.runs).forEach(k=>{const r=(R.runs||{})[k],l=(L.runs||{})[k],w=!r?l:!l?r:num(l.at)>=num(r.at)?l:r;
       if(!(num((R.rdone||{})[k])>=num(w.at)||num((L.rdone||{})[k])>=num(w.at)))M.runs[k]=clone(w)});
     M.rfix=R.rfix||L.rfix?1:undefined;if(!M.rfix)delete M.rfix;
+    // questions answered right (all time) and answered per day: added up
+    M.qr=add(R.qr,L.qr,B&&B.qr);M.qd=addMap(R.qd,L.qd,B&&B.qd);
+    // badges and topics mastered: {id: date earned}, joined, the earlier date where both have one
+    const early=(a,b)=>{const o=Object.assign({},b||{},a||{});keys(a,b).forEach(k=>{const x=(a||{})[k],y=(b||{})[k];if(x&&y)o[k]=String(x)<=String(y)?x:y});return o};
+    M.bdg=early(R.bdg,L.bdg);M.mst=early(R.mst,L.mst);
+    // streak freezes: weeks one was earned and days one was used, joined
+    const rf=R.fz||{},lf=L.fz||{};M.fz={g:[...new Set([].concat(rf.g||[],lf.g||[]))].sort(),u:Object.assign({},rf.u,lf.u)};
+    // mistakes this week (fact id: last day it was answered wrong): joined, the later day; bosses beaten (week: 1): joined
+    M.mw={};keys(R.mw,L.mw).forEach(k=>{const x=(R.mw||{})[k],y=(L.mw||{})[k];M.mw[k]=!x?y:!y?x:String(x)>=String(y)?x:y});
+    M.boss=Object.assign({},R.boss,L.boss);
+    // speed round: the better best score, the larger number of rounds
+    const rp=R.spd||{},lp=L.spd||{};M.spd={best:Math.max(num(rp.best),num(lp.best)),runs:Math.max(num(rp.runs),num(lp.runs))};
+    // daily challenges done (day|course: {s: score, ms}): joined, the better score where both have one
+    M.dch={};keys(R.dch,L.dch).forEach(k=>{const x=(R.dch||{})[k],y=(L.dch||{})[k];M.dch[k]=clone(!x?y:!y?x:num(y.s)>num(x.s)?y:x)});
     M.t=Math.max(num(R.t),num(L.t));M.v=Math.max(num(R.v),num(L.v));
     return M;
   }
