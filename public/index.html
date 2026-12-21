@@ -359,7 +359,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .livebox{padding-top:22px}.lcode{font:700 46px/1.1 Fredoka,sans-serif;letter-spacing:.16em;color:var(--blue2);margin:4px 0 14px;user-select:all}
 .lplayers{display:grid;gap:8px;margin:16px 0;text-align:left}.lp{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border:2px solid var(--line);border-radius:16px}
 .lp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp small{color:var(--ok);font-weight:800}.lp.wait{border-style:dashed;color:var(--mute)}
-.lav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--coral);color:#fff;font:700 18px Fredoka,sans-serif;flex:none}.lav.me{background:var(--blue)}.lp.wait .lav{background:var(--line);color:var(--mute);animation:pulse 1.6s infinite}
+.lav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--coral);color:#fff;font:700 18px Fredoka,sans-serif;flex:none}.lav.me{background:var(--blue)}.lav.host{background:var(--ok)}.lavs{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.lvsc .gone,.lrow.gone{opacity:.55}.lp.wait .lav{background:var(--line);color:var(--mute);animation:pulse 1.6s infinite}
 .lcount{font:700 120px/1 Fredoka,sans-serif;color:var(--blue2);margin:18px 0}
 .lvsc .lead b{color:var(--ok)}.lvst{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 0;font-weight:800}.lvst small{font-weight:600;opacity:.75}
 .lok,.lno{padding:4px 12px;border-radius:99px}.lok{background:var(--okbg);color:var(--ok)}.lno{background:var(--badbg);color:var(--bad)}
@@ -879,7 +879,7 @@ async function renderChallengePick(){await loadPlanLessons();const subs=planSubs
     return ts.length?`<p class="cat">${esc(s.title)}</p><div class="tgrid">${ts.map(t=>`<button class="tcard gcard" data-chal="${t.id}"><span class="badge" style="background:${s.color}">${initial(t.title)}</span><span><b>${esc(t.title)}</b><small>${live?`Host a live game · ${LIVE_N} questions`:`${CH_N} questions`}</small></span></button>`).join('')}</div>`:''}).join('');
   playShell('Challenge a friend',`<form class="livejoin" id="lvjoin"><b>Got a code from a friend?</b><div class="ljrow"><input class="txt" id="lvcode" maxlength="7" placeholder="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"><button class="btn blue">Join</button></div></form>
     <div class="viewtog" role="tablist" aria-label="How to play"><button role="tab" data-chm="live" class="${live?'on':''}" aria-selected="${live}">⚡ Live together</button><button role="tab" data-chm="link" class="${live?'':'on'}" aria-selected="${!live}">Send a link</button></div>
-    <p class="sync" style="margin:0 18px 6px">${live?`Pick a topic to host. Your friend joins with the code, then you both answer the same ${LIVE_N} questions at the same time and see who's ahead after each one.`:`Pick a topic you've studied. You answer ${CH_N} questions first, then send the link: your friend gets the same questions and you both see who wins.`}</p>${rows||`<p class="empty">Study a topic first, then challenge a friend on it.</p>`}`);
+    <p class="sync" style="margin:0 18px 6px">${live?`Pick a topic to host. Up to ${LIVE_MAX-1} friends join with the code, then you all answer the same ${LIVE_N} questions at the same time and see who's ahead after each one.`:`Pick a topic you've studied. You answer ${CH_N} questions first, then send the link: your friend gets the same questions and you both see who wins.`}</p>${rows||`<p class="empty">Study a topic first, then challenge a friend on it.</p>`}`);
   $('#lvjoin').onsubmit=e=>{e.preventDefault();joinLive($('#lvcode').value)};
   $('#play').querySelectorAll('[data-chm]').forEach(b=>b.onclick=()=>{CHMODE=b.dataset.chm;renderChallengePick()});
   $('#play').querySelectorAll('[data-chal]').forEach(b=>b.onclick=()=>(CHMODE==='live'?hostLive:createChallenge)(byId(b.dataset.chal)))}
@@ -920,127 +920,157 @@ async function showChallenge(id,fresh){playShell('Challenge',`<div class="dwrap 
 async function shareLink(url,text){try{if(navigator.share){await navigator.share({title:'Stride challenge',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Link copied. Paste it in a message to your friend.')}catch(e){prompt('Copy this link and send it to your friend:',url)}}
 
-// Live challenge: two friends answer the same questions at the same time. Runs over Supabase Realtime (broadcast
-// messages and presence on a channel named after the game code); nothing is stored in the database. The host's
-// phone keeps the score and moves both phones on: a question ends when both have answered or its time is up.
-const LIVE_N=10,LIVE_GAP=2400,LIVE_COUNT=3,liveCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+// Live challenge: up to 5 friends answer the same questions at the same time. Runs over Supabase Realtime (broadcast
+// messages and presence on a channel named after the game code); nothing is stored in the database. The host's phone
+// keeps the score and moves everyone on: a question ends when everyone has answered or its time is up.
+const LIVE_N=10,LIVE_MAX=5,LIVE_GAP=2400,LIVE_COUNT=3,liveCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 let LV=null,CHMODE='live';
 const myNick=()=>PROFILE&&PROFILE.nickname||'Student';
-function lvSend(m){const L=LV;if(!L||!L.ch)return;try{const p=L.ch.send({type:'broadcast',event:'m',payload:m});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+// the other players still in the game (L.pl holds everyone but me; players who left stay, marked, for the scores)
+const lvOthers=(L=LV)=>L?Object.keys(L.pl).filter(u=>!L.pl[u].left):[];
+const lvName=u=>u===UID?'You':(LV&&LV.pl[u]?LV.pl[u].nick:'A friend');
+const lvList=ns=>ns.length<=1?ns.join(''):ns.slice(0,-1).join(', ')+' and '+ns[ns.length-1];
+function lvSend(m){const L=LV;if(!L||!L.ch)return;try{const p=L.ch.send({type:'broadcast',event:'m',payload:Object.assign({uid:UID},m)});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function lvOpen(code,host){if(!SB||!SB.channel){toast('Live games aren\'t available on this device.');return null}
   lvLeave(true);
   const ch=SB.channel('stride-live-'+code,{config:{broadcast:{self:false},presence:{key:UID}}});
-  const L=LV={code,host,ch,state:'lobby',round:0,items:null,k:-1,rev:-1,ans:{},sc:{},tm:{},opp:null,ready:false,err:null};
+  const L=LV={code,host,hostUid:host?UID:null,ch,state:'lobby',round:0,items:null,k:-1,rev:-1,ans:{},sc:{},tm:{},pl:{},gone:{},err:null};
   ch.on('broadcast',{event:'m'},({payload})=>{if(LV===L)lvMsg(payload||{})});
   ch.on('presence',{event:'sync'},()=>{if(LV===L)lvPresence()});
   ch.subscribe(st=>{if(LV!==L)return;
     if(st==='SUBSCRIBED'){try{const p=ch.track({nick:myNick(),host:!!host});if(p&&p.catch)p.catch(()=>{})}catch(e){}if(!host)lvHello()}
     else if((st==='CHANNEL_ERROR'||st==='TIMED_OUT')&&L.state==='lobby'){L.err='Couldn\'t connect to the live game. Check your connection and try again.';lvRoom()}});
   return L}
-function lvLeave(silent){const L=LV;if(!L)return;LV=null;[L.dl,L.nx,L.gone].forEach(clearTimeout);clearInterval(L.hi);clearInterval(L.cd);
+function lvLeave(silent){const L=LV;if(!L)return;LV=null;[L.dl,L.nx].forEach(clearTimeout);Object.values(L.gone).forEach(clearTimeout);clearInterval(L.hi);clearInterval(L.cd);
   if(!silent)try{L.ch.send({type:'broadcast',event:'m',payload:{t:'bye',uid:UID}})}catch(e){}
   setTimeout(()=>{try{SB.removeChannel(L.ch)}catch(e){}},400)}
-// the guest says hello until the host answers (the host may still be connecting)
+// a joining player says hello until the host answers (the host may still be connecting)
 function lvHello(){const L=LV;let n=0;clearInterval(L.hi);
-  const hi=()=>{if(LV!==L||L.items||L.err){clearInterval(L.hi);return}
+  const hi=()=>{if(LV!==L||L.round||L.err){clearInterval(L.hi);return}
     if(++n>9){clearInterval(L.hi);L.err='No game found with that code. Check it with your friend, or ask them to start the game again.';lvRoom();return}
-    lvSend({t:'hi',uid:UID,nick:myNick()})};
+    lvSend({t:'hi',nick:myNick()})};
   hi();L.hi=setInterval(hi,1500)}
-function lvPresence(){const L=LV;if(!L||!L.opp)return;const here=Object.keys(L.ch.presenceState()||{}).includes(L.opp.uid);clearTimeout(L.gone);
-  if(!here)L.gone=setTimeout(()=>{if(LV===L&&L.opp&&!Object.keys(L.ch.presenceState()||{}).includes(L.opp.uid))lvOppLeft()},5000)}
-function lvMsg(m){const L=LV,o=L.opp;
+// someone whose connection drops for 5 seconds has left
+function lvPresence(){const L=LV;if(!L)return;const here=Object.keys(L.ch.presenceState()||{});
+  Object.keys(L.pl).forEach(u=>{if(L.pl[u].left)return;clearTimeout(L.gone[u]);
+    if(!here.includes(u))L.gone[u]=setTimeout(()=>{if(LV===L&&L.pl[u]&&!L.pl[u].left&&!Object.keys(L.ch.presenceState()||{}).includes(u))lvGone(u)},5000)})}
+function lvMsg(m){const L=LV,u=m.uid,fromHost=u&&u===L.hostUid;if(!u)return;
   switch(m.t){
-    case 'hi':if(!L.host||!m.uid)return;
-      if(o&&o.uid!==m.uid){lvSend({t:'full',to:m.uid});return}
-      if(!o){L.opp={uid:m.uid,nick:String(m.nick||'Your friend').slice(0,20)};L.err=null;lvSetup()}
-      else if(L.state==='lobby')lvSend(lvSetupMsg());return;
+    case 'hi':if(!L.host)return;
+      if(L.pl[u]&&!L.pl[u].left){if(L.state==='lobby')lvSend(lvSetupMsg());return}
+      if(L.state!=='lobby'){lvSend({t:'full',to:u,started:true});return}
+      if(lvOthers().length>=LIVE_MAX-1){lvSend({t:'full',to:u});return}
+      L.pl[u]={nick:String(m.nick||'A friend').slice(0,20),ready:false};L.err=null;lvSend(lvSetupMsg());lvRoom();return;
     case 'setup':if(L.host)return;
-      if(m.guest!==UID){if(!L.items){L.err='This game already has two players.';lvRoom()}return}
-      if(m.round!==L.round)lvGotSetup(m);return;
-    case 'full':if(!L.host&&m.to===UID&&!L.items){L.err='This game already has two players.';lvRoom()}return;
-    case 'ready':if(L.host&&m.round===L.round&&L.state==='lobby'){L.ready=true;lvRoom()}return;
-    case 'bad':if(L.host&&m.round===L.round){L.ready=false;L.err=`${o?o.nick:'Your friend'} couldn't load these questions. Pick another topic.`;lvRoom()}return;
-    case 'go':if(!L.host&&L.items)lvCount();return;
-    case 'q':if(!L.host&&L.items&&L.state!=='end')lvQ(m.k);return;
-    case 'a':if(!o||m.uid!==o.uid)return;(L.ans[m.k]=L.ans[m.k]||{})[m.uid]={ok:!!m.ok,ms:Math.max(0,+m.ms||0),to:!!m.to};
-      if(m.k===L.k&&ARC&&ARC.live&&!ARC.lock)lvStatus(`⚡ ${esc(o.nick)} has answered!`);if(L.host)lvCheck(m.k);return;
-    case 'r':if(!L.host)lvShowR(m);return;
-    case 'end':if(!L.host)lvEnd(m);return;
-    case 'bye':if(o&&m.uid===o.uid)lvOppLeft();return}}
-function lvSetupMsg(){const L=LV;return {t:'setup',round:L.round,guest:L.opp.uid,host:{uid:UID,nick:myNick()},sid:L.sid,title:L.title,items:L.items.map(x=>x.ref)}}
-function lvSetup(){const L=LV;L.round++;L.ready=false;L.err=null;L.state='lobby';lvSend(lvSetupMsg());lvRoom()}
-async function lvGotSetup(m){const L=LV;L.round=m.round;L.opp={uid:m.host.uid,nick:String(m.host.nick||'Your friend').slice(0,20)};L.title=m.title;L.sid=m.sid;
+      if(!(m.players||[]).some(p=>p.uid===UID))return;
+      if(L.round&&u!==L.hostUid)return;
+      L.hostUid=u;const old=L.pl;L.pl={};(m.players||[]).forEach(p=>{if(p.uid!==UID)L.pl[p.uid]={nick:String(p.nick||'A friend').slice(0,20),ready:!!p.ready,host:p.uid===u}});
+      Object.keys(old).forEach(x=>{if(!L.pl[x])clearTimeout(L.gone[x])});
+      if(m.round!==L.round)lvGotSetup(m);else lvRoom();return;
+    case 'full':if(!L.host&&m.to===UID&&!L.round){L.err=m.started?'This game has already started.':`This game is full (${LIVE_MAX} players).`;lvRoom()}return;
+    case 'ready':if(L.host&&m.round===L.round&&L.pl[u]&&L.state==='lobby'){L.pl[u].ready=true;lvSend(lvSetupMsg());lvRoom()}return;
+    case 'bad':if(L.host&&m.round===L.round&&L.pl[u]){L.pl[u].ready=false;L.err=`${L.pl[u].nick} couldn't load these questions. Pick another topic.`;lvRoom()}return;
+    case 'go':if(fromHost&&L.items)lvCount();return;
+    case 'q':if(fromHost&&L.items&&L.state!=='end')lvQ(m.k);return;
+    case 'a':if(!L.pl[u])return;(L.ans[m.k]=L.ans[m.k]||{})[u]={ok:!!m.ok,ms:Math.max(0,+m.ms||0),to:!!m.to};
+      if(m.k===L.k&&L.rev<m.k&&ARC&&ARC.live)lvStatus(lvWait());if(L.host)lvCheck(m.k);return;
+    case 'r':if(fromHost)lvShowR(m);return;
+    case 'end':if(fromHost)lvEnd(m);return;
+    case 'bye':if(L.pl[u])lvGone(u);return}}
+function lvSetupMsg(){const L=LV;return {t:'setup',round:L.round,players:[{uid:UID,nick:myNick(),ready:true}].concat(lvOthers().map(u=>({uid:u,nick:L.pl[u].nick,ready:!!L.pl[u].ready}))),sid:L.sid,title:L.title,items:L.items.map(x=>x.ref)}}
+function lvSetup(){const L=LV;L.round++;Object.keys(L.pl).forEach(u=>{if(L.pl[u].left)delete L.pl[u];else L.pl[u].ready=false});L.err=null;L.state='lobby';lvSend(lvSetupMsg());lvRoom()}
+async function lvGotSetup(m){const L=LV;clearInterval(L.hi);L.round=m.round;L.title=m.title;L.sid=m.sid;
   L.items=null;L.err=null;L.state='lobby';Object.assign(L,{k:-1,rev:-1,ans:{},sc:{},tm:{}});lvRoom();
   await Promise.all([loadLessons(m.sid).catch(()=>{}),loadPQ(m.sid).catch(()=>{})]);if(LV!==L||L.round!==m.round)return;
   const items=(m.items||[]).map(r=>resolveRef(r,m.sid)).filter(Boolean);
   if(!items.length||items.length!==(m.items||[]).length){lvSend({t:'bad',round:m.round});L.err='These questions couldn\'t be loaded on your phone. Ask your friend to pick another topic.';lvRoom();return}
-  L.items=items;lvSend({t:'ready',round:m.round,uid:UID});lvRoom()}
+  L.items=items;lvSend({t:'ready',round:m.round});lvRoom()}
 async function hostLive(t){if(!t)return;loading(true,'Setting up the game…');
   try{await loadPQ(t.sub.id).catch(()=>{});const pool=lessonQs(t,false).concat(pqQs(t));if(pool.length<5){toast('This topic doesn\'t have enough questions for a live game yet.');return}
-    const L=lvOpen(liveCode(),true);if(!L)return;Object.assign(L,{t,sid:t.sub.id,title:t.title,items:shuffle(pool).slice(0,LIVE_N)});loading(false);lvRoom()}
+    const L=lvOpen(liveCode(),true);if(!L)return;Object.assign(L,{t,sid:t.sub.id,title:t.title,round:1,items:shuffle(pool).slice(0,LIVE_N)});loading(false);lvRoom()}
   finally{loading(false)}}
 function joinLive(code){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   if(!/^[a-z0-9]{6}$/.test(code)){toast('A game code has 6 letters and numbers.');return}
   if(LV&&LV.code===code&&!LV.host)return lvRoom();if(lvOpen(code,false))lvRoom()}
 function lvAv(n,cls){return `<span class="lav ${cls||''}">${esc(initial(n||'?'))}</span>`}
-function lvRoom(){const L=LV;if(!L||L.state!=='lobby')return;const o=L.opp,link=`${location.origin}/?live=${L.code}`;
-  const me=`<div class="lp">${lvAv(myNick(),'me')}<b>${esc(myNick())} (you)</b><small>${L.host?'Host':'Ready'}</small></div>`;
-  const them=L.host?(o?`<div class="lp">${lvAv(o.nick)}<b>${esc(o.nick)}</b><small>${L.ready?'Ready':'Joining…'}</small></div>`:'<div class="lp wait"><span class="lav">?</span><b>Waiting for your friend…</b></div>')
-    :(o?`<div class="lp">${lvAv(o.nick)}<b>${esc(o.nick)}</b><small>Host</small></div>`:'');
-  const status=L.err?`<div class="msg bad">${esc(L.err)}</div>`:L.host?(L.ready?`<p class="help">${L.items.length} questions on <b>${esc(L.title)}</b>. You both answer at the same time; each right answer scores a point.</p>`:`<p class="help">Send your friend the code or the link. When they join, tap Start.</p>`)
-    :`<p class="help">${L.items?`${L.items.length} questions on <b>${esc(L.title)}</b>. Waiting for ${esc(o.nick)} to start…`:'Joining the game…'}</p>`;
+function lvRoom(){const L=LV;if(!L||L.state!=='lobby')return;const link=`${location.origin}/?live=${L.code}`,others=lvOthers(),n=others.length+1;
+  const allReady=others.length>0&&others.every(u=>L.pl[u].ready);
+  const row=(nick,tag,me,host)=>`<div class="lp">${lvAv(nick,me?'me':host?'host':'')}<b>${esc(nick)}${me?' (you)':''}</b><small>${tag}</small></div>`;
+  const list=L.host?[row(myNick(),'Host',1)].concat(others.map(u=>row(L.pl[u].nick,L.pl[u].ready?'Ready':'Joining…'))).concat(n<LIVE_MAX?[`<div class="lp wait"><span class="lav">+</span><b>${n===1?'Waiting for friends…':`Room for ${LIVE_MAX-n} more`}</b></div>`]:[])
+    :others.sort((a,b)=>(L.pl[b].host?1:0)-(L.pl[a].host?1:0)).map(u=>row(L.pl[u].nick,L.pl[u].host?'Host':L.pl[u].ready?'Ready':'Joining…',0,L.pl[u].host)).concat(L.round?[row(myNick(),L.items?'Ready':'Joining…',1)]:[]);
+  const host=L.hostUid&&L.pl[L.hostUid];
+  const status=L.err?`<div class="msg bad">${esc(L.err)}</div>`:L.host?(others.length?`<p class="help">${n} of ${LIVE_MAX} players. ${allReady?`Tap Start when everyone's in: ${L.items.length} questions on <b>${esc(L.title)}</b>, answered at the same time.`:'Waiting for everyone to be ready…'}</p>`:`<p class="help">Send the code or the link to up to ${LIVE_MAX-1} friends. When they've joined, tap Start.</p>`)
+    :`<p class="help">${L.items?`${L.items.length} questions on <b>${esc(L.title)}</b>. Waiting for ${esc(host?host.nick:'the host')} to start…`:'Joining the game…'}</p>`;
   playShell('Live challenge',`<div class="dwrap pop livebox"><p class="help" style="margin:0">Game code</p><div class="lcode" aria-label="Game code ${L.code.split('').join(' ')}">${L.code.toUpperCase()}</div>
-    ${L.host?'<button class="btn ghost" id="lvshare">Send the link to your friend</button>':''}
-    <div class="lplayers">${me}${them}</div>${status}
-    ${L.host?`<button class="btn sun" id="lvgo"${L.ready&&!L.err?'':' disabled'}>Start</button>`:''}</div>`,()=>{lvLeave();renderChallengePick()});
-  if(L.host){$('#lvshare').onclick=()=>shareLink(link,`Play a live Stride challenge with me on ${L.title}! Code: ${L.code.toUpperCase()}`);$('#lvgo').onclick=()=>{if(!L.ready||!L.opp)return;lvSend({t:'go'});lvCount()}}}
+    ${L.host&&n<LIVE_MAX?'<button class="btn ghost" id="lvshare">Send the link to your friends</button>':''}
+    <div class="lplayers">${list.join('')}</div>${status}
+    ${L.host?`<button class="btn sun" id="lvgo"${allReady&&!L.err?'':' disabled'}>Start</button>`:''}</div>`,()=>{lvLeave();renderChallengePick()});
+  if(L.host){const sh=$('#lvshare');if(sh)sh.onclick=()=>shareLink(link,`Play a live Stride challenge with me on ${L.title}! Code: ${L.code.toUpperCase()}`);
+    $('#lvgo').onclick=()=>{const o=lvOthers();if(!o.length||!o.every(u=>L.pl[u].ready))return;lvSend({t:'go'});lvCount()}}}
 function lvCount(){const L=LV;L.state='count';Object.assign(L,{k:-1,rev:-1,ans:{},sc:{},tm:{}});let n=LIVE_COUNT;clearInterval(L.cd);
-  const draw=()=>playShell('Live challenge',`<div class="dwrap pop"><p class="bigl">${esc(myNick())} vs ${esc(L.opp.nick)}</p><div class="lcount pop">${n||'Go!'}</div><p class="help">${L.items.length} questions on ${esc(L.title)}</p></div>`,()=>{lvLeave();goHome()});
-  draw();SFX.ok&&SFX.ok();
+  const names=['You'].concat(lvOthers().map(u=>L.pl[u].nick));
+  const draw=()=>playShell('Live challenge',`<div class="dwrap pop"><div class="lavs">${[myNick()].concat(lvOthers().map(u=>L.pl[u].nick)).map((x,i)=>lvAv(x,i?'':'me')).join('')}</div><p class="bigl">${esc(lvList(names))}</p><div class="lcount pop">${n||'Go!'}</div><p class="help">${L.items.length} questions on ${esc(L.title)}</p></div>`,()=>{lvLeave();goHome()});
+  draw();SFX.ok();
   L.cd=setInterval(()=>{if(LV!==L||L.state!=='count'){clearInterval(L.cd);return}n--;if(n>=0)draw();
     if(n<=0){clearInterval(L.cd);if(L.host)setTimeout(()=>{if(LV===L&&L.state==='count'){lvSend({t:'q',k:0});lvQ(0)}},500)}},1000)}
 function lvQ(k){const L=LV;if(!L||k<0||k>=L.items.length||k<=L.k)return;clearInterval(L.cd);L.state='play';L.k=k;
-  if(!ARC||!ARC.live)arcStart({mode:'live',live:true,title:'Live · '+L.title,items:L.items,i:k,onDone:r=>{if(r.quit){lvLeave();goHome()}}});
+  if(!ARC||!ARC.live)arcStart({mode:'live',live:true,title:'Live · '+L.title,items:L.items,i:k,onDone:r=>{if(r.quit)lvQuit()}});
   else{ARC.i=k;arcStep()}
   if(L.host){const it=L.items[k];clearTimeout(L.dl);L.dl=setTimeout(()=>lvReveal(k),(quizLim(it.q,it.d)+2.5)*1000)}}
-function lvLine(){const L=LV;if(!L||!L.opp)return '';const a=L.sc[UID]||0,b=L.sc[L.opp.uid]||0;
-  return `<p class="arcsc lvsc"><span${a>b?' class="lead"':''}>You <b>${a}</b></span> · <span${b>a?' class="lead"':''}>${esc(L.opp.nick)} <b>${b}</b></span></p>`}
+// the running score, best first
+function lvLine(){const L=LV;if(!L)return '';const us=[UID].concat(Object.keys(L.pl)).sort((a,b)=>(L.sc[b]||0)-(L.sc[a]||0)||(a===UID?-1:b===UID?1:0)),top=L.sc[us[0]]||0;
+  const lead=top>0&&us.filter(u=>(L.sc[u]||0)===top).length===1;
+  return `<p class="arcsc lvsc">${us.map((u,i)=>`<span class="${i===0&&lead?'lead':''}${L.pl[u]&&L.pl[u].left?' gone':''}">${esc(lvName(u))} <b>${L.sc[u]||0}</b></span>`).join(' · ')}</p>`}
 function lvStatus(msg){const L=LV;if(!L)return;$('#act').className='act';$('#act').innerHTML=lvLine()+(msg?`<p class="lvst">${msg}</p>`:'')}
-function lvAnswered(ok,ms,to){const L=LV;if(!L||L.k<0)return;const a=L.ans[L.k]=L.ans[L.k]||{};a[UID]={ok,ms,to:!!to};lvSend({t:'a',k:L.k,uid:UID,ok,ms,to:!!to});
-  lvStatus(a[L.opp.uid]?'':`Waiting for ${esc(L.opp.nick)}…`);if(L.host)lvCheck(L.k)}
-function lvCheck(k){const L=LV,a=L.ans[k]||{};if(k===L.k&&a[UID]&&L.opp&&a[L.opp.uid])setTimeout(()=>{if(LV===L)lvReveal(k)},300)}
-function lvReveal(k){const L=LV;if(!L||!L.host||L.rev>=k||!L.opp)return;L.rev=k;clearTimeout(L.dl);
-  const it=L.items[k],lim=quizLim(it.q,it.d)*1000,a=L.ans[k]=L.ans[k]||{};
-  [UID,L.opp.uid].forEach(u=>{if(!a[u])a[u]={ok:false,ms:lim,to:true};if(a[u].ok)L.sc[u]=(L.sc[u]||0)+1;L.tm[u]=(L.tm[u]||0)+Math.min(a[u].ms,lim)});
-  const m={t:'r',k,res:a,sc:L.sc,tm:L.tm};lvSend(m);lvShowR(m);
+// who has answered the current question, from where I stand
+function lvWait(){const L=LV,a=L.ans[L.k]||{},o=lvOthers(),done=o.filter(u=>a[u]),wait=o.filter(u=>!a[u]);
+  if(a[UID])return wait.length?`Waiting for ${esc(wait.length<=2?lvList(wait.map(u=>L.pl[u].nick)):wait.length+' players')}…`:'';
+  return done.length?`⚡ ${esc(done.length===1?L.pl[done[0]].nick+' has':done.length+' players have')} answered!`:''}
+function lvAnswered(ok,ms,to){const L=LV;if(!L||L.k<0)return;const a=L.ans[L.k]=L.ans[L.k]||{};a[UID]={ok,ms,to:!!to};lvSend({t:'a',k:L.k,ok,ms,to:!!to});
+  lvStatus(lvWait());if(L.host)lvCheck(L.k)}
+// leaving mid-game keeps the XP for right answers so far
+function lvQuit(){const L=LV;if(L){const n=L.sc[UID]||0;if(n){addXP(n*XP_OK,today());countRight(n);save();pushBoard();toast(`You left the game. +${n*XP_OK} XP for your right answers.`)}}lvLeave();goHome()}
+function lvCheck(k){const L=LV,a=L.ans[k]||{};if(k===L.k&&L.rev<k&&a[UID]&&lvOthers().every(u=>a[u]))setTimeout(()=>{if(LV===L)lvReveal(k)},300)}
+function lvReveal(k){const L=LV;if(!L||!L.host||L.rev>=k)return;L.rev=k;clearTimeout(L.dl);
+  const it=L.items[k],lim=quizLim(it.q,it.d)*1000,a=L.ans[k]=L.ans[k]||{},res={};
+  [UID].concat(lvOthers()).forEach(u=>{if(!a[u])a[u]={ok:false,ms:lim,to:true};res[u]=a[u];if(a[u].ok)L.sc[u]=(L.sc[u]||0)+1;L.tm[u]=(L.tm[u]||0)+Math.min(a[u].ms,lim)});
+  const m={t:'r',k,res,sc:L.sc,tm:L.tm};lvSend(m);lvShowR(m);
   L.nx=setTimeout(()=>{if(LV!==L||L.state!=='play')return;if(k+1<L.items.length){lvSend({t:'q',k:k+1});lvQ(k+1)}else{const e={t:'end',sc:L.sc,tm:L.tm};lvSend(e);lvEnd(e)}},LIVE_GAP)}
-function lvShowR(m){const L=LV;if(!L||!L.opp)return;L.sc=m.sc||{};L.tm=m.tm||{};L.rev=m.k;
+function lvShowR(m){const L=LV;if(!L)return;L.sc=m.sc||{};L.tm=m.tm||{};L.rev=m.k;
   const A=ARC;if(A&&A.live&&!A.lock&&A.i===m.k){A.lock=true;const it=A.items[A.i],q=it.q,right=q.k==='tf'?(q.a?'1':'0'):String(it.ord.indexOf(q.a));
     $('#stage').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===right)b.classList.add('right')})}
-  const r=m.res||{},me=r[UID]||{},op=r[L.opp.uid]||{},sec=x=>x.to?'time\'s up':fmtS(x.ms/1000);
-  lvStatus(`<span class="${me.ok?'lok':'lno'}">You ${me.ok?'✓':'✗'} <small>${sec(me)}</small></span><span class="${op.ok?'lok':'lno'}">${esc(L.opp.nick)} ${op.ok?'✓':'✗'} <small>${sec(op)}</small></span>`)}
+  const r=m.res||{},sec=x=>x.to?'time\'s up':fmtS(x.ms/1000),us=Object.keys(r).sort((a,b)=>(a===UID?-1:b===UID?1:0));
+  lvStatus(us.map(u=>`<span class="${r[u].ok?'lok':'lno'}">${esc(lvName(u))} ${r[u].ok?'✓':'✗'} <small>${sec(r[u])}</small></span>`).join(''))}
 function lvEnd(m){const L=LV;if(!L||L.state==='end')return;L.state='end';[L.dl,L.nx].forEach(clearTimeout);clearInterval(L.cd);
   if(ARC){clearInterval(ARC.tick);ARC=null;$('#tmr').className='tmr'}
-  const o=L.opp||{uid:'?',nick:'Your friend'},sc=m.sc||{},tm=m.tm||{},a=sc[UID]||0,b=sc[o.uid]||0,ta=tm[UID]||0,tb=tm[o.uid]||0,n=L.items?L.items.length:LIVE_N;
-  const won=!m.left&&(a>b||(a===b&&a>0&&ta<tb)),lost=!m.left&&(b>a||(a===b&&b>0&&tb<ta)),d=today(),xp=a*XP_OK;
-  if(xp)addXP(xp,d);countRight(a);const nb=checkBadges(won?['chal']:[]);save();pushBoard();if(won||nb.length)celebrate(won);
-  const head=m.left?`${esc(o.nick)} left the game`:won?'You win!':lost?`${esc(o.nick)} wins`:'It\'s a draw';
-  const rows=[{nm:`${esc(myNick())} (you)`,s:a,t:ta,me:1},{nm:esc(o.nick),s:b,t:tb}].sort((x,y)=>y.s-x.s||x.t-y.t);
-  playShell('Live challenge',`<div class="dwrap pop gamedone"><div class="chico">${m.left?'👋':won?'🏆':lost?'🤝':'⚖️'}</div><h1 style="margin:6px 0 4px">${head}</h1>
+  const sc=m.sc||{},tm=m.tm||{},n=L.items?L.items.length:LIVE_N,d=today();
+  const rows=[UID].concat(Object.keys(L.pl)).map(u=>({u,nm:u===UID?`${myNick()} (you)`:L.pl[u].nick+(L.pl[u].left?' (left)':''),s:sc[u]||0,t:tm[u]||0,left:u!==UID&&L.pl[u].left}))
+    .sort((x,y)=>(x.left?1:0)-(y.left?1:0)||y.s-x.s||x.t-y.t);
+  const live=rows.filter(r=>!r.left),me=rows.find(r=>r.u===UID),place=live.indexOf(me)+1,tie=r=>r.s===me.s&&r.t===me.t;
+  const top=live[0],shared=live.filter(r=>r.s===top.s&&r.t===top.t).length>1;
+  const won=!m.left&&live.length>1&&top===me&&!shared,draw=!m.left&&live.length>1&&shared&&tie(top),xp=me.s*XP_OK;
+  if(xp)addXP(xp,d);countRight(me.s);const nb=checkBadges(won?['chal']:[]);save();pushBoard();if(won||nb.length)celebrate(won);
+  const ord=x=>x+(['th','st','nd','rd'][(x%100>10&&x%100<14)?0:x%10]||'th');
+  const head=m.left?esc(m.left):won?'You win!':draw?'It\'s a draw':`${esc(top.nm)} wins`;
+  const sub=!m.left&&!won&&!draw&&live.length>2?`<p class="bigl" style="margin-bottom:4px">You came ${ord(place)} of ${live.length}</p>`:'';
+  playShell('Live challenge',`<div class="dwrap pop gamedone"><div class="chico">${m.left?'👋':won?'🏆':draw?'⚖️':'🤝'}</div><h1 style="margin:6px 0 4px">${head}</h1>${sub}
     <p class="bigl">${esc(L.title||'')} · ${n} questions</p><p class="help">+${xp} XP</p>${badgeMsg(nb)}
-    <div class="lb">${rows.map((r,i)=>`<div class="lrow${i===0&&!m.left&&(won||lost)?' top1':''}${r.me?' me':''}"><span class="rk">${i+1}</span><span class="nm">${r.nm}</span><span class="xp">${r.s}/${n} · ${fmtS(r.t/1000)}</span></div>`).join('')}</div>
-    ${a===b&&a>0&&!m.left?'<p class="help">Same score: the faster total time wins.</p>':''}
-    ${L.host&&!m.left?'<button class="btn sun" id="lvagain">Rematch</button>':''}${!L.host&&!m.left?`<p class="help">If ${esc(o.nick)} starts a rematch, it opens here.</p>`:''}
+    <div class="lb">${rows.map((r,i)=>`<div class="lrow${i===0&&!r.left&&!shared&&live.length>1?' top1':''}${r.u===UID?' me':''}${r.left?' gone':''}"><span class="rk">${r.left?'–':i+1}</span><span class="nm">${esc(r.nm)}</span><span class="xp">${r.s}/${n} · ${fmtS(r.t/1000)}</span></div>`).join('')}</div>
+    ${!m.left&&live.length>1&&live.some(r=>r!==me&&tie(r))?'<p class="help">Same score: the faster total time wins.</p>':''}
+    ${L.host&&!m.left&&lvOthers().length?'<button class="btn sun" id="lvagain">Rematch</button>':''}${!L.host&&!m.left?`<p class="help">If ${esc(L.pl[L.hostUid]?L.pl[L.hostUid].nick:'the host')} starts a rematch, it opens here.</p>`:''}
     <button class="btn ghost" id="phome">Home</button></div>`,()=>{lvLeave();goHome()});
   $('#phome').onclick=()=>{lvLeave();goHome()};
-  const ag=$('#lvagain');if(ag)ag.onclick=()=>{if(LV!==L)return;if(!L.opp){toast('Your friend has left.');return}
+  const ag=$('#lvagain');if(ag)ag.onclick=()=>{if(LV!==L)return;if(!lvOthers().length){toast('Your friends have left.');return}
     const pool=lessonQs(L.t,false).concat(pqQs(L.t));L.items=shuffle(pool).slice(0,LIVE_N);Object.assign(L,{k:-1,rev:-1,ans:{},sc:{},tm:{}});lvSetup()};
   if(m.left)lvLeave(true)}
-function lvOppLeft(){const L=LV;if(!L||!L.opp)return;const nick=L.opp.nick;
-  if(L.state==='play'||L.state==='count'){lvEnd({sc:L.sc,tm:L.tm,left:true});return}
-  if(L.state==='end'){toast(`${nick} left.`);L.opp=null;return}
-  if(L.host){L.opp=null;L.ready=false;L.err=null;toast(`${nick} left.`);lvRoom()}else{L.err=`${nick} left the game.`;lvRoom()}}
-
+function lvGone(u){const L=LV,p=L&&L.pl[u];if(!p||p.left)return;p.left=true;clearTimeout(L.gone[u]);const nick=p.nick;
+  if(u===L.hostUid){const why=`${nick} (the host) left the game`;
+    if(L.state==='play'||L.state==='count')lvEnd({sc:L.sc,tm:L.tm,left:why});else if(L.state==='lobby'){L.err=why+'.';lvRoom()}else toast(why+'.');return}
+  toast(`${nick} left the game.`);
+  if(L.state==='lobby'){if(L.host){delete L.pl[u];L.err=null;lvSend(lvSetupMsg())}lvRoom();return}
+  if(L.state==='end'){const ag=$('#lvagain');if(ag&&!lvOthers().length)ag.remove();return}
+  if(L.host&&!lvOthers().length){const e={sc:L.sc,tm:L.tm,left:'Everyone else left the game'};lvEnd(e);return}
+  if(L.state==='play'){if(ARC&&ARC.live&&L.rev<L.k)lvStatus(lvWait());if(L.host)lvCheck(L.k)}}
 // Mistake boss: this week's wrong answers come back as one session; each fact answered right takes one hit point.
 const BOSS_MIN=5,BOSS_MAX=12;
 const mwWeek=()=>{const w=weekKey();return Object.entries(S.mw||{}).filter(([,d])=>d>=w).sort((a,b)=>a[1]<b[1]?1:-1).map(([k])=>k)};
