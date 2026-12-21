@@ -162,3 +162,25 @@ test('versions of facts seen: both copies kept, the later copy wins for the same
   const device = Object.assign(synced(base()), { t: 3000, fv: { a: 'new', c: 'y1' } });
   assert.deepEqual(copy(combine(server, device).fv), { a: 'new', b: 'x1', c: 'y1' });
 });
+
+test('fun features: badges, freezes, mistakes, bosses, speed, daily challenges and answer counts combine', () => {
+  const S0 = Object.assign(base(), { qr: 10, qd: { '2026-12-01': 5 }, bdg: { first: '2026-11-20' }, fz: { g: ['2026-11-23'], u: {} } });
+  const phone = synced(S0);
+  Object.assign(phone, { t: 2000, qr: 14, qd: { '2026-12-01': 9 }, bdg: { first: '2026-11-25', s7: '2026-12-01' },
+    fz: { g: ['2026-11-23', '2026-11-30'], u: { '2026-11-28': 1 } }, mw: { a: '2026-12-01', b: '2026-11-30' }, boss: { '2026-11-23': 1 },
+    spd: { best: 12, runs: 3 }, dch: { '2026-12-01|c1': { s: 3, ms: 9000 } }, mst: { c1uA: '2026-12-01' } });
+  const server = copy(S0);
+  Object.assign(server, { t: 3000, qr: 12, qd: { '2026-12-01': 7 }, bdg: { first: '2026-11-20', q100: '2026-12-01' },
+    fz: { g: ['2026-11-23'], u: { '2026-11-29': 1 } }, mw: { a: '2026-11-29', c: '2026-12-01' }, boss: { '2026-11-30': 1 },
+    spd: { best: 9, runs: 5 }, dch: { '2026-12-01|c1': { s: 5, ms: 12000 } }, mst: { c1uA: '2026-11-30' } });
+  const M = combine(server, phone);
+  assert.equal(M.qr, 16, '12 on the server + 4 more on the phone');
+  assert.equal(M.qd['2026-12-01'], 11);
+  assert.deepEqual(copy(M.bdg), { first: '2026-11-20', s7: '2026-12-01', q100: '2026-12-01' });
+  assert.deepEqual(copy(M.fz), { g: ['2026-11-23', '2026-11-30'], u: { '2026-11-28': 1, '2026-11-29': 1 } });
+  assert.deepEqual(copy(M.mw), { a: '2026-12-01', b: '2026-11-30', c: '2026-12-01' });
+  assert.deepEqual(copy(M.boss), { '2026-11-23': 1, '2026-11-30': 1 });
+  assert.deepEqual(copy(M.spd), { best: 12, runs: 5 });
+  assert.deepEqual(copy(M.dch['2026-12-01|c1']), { s: 5, ms: 12000 });
+  assert.equal(M.mst.c1uA, '2026-11-30');
+});

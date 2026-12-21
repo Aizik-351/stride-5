@@ -247,6 +247,22 @@ select created, status_code, content::text from net._http_response order by crea
 
 ---
 
+## 9. Games, leagues and badges
+
+Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it is safe to run again). It adds weekly leagues, friend challenges and daily-challenge rankings. Until it's run, the rest of the app works as before: the leaderboard shows everyone in the category, challenges and daily rankings say they aren't available right now, and the daily challenge and speed round still work.
+
+- **Celebrations:** confetti after a lesson or a passed quiz, sounds, and a short vibration on each answer (a double buzz when wrong) on phones that support it. Students switch sounds and vibration on or off at the bottom of **My stats**. Confetti is skipped when the phone asks for reduced motion.
+- **Streak freezes:** finishing a lesson earns a freeze once a week, up to 2 held. If a student misses a day (or two), freezes cover it automatically the next time they open the app and the streak continues. If there aren't enough freezes to cover every missed day, the streak resets and the freezes are kept.
+- **Badges:** 19 to collect (streaks of 3, 7 and 30 days, 100/500/1,000 correct answers, mastered topics, a perfect lesson, 50 past questions, a night-owl and an early-bird lesson, a full week of study, a 20-answer speed round, 5 daily challenges, a defeated boss, a won friend challenge and a league promotion). New ones are announced on the results screen; all are shown in **My stats**.
+- **Weekly leagues:** Bronze, Silver, Gold, Sapphire and Diamond. Each Monday at 00:10 UTC, students are put into groups of up to 20 in their category and league. In each group the top fifth (1 to 5 students) who earned XP move up, and the bottom fifth (up to 5) and anyone who earned nothing move down. The **This week** leaderboard shows the student's group with the promotion and demotion zones, and the home screen tells them when they've moved.
+- **Play (home screen):**
+  - **Daily challenge:** the same 5 questions for everyone in a course today, from its lessons and past questions. One try a day, ranked by score then time, +2 XP per right answer.
+  - **Speed round:** as many questions as possible in 60 seconds from topics the student has studied. +1 XP per right answer, up to 10 XP a day; the best score is kept.
+  - **Mistake boss:** once a student has got 5 or more questions wrong this week, they can fight a "boss" made of those questions (up to 12). Each right answer takes off a hit point; beating it clears the week's mistakes and earns the Boss slayer badge.
+  - **Challenge a friend:** pick a studied topic, answer its 10 questions, then send the link. The friend signs in, answers the same 10 questions, and both see who won (score, then time).
+- **Course map:** on a course page, **Map** shows the topics as a path of stepping stones (done, in progress, next, locked); tap a stone to open that topic. **List** (the default) shows the usual topic cards. The choice is remembered on the device.
+- **My stats:** level ring, league, streak, freezes and badges at the top, then this week's numbers, the last 7 days, an 18-week activity map, totals and personal bests. **Share my week** makes an image of the week's study (time, questions right, XP, streak, league) to post or send; on a laptop it downloads.
+
 ## Good to know
 
 - **Who can change what:** the database rules in `schema.sql` only let admins change subjects, materials and lessons. Students can only change their own nickname and progress. No student can make themselves admin.
@@ -280,6 +296,7 @@ api/remind.js         server: sends the escalating daily reminders
 public/sw.js          shows reminders on the phone
 public/pdfjs/         PDF reader (bundled, Mozilla pdf.js)
 public/katex/         maths display (bundled, KaTeX)
+supabase/fun.sql      weekly leagues, friend challenges and daily rankings
 supabase/reminders.sql  schedules the reminder check every 15 minutes
 supabase/schema.sql   database tables and security rules
 tests/                checks run with `npm test`
