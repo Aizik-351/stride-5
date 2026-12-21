@@ -360,6 +360,9 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .lplayers{display:grid;gap:8px;margin:16px 0;text-align:left}.lp{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border:2px solid var(--line);border-radius:16px}
 .lp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp small{color:var(--ok);font-weight:800}.lp.wait{border-style:dashed;color:var(--mute)}
 .lav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--coral);color:#fff;font:700 18px Fredoka,sans-serif;flex:none}.lav.me{background:var(--blue)}.lav.host{background:var(--ok)}.lavs{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.lvsc .gone,.lrow.gone{opacity:.55}.lp.wait .lav{background:var(--line);color:var(--mute);animation:pulse 1.6s infinite}
+.lpn{margin:14px 0 -4px;font-weight:700;color:var(--mute);font-size:15px}.lpn b{color:var(--blue2);font:700 18px Fredoka,sans-serif}
+.lp.jn{animation:lpjoin 1.2s ease-out}@keyframes lpjoin{0%{transform:scale(.92);border-color:var(--ok);background:var(--okbg)}60%{border-color:var(--ok);background:var(--okbg)}}
+@media (prefers-reduced-motion:reduce){.lp.jn{animation:none}}
 .qnpick{margin:14px 0 4px;text-align:left}.qnpick b{display:block;margin-bottom:6px;font-size:15px}.qnpick div{display:flex;flex-wrap:wrap;gap:6px}
 .qnpick button{min-width:52px;min-height:40px;padding:0 12px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Fredoka,sans-serif;cursor:pointer}.qnpick button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .lcount{font:700 120px/1 Fredoka,sans-serif;color:var(--blue2);margin:18px 0}
@@ -962,12 +965,13 @@ function lvMsg(m){const L=LV,u=m.uid,fromHost=u&&u===L.hostUid;if(!u)return;
       if(L.pl[u]&&!L.pl[u].left){if(L.state==='lobby')lvSend(lvSetupMsg());return}
       if(L.state!=='lobby'){lvSend({t:'full',to:u,started:true});return}
       if(lvOthers().length>=LIVE_MAX-1){lvSend({t:'full',to:u});return}
-      L.pl[u]={nick:String(m.nick||'A friend').slice(0,20),ready:false};L.err=null;lvSend(lvSetupMsg());lvRoom();return;
+      L.pl[u]={nick:String(m.nick||'A friend').slice(0,20),ready:false};L.err=null;lvJoined([u]);lvSend(lvSetupMsg());lvRoom();return;
     case 'setup':if(L.host)return;
       if(!(m.players||[]).some(p=>p.uid===UID))return;
       if(L.round&&u!==L.hostUid)return;
-      L.hostUid=u;const old=L.pl;L.pl={};(m.players||[]).forEach(p=>{if(p.uid!==UID)L.pl[p.uid]={nick:String(p.nick||'A friend').slice(0,20),ready:!!p.ready,host:p.uid===u}});
+      L.hostUid=u;const old=L.pl;L.pl={};(m.players||[]).forEach(p=>{if(p.uid!==UID)L.pl[p.uid]={nick:String(p.nick||'A friend').slice(0,20),ready:!!p.ready,host:p.uid===u,jn:old[p.uid]&&old[p.uid].jn}});
       Object.keys(old).forEach(x=>{if(!L.pl[x])clearTimeout(L.gone[x])});
+      if(L.round)lvJoined(Object.keys(L.pl).filter(x=>!old[x]));
       if(m.round!==L.round)lvGotSetup(m);else lvRoom();return;
     case 'full':if(!L.host&&m.to===UID&&!L.round){L.err=m.started?'This game has already started.':`This game is full (${LIVE_MAX} players).`;lvRoom()}return;
     case 'ready':if(L.host&&m.round===L.round&&L.pl[u]&&L.state==='lobby'){L.pl[u].ready=true;lvSend(lvSetupMsg());lvRoom()}return;
@@ -1000,15 +1004,15 @@ function lvPick(){const L=LV;L.items=shuffle(L.pool).slice(0,L.qn)}
 function lvCounts(){const L=LV,max=Math.min(L.pool.length,LIVE_COUNTS[LIVE_COUNTS.length-1]),o=LIVE_COUNTS.filter(c=>c<=max);if(L.pool.length<LIVE_COUNTS[LIVE_COUNTS.length-1]&&!o.includes(max))o.push(max);return o}
 function lvRoom(){const L=LV;if(!L||L.state!=='lobby')return;const link=`${location.origin}/?live=${L.code}`,others=lvOthers(),n=others.length+1;
   const allReady=others.length>0&&others.every(u=>L.pl[u].ready);
-  const row=(nick,tag,me,host)=>`<div class="lp">${lvAv(nick,me?'me':host?'host':'')}<b>${esc(nick)}${me?' (you)':''}</b><small>${tag}</small></div>`;
-  const list=L.host?[row(myNick(),'Host',1)].concat(others.map(u=>row(L.pl[u].nick,L.pl[u].ready?'Ready':'Joining…'))).concat(n<LIVE_MAX?[`<div class="lp wait"><span class="lav">+</span><b>${n===1?'Waiting for friends…':`Room for ${LIVE_MAX-n} more`}</b></div>`]:[])
-    :others.sort((a,b)=>(L.pl[b].host?1:0)-(L.pl[a].host?1:0)).map(u=>row(L.pl[u].nick,L.pl[u].host?'Host':L.pl[u].ready?'Ready':'Joining…',0,L.pl[u].host)).concat(L.round?[row(myNick(),L.items?'Ready':'Joining…',1)]:[]);
+  const fresh=u=>u&&L.pl[u]&&L.pl[u].jn&&Date.now()-L.pl[u].jn<2500,row=(nick,tag,me,host,u)=>`<div class="lp${fresh(u)?' jn':''}">${lvAv(nick,me?'me':host?'host':'')}<b>${esc(nick)}${me?' (you)':''}</b><small>${tag}</small></div>`;
+  const list=L.host?[row(myNick(),'Host',1)].concat(others.map(u=>row(L.pl[u].nick,L.pl[u].ready?'Ready':'Joining…',0,0,u))).concat(n<LIVE_MAX?[`<div class="lp wait"><span class="lav">+</span><b>${n===1?'Waiting for friends…':`Room for ${LIVE_MAX-n} more`}</b></div>`]:[])
+    :others.sort((a,b)=>(L.pl[b].host?1:0)-(L.pl[a].host?1:0)).map(u=>row(L.pl[u].nick,L.pl[u].host?'Host':L.pl[u].ready?'Ready':'Joining…',0,L.pl[u].host,u)).concat(L.round?[row(myNick(),L.items?'Ready':'Joining…',1)]:[]);
   const host=L.hostUid&&L.pl[L.hostUid];
-  const status=L.err?`<div class="msg bad">${esc(L.err)}</div>`:L.host?(others.length?`<p class="help">${n} of ${LIVE_MAX} players. ${allReady?`Tap Start when everyone's in: ${L.items.length} questions on <b>${esc(L.title)}</b>, answered at the same time.`:'Waiting for everyone to be ready…'}</p>`:`<p class="help">Send the code or the link to up to ${LIVE_MAX-1} friends. When they've joined, tap Start.</p>`)
+  const status=L.err?`<div class="msg bad">${esc(L.err)}</div>`:L.host?(others.length?`<p class="help">${allReady?`Tap Start when everyone's in: ${L.items.length} questions on <b>${esc(L.title)}</b>, answered at the same time.`:'Waiting for everyone to be ready…'}</p>`:`<p class="help">Send the code or the link to up to ${LIVE_MAX-1} friends. When they've joined, tap Start.</p>`)
     :`<p class="help">${L.items?`${L.items.length} questions on <b>${esc(L.title)}</b>. Waiting for ${esc(host?host.nick:'the host')} to start…`:'Joining the game…'}</p>`;
   playShell('Live challenge',`<div class="dwrap pop livebox"><p class="help" style="margin:0">Game code</p><div class="lcode" aria-label="Game code ${L.code.split('').join(' ')}">${L.code.toUpperCase()}</div>
     ${L.host&&n<LIVE_MAX?'<button class="btn ghost" id="lvshare">Send the link to your friends</button>':''}
-    <div class="lplayers">${list.join('')}</div>
+    ${L.host||L.round?`<p class="lpn" aria-live="polite"><b>${n}</b> of ${LIVE_MAX} players${n>=LIVE_MAX?' · full':''}</p>`:''}<div class="lplayers">${list.join('')}</div>
     ${L.host?`<div class="qnpick" role="radiogroup" aria-label="Number of questions"><b>Questions</b><div>${lvCounts().map(c=>`<button role="radio" data-qn="${c}" class="${c===L.qn?'on':''}" aria-checked="${c===L.qn}">${c===L.pool.length&&!LIVE_COUNTS.includes(c)?`All ${c}`:c}</button>`).join('')}</div></div>`:''}${status}
     ${L.host?`<button class="btn sun" id="lvgo"${allReady&&!L.err?'':' disabled'}>Start</button>`:''}</div>`,()=>{lvLeave();renderChallengePick()});
   if(L.host){const sh=$('#lvshare');if(sh)sh.onclick=()=>shareLink(link,`Play a live Stride challenge with me on ${L.title}! Code: ${L.code.toUpperCase()}`);
@@ -1070,6 +1074,9 @@ function lvEnd(m){const L=LV;if(!L||L.state==='end')return;L.state='end';[L.dl,L
   const ag=$('#lvagain');if(ag)ag.onclick=()=>{if(LV!==L)return;if(!lvOthers().length){toast('Your friends have left.');return}
     lvPick();Object.assign(L,{k:-1,rev:-1,ans:{},sc:{},tm:{}});lvSetup()};
   if(m.left)lvLeave(true)}
+// "Bob joined!" (or "Bob and Cy joined!") and a short highlight on their row in the room
+function lvJoined(us){const L=LV;us=us.filter(u=>L.pl[u]&&!L.pl[u].host);if(!us.length)return;const t=Date.now();us.forEach(u=>{L.pl[u].jn=t});
+  const nm=us.map(u=>L.pl[u].nick);toast(`${nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0]} joined!`)}
 function lvGone(u){const L=LV,p=L&&L.pl[u];if(!p||p.left)return;p.left=true;clearTimeout(L.gone[u]);const nick=p.nick;
   if(u===L.hostUid){const why=`${nick} (the host) left the game`;
     if(L.state==='play'||L.state==='count')lvEnd({sc:L.sc,tm:L.tm,left:why});else if(L.state==='lobby'){L.err=why+'.';lvRoom()}else toast(why+'.');return}
