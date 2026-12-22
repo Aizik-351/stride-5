@@ -501,12 +501,14 @@ async function ai(prompt,o={}){
 async function imgData(f){const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return{type:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]}}
 
 /* ---------- state + sync ---------- */
-// XP for a correct answer (lessons, reviews, practice, topic quizzes, a theory question's final answer); +XP_COMBO
-// from 3 right in a row (so 3 XP); a second try after a wrong answer earns XP_RETRY.
-const XP_OK=2,XP_COMBO=1,XP_RETRY=1,XP_QUIZ_PASS=30;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
-const DEF={v:2,xp:0,goal:30,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},qr:0,qd:{},bdg:{},mst:{},fz:{g:[],u:{}},mw:{},boss:{},spd:{best:0,runs:0},dch:{}};
+// XP for a correct answer (lessons, reviews, practice, topic quizzes, a theory question's final answer, the daily
+// challenge and friend challenges); +XP_COMBO from 3 right in a row (so 6 XP); a second try after a wrong answer earns
+// XP_RETRY. Finishing a lesson (one with new facts) adds XP_DONE, and a perfect run adds XP_PERFECT on top.
+const XP_OK=4,XP_COMBO=2,XP_RETRY=2,XP_DONE=10,XP_PERFECT=15,XP_QUIZ_PASS=30,XP_GOAL=60;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
+const DEF={v:2,xp:0,goal:XP_GOAL,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},qr:0,qd:{},bdg:{},mst:{},fz:{g:[],u:{}},mw:{},boss:{},spd:{best:0,runs:0},dch:{}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 function merge(r){const s=Object.assign(fresh(),r);
+  if(!(s.goal>XP_GOAL))s.goal=XP_GOAL;   // the daily XP goal went from 30 to 60 when XP per answer doubled
   // study time: one total per day, plus all-time and best day/week. Older saves start all-time from per-topic minutes.
   if(!r||!r.st)s.st.tot=Math.round(Object.values(s.um||{}).reduce((a,b)=>a+(+b||0),0)*10)/10;
   s.st=Object.assign({d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},s.st);s.tm=Object.assign({e:[0,0],m:[0,0],h:[0,0]},s.tm);s.plan=Object.assign({subs:[],tt:{},remind:false,own:{}},s.plan);s.plan.own=s.plan.own||{};s.um=s.um||{};s.day=s.day||{d:null,u:{}};s.tmet=s.tmet||{};s.pqs=s.pqs||{};s.quiz=s.quiz||{};s.runs=s.runs||{};s.qd=s.qd||{};s.bdg=s.bdg||{};s.mst=s.mst||{};s.fz=Object.assign({g:[],u:{}},s.fz);s.mw=s.mw||{};s.boss=s.boss||{};s.spd=Object.assign({best:0,runs:0},s.spd);s.dch=s.dch||{};return s}
@@ -2044,7 +2046,8 @@ function recSeen(fid,wrong,d){if(fid.startsWith('pq:')){const id=fid.slice(3),o=
   const tid=fid.split(':')[0],p=P(tid),old=p.f[fid];const b=wrong?0:old?Math.min(old.b+1,5):1;p.f[fid]={b,due:addDays(d,wrong?1:INT[b]),e:(old&&old.e)||(wrong?0:1)}}
 function finish(){
   const best0=S.best,d=today(),before=S.hist[d]||0,perfect=R.wrong.size===0&&R.n>0&&R.late===0;
-  if(perfect&&!isRedo())R.xp+=10;
+  if(R.fresh&&R.n>0&&!isRedo())R.xp+=XP_DONE;
+  if(perfect&&!isRedo())R.xp+=XP_PERFECT;
   const units=[...new Set(R.steps.map(x=>x.t).filter(t=>t.unit&&!t.sub.builtin).map(t=>t.id))],uBefore={};
   markStart(units);const rb={};units.forEach(id=>{const t=byId(id);uBefore[id]=uProg(t.sub,t.unit);rb[id]=quizReady(t)});
   const lvBefore={};R.tops.forEach(id=>{const t=byId(id);if(t&&t.unit&&!t.sub.builtin)lvBefore[id]=[1,2,3].map(L=>done(t,L))});
