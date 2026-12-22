@@ -85,6 +85,7 @@ RULES
    - First include every exam-relevant point from the textbook for that level's content that the facts and worked examples do not teach: extra definitions, examples and lists, properties, laws and their applications, experiments and their steps, derivations, special cases, comparisons, and exam traps shown by the past questions.
    - Then add points from the lessons that students remember better when arranged together, for example the fundamental quantities with their units and symbols in one table, or a comparison table of two similar things. Do not copy a fact word for word, and do not add a table that only restates one fact.
    - Keep each level's notes to that level's content and difficulty; do not use ideas the student has not been taught yet.
+   - Write the notes to explain, not just list: after each table or list, add a short paragraph saying why it is so or how it works, define every term in plain words the first time it is used, give a worked number example where a formula is used, and say why each experiment step or precaution matters.
    - Use ## / ### headings, short paragraphs, lists and tables. Write maths in LaTeX with \( \) inline and \[ \] for displayed formulas (double the backslashes in JSON).
 
 14. Formulas. Each level that uses formulas must have "formulas": a list of every formula, law written as an equation, and standard relationship that the level teaches or uses. Put each formula in the level where it is first taught. Each item has "name" (short, e.g. "Number of moles"), "formula" (LaTeX without \( \) around it, e.g. "n = \dfrac{m}{M}"; double the backslashes in JSON) and "where" (what each symbol means, with units; symbols in LaTeX inside \( \)), never left empty. Do not list worked numbers or chemical reaction equations. Students download these as a formulas sheet for the topic or the whole subject. A level with no formulas has "formulas": [].
@@ -109,7 +110,8 @@ RULES
    - Worked-example practice questions must use different numbers or situations from their worked example and from the lesson examples.
    - Apart from that exception, no problem, question or example appears twice anywhere in a topic: in its facts, worked examples, practice questions and quiz questions. Changing only the wording of a question, or rewording it with the same numbers, does not make it a different question.
    - A topic's quiz questions must not repeat any question, worked example or practice question from that topic's lessons. Test the same idea with a new question instead.
-   - Avoid putting the same lesson or quiz question in two different topics; if two topics need the same idea, write a different question for each.
+   - No lesson question (on a fact, or a worked-example practice question) may repeat another lesson question anywhere in the course, including in other topics. Questions that test the same idea with different numbers are allowed; the same question reworded is not.
+   - Avoid putting the same quiz question in two different topics; if two topics need the same idea, write a different question for each.
    - Past questions: if the same past question appears more than once in the materials (for example printed under two chapters), keep it only once, under the topic it fits best.
 
 19. Topic quiz questions. Each topic has "quiz_questions": 20 to 25 new questions that test the whole topic, so that each quiz attempt can draw a different set of 15.
@@ -222,7 +224,7 @@ OUTPUT
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
   - Every "mc", "tf" and "in" question has "t" (rule 20): quiz questions 20 to 90 by the table, all other questions 0; theory questions have none. Every question still has "d".
   - Every "mc", "tf" and "in" past question and practice question also has "qt", 20 to 90 by the same table, so it is timed in topic quizzes.
-  - Every level has "extra_notes" of 150 to 1,200 words (rule 13).
+  - Every level has "extra_notes" of 150 to 1,200 words that explain, not just list (rule 13).
   - Every past question's idea or method is taught by a fact or worked example in its topic (rule 21).
-  - No past question is included twice, and no lesson or quiz question is used in two topics (rule 18).
+  - No past question is included twice, no lesson question repeats another anywhere in the course, and no quiz question is used in two topics (rule 18).
   - No problem is used twice in a topic, apart from a lesson example reused once (rule 18).
