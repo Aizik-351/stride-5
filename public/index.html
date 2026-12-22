@@ -3,14 +3,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stride study app</title>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#2446f5"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="stylesheet" href="/katex/katex.min.css">
-<script defer src="/katex/katex.min.js"></script><script defer src="/katex/contrib/mhchem.min.js"></script><script defer src="/katex/contrib/auto-render.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://accounts.google.com/gsi/client" async></script>
+<script>/* Start the slow parts of signing in straight away: the app's settings, and the connection to Supabase (its address
+   is known from last time). The Google sign-in script is loaded only on the sign-in screen. */
+window.CFGP=fetch('/api/config');window.CFGP.catch(()=>{});
+try{const c=JSON.parse(localStorage.getItem('stride-cfg')||'null');if(c&&/^https:\/\//.test(c.url)){const l=document.createElement('link');l.rel='preconnect';l.href=c.url;l.crossOrigin='';document.head.append(l)}}catch(e){}</script>
+<script src="/vendor/supabase-2.45.4.min.js"></script>
 <script src="/quiz-pool.js"></script>
 <script src="/sync.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/katex/katex.min.css" media="print" onload="this.media='all'">
+<script defer src="/katex/katex.min.js"></script><script defer src="/katex/contrib/mhchem.min.js"></script><script defer src="/katex/contrib/auto-render.min.js"></script>
 <style>
 /* VOICE: upbeat coach, short sentences, honest about pace
    IDEA: a pocket deck of fact cards you climb like stairs, against the clock
@@ -528,7 +531,7 @@ const ownKey=()=>'stride-own-'+UID;
 async function kick(){if(KICKED)return;KICKED=true;clearTimeout(pushT);try{await push(true)}catch(e){}try{localStorage.removeItem(ownKey())}catch(e){}
   try{sessionStorage.setItem('stride-msg','Your account was signed in on another device, so you have been signed out here. Each account can be used on one device at a time.')}catch(e){}
   await signOutHere();location.reload()}
-async function checkDevice(){if(!UID||KICKED)return;try{const r=await SB.from('profiles').select('device').eq('id',UID).maybeSingle();if(!r.error&&r.data&&r.data.device&&r.data.device!==DEVICE)kick()}catch(e){}}
+async function checkDevice(){if(!UID||KICKED||!DEVOK)return;try{const r=await SB.from('profiles').select('device').eq('id',UID).maybeSingle();if(!r.error&&r.data&&r.data.device&&r.data.device!==DEVICE)kick()}catch(e){}}
 /* Uploading progress (see sync.js). The server's copy is read, combined with this device's and written back, so work
    done on another device, or on this one while offline, is never overwritten. If another device wrote in between,
    it reads again. A failed upload is retried: every 30 s, when the connection comes back and when the app is reopened.
@@ -559,7 +562,10 @@ async function putLesson(k,sid,fs){chk(await SB.from('lessons').upsert({id:k,sub
 async function loadSubjects(){const r=chk(await SB.from('subjects').select('*').order('created_at'));SUBS=r.data||[]}
 // A course's lessons and pictures, fetched at the same time; its past questions start downloading too, but
 // aren't waited for (home doesn't need them, and everything that does waits for loadPQ itself).
-async function loadLessons(sid){if(LOADED.has(sid))return;loadPQ(sid).catch(()=>{});const [,r]=await Promise.all([loadImages(sid).catch(()=>{}),SB.from('lessons').select('*').eq('subject_id',sid).then(chk)]);(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id];if(Array.isArray(x.formulas)&&x.formulas.length)FORMS[x.id]=x.formulas;else delete FORMS[x.id]});LOADED.add(sid)}
+const LOADING={};
+function loadLessons(sid,noPQ){if(!noPQ)loadPQ(sid).catch(()=>{});if(LOADED.has(sid))return Promise.resolve();
+  return LOADING[sid]||(LOADING[sid]=loadLessons1(sid).finally(()=>{delete LOADING[sid]}))}
+async function loadLessons1(sid){const [,r]=await Promise.all([loadImages(sid).catch(()=>{}),SB.from('lessons').select('*').eq('subject_id',sid).then(chk)]);(r.data||[]).forEach(x=>{LES[x.id]=x.f;LESIDS.add(x.id);if(x.notes)NOTES[x.id]=x.notes;else delete NOTES[x.id];if(Array.isArray(x.formulas)&&x.formulas.length)FORMS[x.id]=x.formulas;else delete FORMS[x.id]});LOADED.add(sid)}
 async function loadLessonIds(){const r=chk(await SB.from('lessons').select('id'));(r.data||[]).forEach(x=>LESIDS.add(x.id))}
 async function putGen(k,fs){GEN[k]=fs;try{chk(await SB.from('gen').upsert({user_id:UID,key:k,f:fs}))}catch(e){}}
 async function fetchGen(k){if(GEN[k])return GEN[k];try{const r=chk(await SB.from('gen').select('f').eq('user_id',UID).eq('key',k).maybeSingle());if(r.data){GEN[k]=r.data.f;return GEN[k]}}catch(e){}return null}
@@ -3371,7 +3377,7 @@ function renderAuth(msg,mode){
     const pw=fg?'':$('#apw').value;
     if(!fg&&pw.length<8){say('Your password needs at least 8 characters.',true);$('#apw').focus();return}
     if(up&&pw!==$('#apw2').value){say('The two passwords don\'t match.',true);$('#apw2').focus();return}
-    btn.disabled=true;
+    btn.disabled=true;if(!fg)say(up?'Creating your account…':'Signing in…');
     try{
       if(fg){const r=await SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin});if(r.error)throw r.error;
         return renderSent(email,'reset')}
@@ -3422,14 +3428,47 @@ $('#pform').onsubmit=async e=>{e.preventDefault();const code=$('#pcode').value;i
   try{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:JSON.stringify({code})});const d=await r.json().catch(()=>({}));
     if(r.ok){$('#pmodal').hidden=true;ADMIN=true;await loadLessonIds().catch(()=>{});goHome();toast('Admin unlocked for your account.')}
     else toast(d.code==='locked'?'Too many wrong tries. Wait an hour and try again.':'Wrong passcode.')}catch(err){toast(errMsg({code:'net'}))}};
+// Reads and sign-in calls that get no answer are given up after NET_WAIT, so a dropped connection shows an error
+// (and is retried) instead of leaving a screen loading for ever. Uploads and other writes can take longer and aren't cut off.
+const NET_WAIT=30000;
+function netFetch(u,o){o=o||{};const m=(o.method||'GET').toUpperCase(),s=String(u&&u.url||u);
+  if(o.signal||!(m==='GET'||m==='HEAD'||s.includes('/auth/v1/'))||s.includes('/storage/v1/'))return fetch(u,o);
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),NET_WAIT);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t))}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+// This device becomes the account's device (other devices are signed out). Done alongside loading, not before it;
+// until it has worked, this device doesn't sign itself out when it sees another device's id.
+let DEVOK=false;
+async function claimDevice(){for(let i=0;i<4;i++){try{chk(await SB.from('profiles').update({device:DEVICE,device_at:new Date().toISOString()}).eq('id',UID));DEVOK=true;
+  try{await SB.auth.signOut({scope:'others'})}catch(e){}return}catch(e){await pause(2000*(i+1))}}}
+let STARTING=null,APPREADY=false;
 async function startApp(session){
-  UID=session.user.id;
+  if(STARTING)return STARTING;
+  STARTING=(async()=>{UID=session.user.id;
+  const slow=setTimeout(()=>{const p=$('#auth #amsg')||$('#auth p');if(p&&!$('#auth').hidden)p.textContent='Still loading… your connection seems slow. Hang on.'},8000);
+  const p0=$('#auth #amsg');if(p0&&!$('#auth').hidden)p0.textContent='Signing in… loading your courses.';
+  let err=null;
+  for(let i=0;i<3;i++){try{const r=await loadAccount();clearTimeout(slow);if(r==='kick')return;err=null;break}catch(e){err=e;if(i<2)await pause(1500*(i+1))}}
+  clearTimeout(slow);
+  if(err){STARTING=null;return renderLoadErr(session)}
+  APPREADY=true;swReg();save();
+  nextStep();shortcut();
+  // after the first screen is up, so they don't slow it down on a weak connection
+  MINE.forEach(id=>loadPQ(id).catch(()=>{}));
+  if(PENDING)push();
+  ensureSub().catch(()=>{});   // keep this device's reminders working (renewed after key changes, saved on the server)
+  setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
+  })();return STARTING}
+let MINE=[];
+async function loadAccount(){
+  // the courses this device studied last time start downloading now, alongside the profile
+  const L0=load();((L0.plan&&L0.plan.subs)||[]).forEach(id=>loadLessons(id,true).catch(()=>{}));
   const subsP=loadSubjects();subsP.catch(()=>{});   // the course list doesn't depend on the profile: fetch both at once
-  try{
+  {
     const r=chk(await SB.from('profiles').select('*').eq('id',UID).maybeSingle());PROFILE=r.data||{nickname:null,is_admin:false,state:{}};
     let own=false;try{own=localStorage.getItem(ownKey())==='1'}catch(e){}
-    if(PROFILE.device&&PROFILE.device!==DEVICE&&own){S=load();return kick()} // this device held the account, then someone signed in elsewhere: upload its progress, then sign out
-    if(PROFILE.device!==DEVICE){chk(await SB.from('profiles').update({device:DEVICE,device_at:new Date().toISOString()}).eq('id',UID));try{await SB.auth.signOut({scope:'others'})}catch(e){}}
+    if(PROFILE.device&&PROFILE.device!==DEVICE&&own){S=load();kick();return 'kick'} // this device held the account, then someone signed in elsewhere: upload its progress, then sign out
+    if(PROFILE.device!==DEVICE)claimDevice();else DEVOK=true;
     try{localStorage.setItem(ownKey(),'1')}catch(e){}
     ADMIN=!!PROFILE.is_admin;const L=load(),rs=PROFILE.state||{};
     // this device's copy and the server's are combined (never one replacing the other); then what's new here is uploaded
@@ -3440,16 +3479,18 @@ async function startApp(session){
     if(!S.rfix){Object.keys(S.runs||{}).forEach(k=>endRun(k));S.rfix=1;S.t=Date.now();try{localStorage.setItem(KEY+'-'+UID,JSON.stringify(S))}catch(e){}PENDING=true}
     await subsP;
     const mine=new Set(Object.keys(S.tp).map(k=>(SUBS.find(s=>k.startsWith(s.id+'u'))||{}).id).filter(Boolean).concat(S.plan.subs.filter(id=>SUBS.some(s=>s.id===id))));
-    loadFlags();await Promise.all([...mine].map(loadLessons).concat(ADMIN?[loadLessonIds()]:[]));
-  }catch(e){renderAuth('Could not load your account. Check your connection and refresh the page.');return}
-  swReg();save();
-  nextStep();shortcut();
-  // after the first screen is up, so they don't slow it down on a weak connection
-  if(PENDING)push();
-  ensureSub().catch(()=>{});   // keep this device's reminders working (renewed after key changes, saved on the server)
-  setInterval(()=>{if(!$('#home').hidden)renderHome()},5*60e3);setInterval(()=>{if(!document.hidden)checkDevice()},60e3);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(PENDING)push();checkDevice();if(!$('#home').hidden)renderHome()}});
+    MINE=[...mine];
+    loadFlags();await Promise.all(MINE.map(id=>loadLessons(id,true)).concat(ADMIN?[loadLessonIds()]:[]));
+  }
 }
+// Loading the account failed even after retrying: say so, with a way to try again (not the sign-in form, which
+// would look like a wrong password).
+function renderLoadErr(session){
+  $('#auth').innerHTML=`<h1>Stride</h1><div class="authbox"><div class="panel sent"><b>Couldn't load your account</b><p>You're signed in, but your courses didn't download. This is usually a weak or dropped connection. Check you're online, then try again.</p>
+  <button class="btn blue" id="lerr-retry">Try again</button><button class="linkb" id="lerr-out">Sign out</button></div></div>`;
+  $('#lerr-retry').onclick=()=>{$('#lerr-retry').disabled=true;$('#lerr-retry').textContent='Loading…';startApp(session)};
+  $('#lerr-out').onclick=async()=>{await signOutHere();location.reload()};
+  show('auth')}
 (async()=>{
   const H=new URLSearchParams(location.hash.slice(1)),Q=new URLSearchParams(location.search),RECOVERY=H.get('type')==='recovery';
   const LINKERR=H.get('error_description')||Q.get('error_description');
@@ -3457,20 +3498,20 @@ async function startApp(session){
   if(/^[a-z0-9]{6,20}$/.test(Q.get('ch')||'')){try{localStorage.setItem('stride-ch',Q.get('ch'))}catch(e){}try{Q.delete('ch');history.replaceState(null,'',location.pathname+(Q.toString()?'?'+Q:'')+location.hash)}catch(e){}}
   // The app's settings (/api/config) rarely change, so the copy saved last time is used straight away and refreshed in
   // the background (the server function can take a while to wake up). The first visit waits for it.
-  const fresh=fetch('/api/config').then(r=>r.json()).then(c=>{if(!c||!c.url||!c.anon)throw 0;try{localStorage.setItem('stride-cfg',JSON.stringify(c))}catch(e){}return c});
+  const fresh=(window.CFGP||fetch('/api/config')).then(r=>r.json()).then(c=>{if(!c||!c.url||!c.anon)throw 0;try{localStorage.setItem('stride-cfg',JSON.stringify(c))}catch(e){}return c});
   let saved=null;try{saved=JSON.parse(localStorage.getItem('stride-cfg')||'null')}catch(e){}
   try{const c=saved&&saved.url&&saved.anon?saved:await fresh;CFG=Object.assign({},c);
     if(c===saved)fresh.then(n=>{['vapid','google','ai'].forEach(k=>CFG[k]=n[k]??null)}).catch(()=>{});   // the same client; newer flags apply at once
-    SB=supabase.createClient(c.url,c.anon,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true}})}
+    SB=supabase.createClient(c.url,c.anon,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true},global:{fetch:netFetch}})}
   catch(e){$('#auth').innerHTML='<h1>Stride</h1><p>Could not start. Check your connection and refresh.</p>';return}
   let started=false;
   let recovering=RECOVERY;
   SB.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;started=true;setTimeout(renderNewPw,0);return}
-    if(session&&!started&&!recovering){started=true;setTimeout(()=>startApp(session),0)}});
+    if(session&&!recovering&&!APPREADY){started=true;setTimeout(()=>startApp(session),0)}});
   const {data}=await SB.auth.getSession();
   if(LINKERR){history.replaceState(null,'',location.pathname);if(!data.session){renderAuth(/expired|invalid/i.test(LINKERR)?'That link has expired or was already used. Sign in, or request a new link.':LINKERR,'in');return}}
   if(recovering){started=true;history.replaceState(null,'',location.pathname);renderNewPw();return}
-  if(data.session){if(!started){started=true;startApp(data.session)}}else renderAuth();
+  if(data.session){started=true;startApp(data.session)}else renderAuth();
   window.addEventListener('online',()=>{if(UID&&PENDING)push()});
   window.addEventListener('pagehide',()=>{if(R&&R.key&&!R.closed){snapRun();save()}if(QZ){quizSnap();save()}if(UID)push()});
 })();

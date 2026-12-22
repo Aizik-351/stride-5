@@ -44,6 +44,10 @@ Students can also create an account with an email and a password (typed twice), 
 
 If you later want confirmation links, turn **Confirm email** back on (after setting up email sending); the app handles both.
 
+**If students say they can't create an account:** check **Confirm email** first. If it is on but email sending isn't set up, sign-up stops with "Emails can't be sent to this address yet" or "Too many emails sent" (Supabase's built-in service sends only a few emails an hour). Turn it off, or set up SMTP as described above.
+
+**Slow connections:** the app is built to start quickly on weak mobile data. The sign-in library is served from this site (`public/vendor`), not another one. The app's settings are cached by Vercel. Nothing from another site holds up the first screen. A request that gets no answer is given up after 30 seconds and retried. If an account still can't load, the student sees **Couldn't load your account** with a **Try again** button, not the sign-in form.
+
 ## 3. Get a Claude API key (optional)
 
 The API key is optional. Without one, the site's AI features switch off and you add content by importing course files instead (see **Without the Claude API** below). You can add a key at any time to switch them back on.
