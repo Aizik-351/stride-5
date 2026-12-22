@@ -253,6 +253,13 @@ select created, status_code, content::text from net._http_response order by crea
 
 ## 9. Games, leagues and badges
 
+**XP** (set at the top of the state section of `public/index.html`: `XP_OK`, `XP_COMBO`, `XP_RETRY`, `XP_DONE`, `XP_PERFECT`, `XP_QUIZ_PASS`, `XP_GOAL`):
+- **Right answers:** 4 XP each; 6 XP on a roll (from the 3rd right answer in a row); 2 XP for getting it right on a second try.
+- **Lessons:** +10 XP for finishing a lesson (one with new facts), and +10 XP more for a perfect one (nothing wrong, nothing over time). Redoing a finished lesson earns neither.
+- **Topic quiz:** +30 XP the first time it's passed.
+- **Daily goal:** 60 XP (shown on home for students without a timetable).
+- Right answers in the daily challenge and friend challenges earn the same 4 XP. The speed round has its own small daily allowance.
+
 Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it is safe to run again). It adds weekly leagues, friend challenges and daily-challenge rankings. Until it's run, the rest of the app works as before: the leaderboard shows everyone in the category, challenge a friend and the daily rankings say "…aren't set up yet. Ask your admin to run supabase/fun.sql." The daily challenge itself and the speed round still work.
 
 - **Celebrations:** confetti after a lesson or a passed quiz, sounds, and a short vibration on each answer (a double buzz when wrong) on phones that support it. Students switch sounds and vibration on or off at the bottom of **My stats**. Confetti is skipped when the phone asks for reduced motion.
@@ -260,7 +267,7 @@ Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it
 - **Badges:** 19 to collect (streaks of 3, 7 and 30 days, 100/500/1,000 correct answers, mastered topics, a perfect lesson, 50 past questions, a night-owl and an early-bird lesson, a full week of study, a 20-answer speed round, 5 daily challenges, a defeated boss, a won friend challenge and a league promotion). New ones are announced on the results screen; all are shown in **My stats**.
 - **Weekly leagues:** Bronze, Silver, Gold, Sapphire and Diamond. Each Monday at 00:10 UTC, students are put into groups of up to 20 in their category and league. In each group the top fifth (1 to 5 students) who earned XP move up, and the bottom fifth (up to 5) and anyone who earned nothing move down. The **This week** leaderboard shows the student's group with the promotion and demotion zones, and the home screen tells them when they've moved.
 - **Play (home screen):**
-  - **Daily challenge:** the same 5 questions for everyone in a course today, from its lessons and past questions. One try a day, ranked by score then time, +2 XP per right answer.
+  - **Daily challenge:** the same 5 questions for everyone in a course today, from its lessons and past questions. One try a day, ranked by score then time, +4 XP per right answer.
   - **Speed round:** as many questions as possible in 60 seconds from topics the student has studied. +1 XP per right answer, up to 10 XP a day; the best score is kept.
   - **Mistake boss:** once a student has got 5 or more questions wrong this week, they can fight a "boss" made of those questions (up to 12). Each right answer takes off a hit point; beating it clears the week's mistakes and earns the Boss slayer badge.
   - **Challenge a friend**, two ways:
