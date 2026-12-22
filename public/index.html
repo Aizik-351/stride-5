@@ -936,7 +936,7 @@ async function shareLink(url,text){try{if(navigator.share){await navigator.share
 // Live challenge: up to 5 friends answer the same questions at the same time. Runs over Supabase Realtime (broadcast
 // messages and presence on a channel named after the game code); nothing is stored in the database. The host's phone
 // keeps the score and moves everyone on: a question ends when everyone has answered or its time is up.
-const LIVE_N=10,LIVE_COUNTS=[5,10,15,20,30,40],LIVE_MAX=5,LIVE_GAP=2400,LIVE_COUNT=3,liveCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const LIVE_N=10,LIVE_COUNTS=[5,10,15,20,30,40],LIVE_MAX=5,LIVE_GAP=2400,LIVE_COUNT=5,liveCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 let LV=null,CHMODE='live';
 const myNick=()=>PROFILE&&PROFILE.nickname||'Student';
 // the other players still in the game (L.pl holds everyone but me; players who left stay, marked, for the scores)
