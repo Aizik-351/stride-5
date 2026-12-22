@@ -504,7 +504,7 @@ async function imgData(f){const bmp=await createImageBitmap(f),k=Math.min(1,1600
 // XP for a correct answer (lessons, reviews, practice, topic quizzes, a theory question's final answer, the daily
 // challenge and friend challenges); +XP_COMBO from 3 right in a row (so 6 XP); a second try after a wrong answer earns
 // XP_RETRY. Finishing a lesson (one with new facts) adds XP_DONE, and a perfect run adds XP_PERFECT on top.
-const XP_OK=4,XP_COMBO=2,XP_RETRY=2,XP_DONE=10,XP_PERFECT=15,XP_QUIZ_PASS=30,XP_GOAL=60;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
+const XP_OK=4,XP_COMBO=2,XP_RETRY=2,XP_DONE=10,XP_PERFECT=10,XP_QUIZ_PASS=30,XP_GOAL=60;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
 const DEF={v:2,xp:0,goal:XP_GOAL,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},qr:0,qd:{},bdg:{},mst:{},fz:{g:[],u:{}},mw:{},boss:{},spd:{best:0,runs:0},dch:{}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 function merge(r){const s=Object.assign(fresh(),r);

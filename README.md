@@ -255,7 +255,7 @@ select created, status_code, content::text from net._http_response order by crea
 
 **XP** (set at the top of the state section of `public/index.html`: `XP_OK`, `XP_COMBO`, `XP_RETRY`, `XP_DONE`, `XP_PERFECT`, `XP_QUIZ_PASS`, `XP_GOAL`):
 - **Right answers:** 4 XP each; 6 XP on a roll (from the 3rd right answer in a row); 2 XP for getting it right on a second try.
-- **Lessons:** +10 XP for finishing a lesson (one with new facts), and +15 XP more for a perfect one (nothing wrong, nothing over time). Redoing a finished lesson earns neither.
+- **Lessons:** +10 XP for finishing a lesson (one with new facts), and +10 XP more for a perfect one (nothing wrong, nothing over time). Redoing a finished lesson earns neither.
 - **Topic quiz:** +30 XP the first time it's passed.
 - **Daily goal:** 60 XP (shown on home for students without a timetable).
 - Right answers in the daily challenge and friend challenges earn the same 4 XP. The speed round has its own small daily allowance.
