@@ -73,6 +73,12 @@ create table if not exists public.subjects (
 alter table public.subjects add column if not exists exam_date date;           -- deadline set by an admin
 alter table public.subjects add column if not exists session_min integer not null default 15;
 
+-- UTME and WAEC dates, set by an admin. Secondary students preparing for these exams get targets that finish by them.
+create table if not exists public.exams (
+  id text primary key check (id in ('utme', 'waec')),
+  date date
+);
+
 create table if not exists public.materials (
   id text primary key,
   subject_id text not null references public.subjects(id) on delete cascade,
@@ -131,7 +137,7 @@ create index if not exists chunks_mat on public.chunks (mat_id);
 do $$
 declare t text;
 begin
-  foreach t in array array['subjects','materials','lessons','images','pq','chunks'] loop
+  foreach t in array array['subjects','materials','lessons','images','pq','chunks','exams'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "read content" on public.%I', t);
     execute format('create policy "read content" on public.%I for select to authenticated using (true)', t);

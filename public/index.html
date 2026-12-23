@@ -199,6 +199,9 @@ textarea.thans{width:100%;min-height:150px;resize:vertical;margin-top:12px;font:
 .thpts{list-style:none;padding:0;margin:8px 0 0}.thpts li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.thpts li:last-child{border-bottom:0}
 .thpts .mk{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff}.thpts li.ok .mk{background:var(--ok)}.thpts li.no .mk{background:var(--bad)}
 .model{white-space:pre-line;margin:0}
+.abq .lbl{margin:16px 0 6px}.abq .lbl:first-child{margin-top:0}.radrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:0 12px}.abq label.chk small{display:block;color:var(--mute)}.wkchips{display:flex;flex-wrap:wrap;gap:6px}.wkchips .chip{min-height:38px;padding:4px 12px;font-size:14px}
+.cset{margin:0 0 6px 34px;padding:4px 0 12px 12px;border-left:3px solid var(--line)}.cset .lbl{margin:10px 0 6px;font-size:14px}.cset .chips{display:flex;flex-wrap:wrap;gap:6px}.cset .chip{min-height:38px;padding:4px 12px;font-size:14px}.cset .help{margin:6px 0 0}
+.tdet{margin-top:10px}.tdet summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:36px;display:flex;align-items:center}.tdet label.chk{padding:6px 0}.termh{margin:10px 18px 4px;font-weight:800;color:var(--mute)}
 .exbox{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}.exbox .lbl{font-weight:800;font-size:14px}.exbox label.chk{padding:8px 0}.exbox label.chk small{display:block;color:var(--mute)}.exbox .exown{padding:4px 0 2px 34px}.exbox .help{margin:6px 0 0}
 .trow{padding:12px 0;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}.trow b{font:600 17px Fredoka,sans-serif}.trow p{margin:2px 0 0}.trow .warnt{color:var(--bad);font-weight:700}
 .keys code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;margin:4px 0 10px;font-size:13px;word-break:break-all}
@@ -382,6 +385,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 <div class="app">
 <section id="auth" class="gate"><h1>Stride</h1><p>Loading…</p></section>
 <section id="nick" hidden></section>
+<section id="about" hidden></section>
 <main id="home" hidden></main>
 <section id="subj" hidden></section>
 <section id="pqsel" hidden></section>
@@ -505,13 +509,13 @@ async function imgData(f){const bmp=await createImageBitmap(f),k=Math.min(1,1600
 // challenge and friend challenges); +XP_COMBO from 3 right in a row (so 6 XP); a second try after a wrong answer earns
 // XP_RETRY. Finishing a lesson (one with new facts) adds XP_DONE, and a perfect run adds XP_PERFECT on top.
 const XP_OK=4,XP_COMBO=2,XP_RETRY=2,XP_DONE=10,XP_PERFECT=10,XP_QUIZ_PASS=30,XP_GOAL=60;   // XP_QUIZ_PASS: bonus the first time a topic quiz is passed
-const DEF={v:2,xp:0,goal:XP_GOAL,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},qr:0,qd:{},bdg:{},mst:{},fz:{g:[],u:{}},mw:{},boss:{},spd:{best:0,runs:0},dch:{}};
+const DEF={v:2,xp:0,goal:XP_GOAL,streak:0,best:0,last:null,n:0,cur:null,hist:{},tp:{},custom:[],subjects:[],tm:{e:[0,0],m:[0,0],h:[0,0]},wk:null,wxp:0,t:0,plan:{subs:[],tt:{},remind:false,own:{},prof:null,cs:{}},um:{},day:{d:null,u:{}},tmet:{},tdays:0,pqs:{},quiz:{},xn:{},runs:{},st:{d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},qr:0,qd:{},bdg:{},mst:{},fz:{g:[],u:{}},mw:{},boss:{},spd:{best:0,runs:0},dch:{}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 function merge(r){const s=Object.assign(fresh(),r);
   if(!(s.goal>XP_GOAL))s.goal=XP_GOAL;   // the daily XP goal went from 30 to 60 when XP per answer doubled
   // study time: one total per day, plus all-time and best day/week. Older saves start all-time from per-topic minutes.
   if(!r||!r.st)s.st.tot=Math.round(Object.values(s.um||{}).reduce((a,b)=>a+(+b||0),0)*10)/10;
-  s.st=Object.assign({d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},s.st);s.tm=Object.assign({e:[0,0],m:[0,0],h:[0,0]},s.tm);s.plan=Object.assign({subs:[],tt:{},remind:false,own:{}},s.plan);s.plan.own=s.plan.own||{};s.um=s.um||{};s.day=s.day||{d:null,u:{}};s.tmet=s.tmet||{};s.pqs=s.pqs||{};s.quiz=s.quiz||{};s.runs=s.runs||{};s.qd=s.qd||{};s.bdg=s.bdg||{};s.mst=s.mst||{};s.fz=Object.assign({g:[],u:{}},s.fz);s.mw=s.mw||{};s.boss=s.boss||{};s.spd=Object.assign({best:0,runs:0},s.spd);s.dch=s.dch||{};return s}
+  s.st=Object.assign({d:{},tot:0,bd:{d:null,m:0},bw:{w:null,m:0}},s.st);s.tm=Object.assign({e:[0,0],m:[0,0],h:[0,0]},s.tm);s.plan=Object.assign({subs:[],tt:{},remind:false,own:{},prof:null,cs:{}},s.plan);s.plan.own=s.plan.own||{};s.plan.cs=s.plan.cs||{};s.um=s.um||{};s.day=s.day||{d:null,u:{}};s.tmet=s.tmet||{};s.pqs=s.pqs||{};s.quiz=s.quiz||{};s.runs=s.runs||{};s.qd=s.qd||{};s.bdg=s.bdg||{};s.mst=s.mst||{};s.fz=Object.assign({g:[],u:{}},s.fz);s.mw=s.mw||{};s.boss=s.boss||{};s.spd=Object.assign({best:0,runs:0},s.spd);s.dch=s.dch||{};return s}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY+'-'+UID));if(r&&r.v)return merge(r)}catch(e){}return fresh()}
 let NOTES={};   // extra notes per prepared level: "<unit id>-L<level>" -> Markdown
 let FORMS={};   // formula list per prepared level: "<unit id>-L<level>" -> [{name, formula, where}]
@@ -561,7 +565,9 @@ async function putMat(id,sid,name,text){chk(await SB.from('materials').upsert({i
 async function getMat(id){let t=null;try{t=localStorage.getItem('stride-mat-'+id)}catch(e){}if(t)return t;try{const r=chk(await SB.from('materials').select('text').eq('id',id).maybeSingle());t=r.data?r.data.text:'';try{localStorage.setItem('stride-mat-'+id,t)}catch(e){}}catch(e){}return t||''}
 async function saveSubj(s){chk(await SB.from('subjects').upsert({id:s.id,title:s.title,cat:s.cat,color:s.color,units:s.units,mats:s.mats,exam_date:s.exam_date||null,session_min:s.session_min||15}))}
 async function putLesson(k,sid,fs){chk(await SB.from('lessons').upsert({id:k,subject_id:sid,f:fs}));LES[k]=fs;LESIDS.add(k)}
-async function loadSubjects(){const r=chk(await SB.from('subjects').select('*').order('created_at'));SUBS=r.data||[]}
+async function loadSubjects(){const [r]=await Promise.all([SB.from('subjects').select('*').order('created_at'),loadExams()]);chk(r);SUBS=r.data||[]}
+// UTME and WAEC dates (a missing table, before supabase/schema.sql is re-run, just means no dates)
+async function loadExams(){try{const r=await SB.from('exams').select('id,date');if(!r.error){EXAMS={};(r.data||[]).forEach(x=>{if(x.date)EXAMS[x.id]=x.date})}}catch(e){}}
 // A course's lessons and pictures, fetched at the same time; its past questions start downloading too, but
 // aren't waited for (home doesn't need them, and everything that does waits for loadPQ itself).
 const LOADING={};
@@ -623,14 +629,35 @@ const uProg=(s,u)=>{const n=uSess(u);if(!n)return 0;const [t,d]=uItems(s,u);retu
 const uStart=(s,u)=>S.day&&S.day.d===today()&&S.day.sp0&&(u.id in S.day.sp0)?S.day.sp0[u.id]:uProg(s,u);   // covered at the start of today
 const uDone=(s,u,excl)=>Math.floor((excl?uStart(s,u):uProg(s,u))+1e-9);
 const sTotal=s=>s.units.reduce((n,u)=>n+uSess(u),0);
-const sRemain=(s,excl)=>Math.max(0,s.units.reduce((n,u)=>n+uSess(u)-(excl?uStart(s,u):uProg(s,u)),0));
+const tTotal=s=>tUnits(s).reduce((n,u)=>n+uSess(u),0);   // sessions in what the targets cover (this term's topics for school)
+const sRemain=(s,excl)=>Math.max(0,tUnits(s).reduce((n,u)=>n+uSess(u)-(excl?uStart(s,u):uProg(s,u)),0));
 function markStart(ids){const k=today();if(!S.day||S.day.d!==k)S.day={d:k,u:{},sp0:{}};S.day.sp0=S.day.sp0||{};ids.forEach(id=>{if(id in S.day.sp0)return;const t=byId(id);if(t&&t.unit&&!t.sub.builtin)S.day.sp0[id]=uProg(t.sub,t.unit)})}
 const dow=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
 const onDay=(sid,k)=>{const r=S.plan.tt[dow(k)];return !!(r&&r.on&&(!r.subs||r.subs.includes(sid)))};
 const planSubs=()=>SUBS.filter(s=>S.plan.subs.includes(s.id));
 // A course's exam time: the student's own date if they chose one, otherwise the admin's preset.
 const ownEx=s=>(S.plan&&S.plan.own&&S.plan.own[s.id])||null;
-const exDate=s=>ownEx(s)||s.exam_date||null;
+// The student's study profile (answers to "How I study") and per-course settings.
+// prof: {sec: secondary school?, cls: class, why: 'exam'|'school'|'fun', ex: 'utme'|'waec'|'both', sch: school exam date, extras: game extras on?}
+// cs[course id]: {lv: 'beg'|'int'|'exp', why: overrides prof.why for this course, topics: [unit ids] this term (school)}
+let EXAMS={};   // UTME and WAEC dates set by an admin: {utme: 'YYYY-MM-DD', waec: ...}
+const EXN={utme:'UTME',waec:'WAEC'},LVN={beg:'Beginner',int:'Intermediate',exp:'Expert'};
+const prof=()=>S.plan&&S.plan.prof||null;
+const cset=s=>(S.plan.cs&&S.plan.cs[s.id])||{};
+function setC(sid,o){S.plan.cs=S.plan.cs||{};S.plan.cs[sid]=Object.assign({},S.plan.cs[sid],o);save()}
+const cWhy=s=>cset(s).why||(prof()&&prof().why)||null;
+const cLv=s=>cset(s).lv||'beg';
+const schDate=()=>prof()&&prof().sch||null;
+// The units the targets cover: for school, the topics picked for this term (all of them if none are picked).
+const tUnits=s=>{const t=cset(s).topics;if(cWhy(s)==='school'&&Array.isArray(t)&&t.length){const k=new Set(t),u=s.units.filter(x=>k.has(x.id));if(u.length)return u}return s.units};
+// The deadline that comes from why the student takes the course: none for fun, their school exam for school,
+// the nearest of the UTME/WAEC dates (set by an admin) for secondary exam students, else the course's own preset.
+function goalEx(s){const w=cWhy(s),p=prof()||{};
+  if(w==='fun')return{d:null,src:'fun'};
+  if(w==='school')return{d:schDate(),src:'school'};
+  if(w==='exam'&&p.sec&&p.ex){const ds=(p.ex==='both'?['utme','waec']:[p.ex]).filter(k=>EXAMS[k]&&EXAMS[k]>today()).sort((a,c)=>EXAMS[a]<EXAMS[c]?-1:1);if(ds.length)return{d:EXAMS[ds[0]],src:ds[0]}}
+  return{d:s.exam_date||null,src:'course'}}
+const exDate=s=>ownEx(s)||goalEx(s).d||null;
 const activeS=s=>{const e=exDate(s);return !!e&&e>today()};
 // Days from a date (default today) to a course's exam: 0 on the day, null without an exam date or once it has passed.
 const exDays=(s,from)=>{const e=exDate(s),k=from||today();if(!e||e<k)return null;const [a,b,c]=e.split('-').map(Number),[x,y,z]=k.split('-').map(Number);return Math.round((Date.UTC(a,b-1,c)-Date.UTC(x,y-1,z))/864e5)};
@@ -643,15 +670,15 @@ function loadBy(s,date){const rem=Math.ceil(sRemain(s,false)-1e-6),d=date&&date>
 const wksTo=date=>{const n=Math.round((Date.parse(date)-Date.parse(today()))/864e5);return n<14?`${n} day${n===1?'':'s'}`:`about ${Math.round(n/7)} weeks`};
 function sTarget(s,k,rem){if(!activeS(s)||!onDay(s.id,k)||rem<.01)return 0;const d=daysLeft(s,k);return d?Math.ceil(rem/d-1e-9):Math.ceil(rem)}
 // Today's target and progress, in sessions of content. tm = sessions due today, dm = sessions covered today.
-function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s=>{const tgt=sTarget(s,k,sRemain(s,true)),done=s.units.reduce((n,u)=>n+Math.max(0,uProg(s,u)-uStart(s,u)),0);const dn=Math.min(done,tgt);return{s,tgt,done:dn,left:tgt?Math.max(0,Math.ceil(tgt-dn-1e-6)):0}});
+function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s=>{const tgt=sTarget(s,k,sRemain(s,true)),done=tUnits(s).reduce((n,u)=>n+Math.max(0,uProg(s,u)-uStart(s,u)),0);const dn=Math.min(done,tgt);return{s,tgt,done:dn,left:tgt?Math.max(0,Math.ceil(tgt-dn-1e-6)):0}});
   const tm=rows.reduce((n,r)=>n+r.tgt,0),dm=Math.round(rows.reduce((n,r)=>n+r.done,0)*100)/100;return{rows,tm,dm,pct:tm?Math.min(1,dm/tm):1,left:rows.reduce((n,r)=>n+r.left,0),mins:rows.reduce((n,r)=>n+r.tgt*sLen(r.s),0)}}
 function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem={};subs.forEach(s=>rem[s.id]=sRemain(s,true));
   for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m){out[k]={m,mins,t:r&&r.time||null};
     // the nearest exams from that day, for the reminders' countdown
     const x=subs.map(s=>({n:s.title,d:exDays(s,k)})).filter(e=>e.d!=null).sort((a,b)=>a.d-b.d).slice(0,2);if(x.length)out[k].x=x}}return out}
 function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
-function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=r.s.units.find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
-  for(const s of planSubs()){const u=s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
+function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=tUnits(r.s).find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
+  for(const s of planSubs()){const u=tUnits(s).find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6)||s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
 function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&R.lt)R.tm[prev.t.id]=(R.tm[prev.t.id]||0)+Math.min(now-R.lt,prev.q&&prev.q.k==='th'?1200000:180000);R.lt=now;R.pi=R.i}
 function credit(){if(!R)return false;const k=today();if(!S.day||S.day.d!==k)S.day={d:k,u:{},sp0:{}};
   let addM=0;Object.entries(R.tm||{}).forEach(([tid,ms])=>{const m=Math.round(ms/6000)/10;if(m<=0)return;addM+=m;S.um[tid]=Math.round(((S.um[tid]||0)+m)*10)/10;S.day.u[tid]=Math.round(((S.day.u[tid]||0)+m)*10)/10});R.tm={};logStudy(k,addM);
@@ -1196,7 +1223,7 @@ async function shareRecap(){const c=recapCanvas(),blob=await canvasBlob(c,.92);i
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stride-my-week.jpg';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Picture saved. Share it from your downloads.')}
 
 /* ---------- screens ---------- */
-const SCREENS=['auth','nick','home','subj','pqsel','admin','board','plan','rev','qz','reg','stu','lesson','done','mystats','xn','play'];
+const SCREENS=['auth','nick','about','home','subj','pqsel','admin','board','plan','rev','qz','reg','stu','lesson','done','mystats','xn','play'];
 function show(id){SCREENS.forEach(x=>$('#'+x).hidden=x!==id);if(id==='lesson')$('#toast').hidden=true;window.scrollTo(0,0)}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4800)}
 function loading(on,m){$('#load').hidden=!on;if(m)$('#loadtxt').textContent=m}
@@ -1238,6 +1265,7 @@ function renderHome(){
   </section>
   ${studyCard()}
   ${targetBanner(tp)}
+  ${planSubs().some(s=>cWhy(s)==='school'&&!ownEx(s)&&schDate()&&schDate()<=d)?'<div class="rev"><p><b>Your school exam date has passed.</b> Set the date of your next one and pick the topics for next term.</p><button class="btn sun" data-reg="1">Next term</button></div>':''}
   ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
   ${installCard()}
   ${S.plan.subs.length&&!Object.values(S.plan.tt).some(r=>r&&r.on)?`<div class="rev"><p><b>Set up your timetable.</b> Choose your study days, or let the app create a timetable for you.</p><button class="btn sun" data-plan="1">Set up</button></div>`:''}
@@ -1292,7 +1320,7 @@ function renderSubj(id){
   ${s.builtin?`<div class="panel" style="margin-bottom:6px"><b>${ln} of ${tot} items learned</b><span class="prog" style="margin-top:8px"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></div>`:(()=>{const tot2=sTotal(s),dn=s.units.reduce((n,u)=>n+uDone(s,u,false),0),inPlan=S.plan.subs.includes(s.id);
     return `<div class="panel" style="margin-bottom:6px"><b>${dn} of ${tot2} sessions done</b> <small style="color:var(--mute)">(about ${sLen(s)} min each)</small><span class="prog" style="margin:8px 0"><i style="width:${Math.round(100*dn/Math.max(1,tot2))}%"></i></span><p class="help" style="margin:0 0 10px">Topics mastered: ${s.units.filter(u=>quizPassed(u.id)).length} of ${s.units.length}</p>${(n=>n==null?'':`<p class="exline${n<=14?' soon':''}"><b>${exTxt(n)}</b>${n?` · ${fmtDate(exDate(s))}`:' · good luck!'}</p>`)(exDays(s))}<p class="help" style="margin:0 0 10px">${finishText(s)}</p><button class="btn ${inPlan?'ghost':'blue'}" id="togPlan" style="width:100%">${inPlan?'Edit my timetable':'Register this course'}</button>${s.units.some(u=>fxHas(unitT(s,u)))||(AION()&&s.units.length)?'<button class="btn ghost" id="fxSub" style="width:100%;margin-top:10px">Download formulas (PDF)</button>':''}</div>`})()}
   <div id="pqarea">${pqPanel(s)}</div>
-  <h2>Units from the syllabus</h2>${s.builtin?'':`<div class="viewtog" role="tablist" aria-label="Show topics as"><button role="tab" data-view="map" class="${mapOn?'on':''}" aria-selected="${mapOn}">Map</button><button role="tab" data-view="list" class="${mapOn?'':'on'}" aria-selected="${!mapOn}">List</button></div>`}${mapOn?courseMap(s):`<div class="tgrid">${s.units.map(u=>tcard(unitT(s,u))).join('')}</div>`}
+  <h2>Units from the syllabus</h2>${s.builtin?'':`<div class="viewtog" role="tablist" aria-label="Show topics as"><button role="tab" data-view="map" class="${mapOn?'on':''}" aria-selected="${mapOn}">Map</button><button role="tab" data-view="list" class="${mapOn?'':'on'}" aria-selected="${!mapOn}">List</button></div>`}${mapOn?courseMap(s):unitGrid(s)}
   ${s.builtin?'<p class="sync">This is a built-in sample subject.</p>':ADMIN?'<div style="margin:18px 14px"><button class="btn ghost" id="toAdmin" style="width:100%">Manage this subject in Admin</button></div>':''}`;
   $('#sback').onclick=goHome;
   bindPQ(s);
@@ -1308,6 +1336,10 @@ function renderAdmin(){
   if(!ADMIN)return goHome();
   $('#admin').innerHTML=`<div class="subhead"><button class="back" id="aback" aria-label="Back">${BACK}</button><h1>Admin</h1></div>
   <div style="margin:0 14px 14px"><button class="btn blue" id="toStu" style="width:100%">Students and activity</button></div>
+  <h2>UTME and WAEC dates</h2><form class="panel" id="exf"><p class="help">Secondary students preparing for these exams get daily targets that finish their courses before the date you set here.</p>
+   <div class="field"><label for="exu">UTME date</label><input type="date" class="txt" id="exu" value="${EXAMS.utme||''}"></div>
+   <div class="field"><label for="exw">WAEC date</label><input type="date" class="txt" id="exw" value="${EXAMS.waec||''}"></div>
+   <button class="btn blue">Save dates</button></form>
   <p class="sync" style="margin:0 18px 14px">Only admins can see this page. Subjects, materials and prepared lessons here are shared with every student.${AION()?'':' AI is switched off (no Claude API key is set), so lessons and past questions come from imported course files.'}</p>
   <div class="admsearch" id="admsearch" hidden><input class="txt" id="admq" type="search" autocomplete="off" placeholder="Search subjects by name or category" aria-label="Search subjects" aria-describedby="admqn"><p class="help" id="admqn" aria-live="polite"></p></div>
   <div id="addsec"><h2 style="margin-top:6px">Add a subject</h2>
@@ -1324,7 +1356,7 @@ function renderAdmin(){
   ${importPanel()}
   <h2>Reminder setup</h2><div class="panel keys">${CFG.vapid?'<p class="help" style="margin:0">Phone reminders are set up. Students can turn them on from My study plan.</p>':`<p class="help">Reminders need three settings in Vercel. Generate them here, copy each into Vercel (Settings → Environment Variables), then redeploy. The README explains each step.</p><button class="btn blue" id="genKeys" style="width:100%">Generate reminder keys</button><div id="keysOut"></div>`}</div>`;
   const gk=$('#genKeys');if(gk)gk.onclick=genKeys;
-  $('#aback').onclick=goHome;$('#toStu').onclick=renderStudents;$('#impgo').onclick=runImport;$('#impprompt').onclick=()=>exportForAI(null);
+  $('#aback').onclick=goHome;$('#toStu').onclick=renderStudents;$('#exf').onsubmit=saveExams;$('#impgo').onclick=runImport;$('#impprompt').onclick=()=>exportForAI(null);
   $('#addf').onsubmit=async e=>{e.preventDefault();await createSubject($('#an').value.trim(),$('#ac').value.trim(),$('#as')?[...$('#as').files]:[],$('#ap').value.trim(),[...$('#am').files])};
   const q=$('#admq');q.value=ADMQ;q.oninput=()=>{ADMQ=q.value;filterAdmin()};
   renderAdminList();show('admin');
@@ -1742,6 +1774,7 @@ async function startTopic(id,again,practice){
   if(!again&&!practice){const run=getRun(id);if(run)return askResume(run,`You're ${runPct(run)}% through a lesson on ${esc(t.title)}.`,()=>resumeRun(id,run),()=>{dropRun(id);startTopic(id)})}
   if(!again&&!practice&&((quizReady(t)&&!quizPassed(t.id))||(S.runs&&S.runs['qz|'+t.id]))){await loadPQ(t.sub.id).catch(()=>{});return renderQuizIntro(t.id)}
   const p=P(t.id);S.cur=t.id;advance(t);
+  if(!again&&!practice&&offerCheck(t))return;
   if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){if(p.lvl>1&&askRedo(t,`Level ${p.lvl} isn't ready yet. Check back soon. Meanwhile, you can go over what you've done.`))return;
     toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
   if(t.custom&&!t.levels[p.lvl-1]&&!again){try{const k=t.id+'-L'+p.lvl;let lv=t.unit?await fetchGen(k):null;
@@ -3093,22 +3126,121 @@ function renderReg(onb){
   ${cats.length?`<h2 style="margin-top:4px">Your category</h2><p class="sync" style="margin:-4px 18px 10px">You'll see courses for this category, and you're ranked against other students in it on the leaderboard.</p>
   <div class="panel"><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${cats.map(c=>`<button class="chip${c===my?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
   ${my?`<h2>Courses in ${esc(my)}</h2><p class="sync" style="margin:-4px 18px 10px">Register as many as you need. Only registered courses appear in your lessons, timetable and targets.</p>
-  <div class="panel">${list.length?list.map(s=>{const est=s.exam_date&&activeS(s)?'':'';return `<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>`}).join(''):'<p class="help" style="margin:0">No courses in this category yet.</p>'}</div>`:'<p class="sync">Pick your category to see its courses.</p>'}`
+  <div class="panel">${list.length?list.map(s=>{const est=s.exam_date&&activeS(s)?'':'';return `<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?cSetHtml(s):''}`}).join(''):'<p class="help" style="margin:0">No courses in this category yet.</p>'}</div>`:'<p class="sync">Pick your category to see its courses.</p>'}`
   :'<p class="sync">No courses have been added yet. Check back soon.</p>'}
+  ${my&&planSubs().some(s=>cWhy(s)==='school')?`<h2>Your school exam</h2><div class="panel">${schPick(schDate(),'rgsch')}</div>`:''}
   <div style="margin:18px 14px;display:grid;gap:10px"><button class="btn blue" id="regdone">${onb?(S.plan.subs.length?'Continue':'Skip for now'):'Done'}</button></div>`;
   const gb=$('#gback');if(gb)gb.onclick=goHome;
   $('#reg').querySelectorAll('[data-cat]').forEach(b=>b.onclick=async()=>{if(b.dataset.cat===PROFILE.category)return;try{await setCategory(b.dataset.cat);keepScroll(()=>renderReg(onb))}catch(e){toast(errMsg(e))}});
   $('#reg').querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const id=c.dataset.rc;S.plan.subs=c.checked?[...new Set([...S.plan.subs,id])]:S.plan.subs.filter(x=>x!==id);
-    if(c.checked&&!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save();$('#regdone').textContent=onb?(S.plan.subs.length?'Continue':'Skip for now'):'Done'});
+    if(c.checked&&!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save();keepScroll(()=>renderReg(onb))});
+  bindCSet($('#reg'),()=>keepScroll(()=>renderReg(onb)));bindSch($('#reg'),'rgsch',d=>{S.plan.prof=Object.assign({},prof(),{sch:d});save();keepScroll(()=>renderReg(onb))});
   $('#regdone').onclick=()=>{if(onb&&S.plan.subs.length)renderPlan(true);else goHome()};
   show('reg');
 }
-function nextStep(){if(!PROFILE.nickname)return renderNick(false);if(!PROFILE.category&&SUBS.length)return renderReg(true);goHome()}
+/* ---------- how I study: the student's goal, class and level, which set how the app plans their study ---------- */
+const CLASSES=['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'],WKS=[2,4,6,8,10,12];
+const exName=p=>p&&p.ex==='both'?'UTME and WAEC':p&&EXN[p.ex]||'UTME or WAEC';
+function profTxt(p){if(!p||!p.why)return 'Not answered yet. Your answers set your daily targets and deadlines.';const a=[];if(p.sec&&p.cls)a.push(p.cls);
+  a.push(p.why==='exam'?(p.sec?`Preparing for ${exName(p)}`:'Preparing for an exam'):p.why==='school'?`Studying for school${p.sch?`, exam on ${fmtDate(p.sch)}`:''}`:'Studying for fun');
+  a.push(p.extras?'Game extras on':'Game extras off');return a.join(' · ')}
+function cInfo(s){const w=cWhy(s),a=[LVN[cLv(s)]];if(w)a.push(w==='exam'?`For ${prof()&&prof().sec?exName(prof()):'an exam'}`:w==='school'?'For school':'For fun');
+  if(w==='school'){const n=tUnits(s).length;if(n<s.units.length)a.push(`${n} of ${s.units.length} topics this term`)}return a.join(' · ')}
+// A school exam date: pick the day, or roughly how many weeks away it is.
+function schPick(v,id){return `<input type="date" class="txt" id="${id}" value="${v||''}" min="${addDays(today(),1)}" aria-label="School exam date" style="max-width:220px">
+  <p class="help" style="margin:10px 0 6px">Not sure of the date? Pick roughly how far away it is:</p><div class="chips wkchips">${WKS.map(w=>`<button type="button" class="chip" data-wk="${w}">${w} weeks</button>`).join('')}</div>
+  ${v?`<p class="help" style="margin:10px 0 0">${v>today()?`Set to <b>${fmtDate(v)}</b>, ${wksTo(v)} from now.`:`<b class="warnt">${fmtDate(v)} has passed.</b> Pick the date of your next school exam.`}</p>`:''}`}
+function bindSch(root,id,set){const i=root.querySelector('#'+id);if(!i)return;
+  i.onchange=()=>{if(!i.value)return;if(i.value<=today()){toast('Choose a date after today.');i.value='';return}set(i.value)};
+  i.parentElement.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>set(addDays(today(),7*b.dataset.wk)))}
+function renderAbout(onb){
+  const A=Object.assign({},prof()||{});delete A.skip;
+  const rad=(k,opts,cur)=>`<div class="radrow">${opts.map(([v,l])=>`<label class="chk"><input type="radio" name="${k}" value="${v}" ${cur===v?'checked':''}><span><b>${l}</b></span></label>`).join('')}</div>`;
+  const draw=()=>{const ex=A.extras!=null?A.extras:A.why!=='exam';
+    const whys=[['exam',A.sec?'For UTME or WAEC':'For an exam',A.sec?'Straight to the point: daily targets that finish every topic before your exam.':'Daily targets that finish each course before its exam.'],
+      ['school','For school','Just the topics you\'re doing this term, finished before your school exam.'],['fun','Just for fun','Learn at your own pace, with no deadline.']];
+    $('#about').innerHTML=`<div class="subhead">${onb?'':`<button class="back" id="abback" aria-label="Back">${BACK}</button>`}<h1>${onb?'Tell us how you study':'How I study'}</h1></div>
+    <p class="sync" style="margin:0 18px 12px">Your answers set how Stride plans your study. You can change them any time in My study plan.</p>
+    <div class="panel abq">
+    <span class="lbl">Are you in secondary school?</span>${rad('sec',[[true,'Yes'],[false,'No']],A.sec)}
+    ${A.sec!=null?`<span class="lbl">Why are you studying?</span><div role="radiogroup">${whys.map(([v,b,s])=>`<label class="chk"><input type="radio" name="why" value="${v}" ${A.why===v?'checked':''}><span><b>${b}</b><small>${s}</small></span></label>`).join('')}</div>`:''}
+    ${A.why==='exam'&&A.sec?`<span class="lbl">Which exam?</span>${rad('ex',[['utme','UTME'],['waec','WAEC'],['both','Both']],A.ex)}<p class="help">${['utme','waec'].map(k=>`${EXN[k]}: ${EXAMS[k]&&EXAMS[k]>today()?fmtDate(EXAMS[k]):'date not set yet'}`).join(' · ')}. Stride sets these dates for you, so your targets finish in time.</p>`:''}
+    ${A.why==='school'?`<span class="lbl">When is your school exam?</span>${schPick(A.sch,'absch')}`:''}
+    ${A.sec&&A.why?`<label class="lbl" for="abcls">What class are you in?</label><select class="txt" id="abcls"><option value="">Choose your class</option>${CLASSES.map(c=>`<option${A.cls===c?' selected':''}>${c}</option>`).join('')}</select>`:''}
+    ${A.why?`<span class="lbl">Extra game features</span>${rad('extras',[[true,'On'],[false,'Off']],ex)}<p class="help">New game-style extras, such as weekly quests and the on-fire meter in lessons. Lessons, XP, streaks and the Play section stay the same either way.</p>`:''}
+    ${A.why==='school'?'<p class="help">Next, you\'ll pick the topics you\'re doing this term for each course.</p>':''}
+    </div>
+    <div style="margin:18px 14px;display:grid;gap:10px"><button class="btn blue" id="absave">${onb?'Continue':'Save'}</button>${onb?'<button class="btn ghost" id="abskip">Skip for now</button>':''}</div>`;
+    const R0=$('#about');
+    R0.querySelectorAll('input[type=radio]').forEach(i=>i.onchange=()=>{const v=i.value==='true'?true:i.value==='false'?false:i.value;A[i.name]=v;
+      if(i.name==='sec'&&!v){delete A.ex;delete A.cls;if(A.why==='exam')delete A.extras}
+      if(i.name==='why')delete A.extras;keepScroll(draw)});
+    const cl=$('#abcls');if(cl)cl.onchange=()=>{A.cls=cl.value||undefined};
+    bindSch(R0,'absch',d=>{A.sch=d;keepScroll(draw)});
+    const bk=$('#abback');if(bk)bk.onclick=()=>renderPlan();
+    const sk=$('#abskip');if(sk)sk.onclick=()=>{S.plan.prof={skip:1};save();nextStep()};
+    $('#absave').onclick=()=>{
+      const miss=A.sec==null?'Say whether you\'re in secondary school.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&A.sec&&!A.ex?'Choose UTME, WAEC or both.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':A.sec&&!A.cls?'Choose your class.':'';
+      if(miss){toast(miss);return}
+      A.extras=ex;if(!A.sec){delete A.cls;delete A.ex}if(A.why!=='exam')delete A.ex;
+      S.plan.prof=A;save();
+      if(onb)return SUBS.length?renderReg(true):goHome();
+      renderPlan();toast('Saved. Your targets now follow your answers.')}};
+  draw();show('about');
+}
+// A registered course's own settings: the student's level, why they take it, and (for school) this term's topics.
+function cSetHtml(s){const c=cset(s),w=cWhy(s),lv=cLv(s),p=prof()||{},tu=new Set(c.topics||[]);
+  const ch=(attr,v,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${attr}="${s.id}|${v}" aria-pressed="${on}">${l}</button>`;
+  const n=s.units.filter(u=>tu.has(u.id)).length;
+  return `<div class="cset"><span class="lbl">Your level in ${esc(s.title)}</span><div class="chips">${Object.entries(LVN).map(([v,l])=>ch('clv',v,l,lv===v)).join('')}</div>
+  <p class="help">${lv==='beg'?'You start every topic from the basics.':`Each new topic starts with the option of a short check: pass it to skip ${lv==='exp'?'the first two levels':'level 1'}.`}</p>
+  <span class="lbl">Studying it for</span><div class="chips">${[['exam',p.sec?'UTME/WAEC':'An exam'],['school','School'],['fun','Fun']].map(([v,l])=>ch('cwhy',v,l,w===v)).join('')}</div>
+  ${w==='school'?`<details class="tdet"${n?'':' open'}><summary data-tsum="${s.id}">${n?`${n} of ${s.units.length} topics this term`:'Pick the topics you\'re doing this term'}</summary>
+  <p class="help">Daily targets cover only these. You can still open any topic. Tick none to cover the whole course.</p>
+  ${s.units.map(u=>`<label class="chk"><input type="checkbox" data-tu="${s.id}|${u.id}" ${tu.has(u.id)?'checked':''}><span>${esc(u.name)}</span></label>`).join('')}</details>`:''}</div>`}
+function bindCSet(root,redraw){
+  root.querySelectorAll('[data-clv]').forEach(b=>b.onclick=()=>{const [id,v]=b.dataset.clv.split('|');setC(id,{lv:v});redraw()});
+  root.querySelectorAll('[data-cwhy]').forEach(b=>b.onclick=()=>{const [id,v]=b.dataset.cwhy.split('|');setC(id,{why:v});redraw()});
+  root.querySelectorAll('[data-tu]').forEach(c=>c.onchange=()=>{const [id,uid]=c.dataset.tu.split('|'),s=SUBS.find(x=>x.id===id);if(!s)return;
+    let t=new Set(cset(s).topics||[]);if(c.checked)t.add(uid);else t.delete(uid);t=s.units.map(u=>u.id).filter(x=>t.has(x));setC(id,{topics:t});
+    const sm=root.querySelector(`[data-tsum="${id}"]`);if(sm)sm.textContent=t.length?`${t.length} of ${s.units.length} topics this term`:'Pick the topics you\'re doing this term'})}
+// A course's topics on its page: this term's first, for school.
+function unitGrid(s){const tu=tUnits(s),g=us=>`<div class="tgrid">${us.map(u=>tcard(unitT(s,u))).join('')}</div>`;if(tu.length===s.units.length)return g(s.units);
+  const k=new Set(tu.map(u=>u.id));return `<p class="termh">This term</p>${g(tu)}<p class="termh">Other topics</p>${g(s.units.filter(u=>!k.has(u.id)))}`}
+async function saveExams(e){e.preventDefault();const u=$('#exu').value||null,w=$('#exw').value||null;
+  try{chk(await SB.from('exams').upsert([{id:'utme',date:u},{id:'waec',date:w}]));EXAMS={};if(u)EXAMS.utme=u;if(w)EXAMS.waec=w;toast('Exam dates saved. Students\' targets now follow them.')}
+  catch(err){toast(/exams/.test(err&&err.message||'')?'Run the latest supabase/schema.sql in Supabase first, then try again.':errMsg(err))}}
+/* ---------- quick check: intermediate and expert students can skip levels of a new topic they already know ---------- */
+const skipTo=t=>t.unit&&!t.sub.builtin?({int:1,exp:2}[cLv(t.sub)]||0):0;
+// Up to 3 questions from each level that can be skipped, one per fact.
+function checkItems(t){const out=[];for(let L=1;L<=skipTo(t);L++){if(!t.levels[L-1])break;
+  const its=shuffle(facts(t,L).filter(f=>!f.w)).map(f=>{const qs=(f.q||[]).map((q,i)=>({q,i})).filter(x=>usableQ(x.q));if(!qs.length)return null;const x=qs[Math.floor(Math.random()*qs.length)];return{ref:{f:f.id,i:x.i},q:x.q,d:diffOf(x.q,f,t),L}}).filter(Boolean).slice(0,3);
+  if(its.length<2)break;out.push(...its)}return out}
+function offerCheck(t){const p=P(t.id);if(!skipTo(t)||p.to||p.lvl>1||Object.keys(p.f).length)return false;
+  const items=checkItems(t);if(!items.length)return false;const top=Math.max(...items.map(x=>x.L));
+  const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','qch');
+  m.innerHTML=`<div class="mbox pop"><h3 id="qch">Already know some of ${esc(t.title)}?</h3><p>You said you're ${cLv(t.sub)==='exp'?'an expert':'at intermediate level'} in ${esc(t.sub.title)}. Answer ${items.length} quick questions: get every question in a level right and you skip ${top>1?`that level (up to level ${top})`:'level 1'}. Skipped facts still come up in your reviews.</p><div class="two"><button class="btn ghost" id="qcno">Start from the basics</button><button class="btn blue" id="qcgo">Take the check</button></div></div>`;
+  const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
+  document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
+  $('#qcno').onclick=()=>{close();p.to=1;save();startTopic(t.id)};
+  $('#qcgo').onclick=()=>{close();arcStart({title:'Quick check',items,onDone:res=>checkDone(t,items,res)})};
+  $('#qcgo').focus();return true}
+function checkDone(t,items,res){const p=P(t.id),ok={};res.ans.forEach(a=>{ok[a.ref.f]=a.ok});
+  if(res.quit&&res.ans.length<items.length){goHome();return}
+  p.to=1;let skipped=0;
+  for(let L=1;L<=skipTo(t);L++){const its=items.filter(x=>x.L===L);if(!its.length||!its.every(x=>ok[x.ref.f]))break;
+    facts(t,L).forEach(f=>{if(!p.f[f.id])p.f[f.id]={b:1,due:addDays(today(),INT[1]),e:1}});skipped=L}
+  advance(t);save();const n=res.ans.filter(a=>a.ok).length;
+  playShell('Quick check',`<div class="panel" style="margin:0 14px"><p style="font-size:20px;margin:0 0 8px"><b>${n} of ${items.length} right</b></p>
+    <p>${skipped?`You've skipped ${skipped>1?`levels 1 to ${skipped}`:'level 1'} of ${esc(t.title)}. Those facts will come up in your reviews to check they stick.`:`No levels skipped this time. You'll start ${esc(t.title)} from the basics, which should go quickly.`}</p>
+    <button class="btn blue" id="qcstart" style="width:100%;margin-top:8px">Start the lesson</button></div>`);
+  $('#qcstart').onclick=()=>startTopic(t.id)}
+function nextStep(){if(!PROFILE.nickname)return renderNick(false);if(!S.plan.prof)return renderAbout(true);if(!PROFILE.category&&SUBS.length)return renderReg(true);goHome()}
 // Days until a course is finished if the student meets every daily target from today.
 function finishIn(s){if(!activeS(s))return null;let rem=sRemain(s,false),k=today();if(rem<.01)return 0;
   for(let i=0;i<1500;i++){rem-=sTarget(s,k,rem);if(rem<=1e-6)return i+1;k=addDays(k,1)}return null}
 function finishText(s){
-  if(!exDate(s))return 'No exam time set yet. Choose your own below to get daily targets.';
+  if(!exDate(s)){const w=cWhy(s);return w==='fun'?'No deadline: you\'re studying this for fun. Set a date below if you\'d like daily targets.':w==='school'?'Add your school exam date in My courses to get daily targets.':'No exam time set yet. Choose your own below to get daily targets.'}
   if(!activeS(s))return 'This course\'s schedule has ended. Keep reviewing to stay sharp.';
   const n=finishIn(s);if(n===0)return 'You\'ve covered every session. Keep reviewing to stay sharp.';
   if(n==null)return 'Add study days for this course to your timetable to see when you\'ll finish.';
@@ -3197,8 +3329,9 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=()=>matc
 function renderPlan(onb){
   const days=[1,2,3,4,5,6,0],mine=planSubs();
   $('#plan').innerHTML=`<div class="subhead"><button class="back" id="pback" aria-label="Back">${BACK}</button><h1>My study plan</h1></div>
-  <h2 style="margin-top:4px">My courses${PROFILE.category?` <span class="flag">${esc(PROFILE.category)}</span>`:''}</h2>
-  <div class="panel">${mine.length?mine.map(s=>`<div class="trow"><b>${esc(s.title)}</b><p class="help" style="margin:2px 0 0">${finishText(s)}</p></div>`).join(''):'<p class="help" style="margin:0">You haven\'t registered any courses yet.</p>'}<button class="btn ghost" data-reg="1" style="width:100%;margin-top:12px">Register or drop courses</button></div>
+  <h2 style="margin-top:4px">How I study</h2><div class="panel"><p class="help" style="margin:0 0 10px" id="proftxt">${profTxt(prof())}</p><button class="btn ghost" id="abopen" style="width:100%">Change my answers</button></div>
+  <h2>My courses${PROFILE.category?` <span class="flag">${esc(PROFILE.category)}</span>`:''}</h2>
+  <div class="panel">${mine.length?mine.map(s=>`<div class="trow"><b>${esc(s.title)}</b><p class="help" style="margin:2px 0 0">${cInfo(s)}</p><p class="help" style="margin:2px 0 0">${finishText(s)}</p></div>`).join(''):'<p class="help" style="margin:0">You haven\'t registered any courses yet.</p>'}<button class="btn ghost" data-reg="1" style="width:100%;margin-top:12px">Register or drop courses</button></div>
   ${mine.length?`<h2>Weekly timetable</h2>
   <div class="panel" style="margin-bottom:12px"><span class="lbl">Create my timetable for me</span><p class="help">Pick the days you can study and a time that suits you. Your courses are spread across those days so each one finishes on time, with busier courses getting more days.</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px">${[1,2,3,4,5,6,0].map(d=>`<button class="chip${AUTO.days.includes(d)?' on':''}" data-ad="${d}">${WD[d].slice(0,3)}</button>`).join('')}</div>
@@ -3209,7 +3342,7 @@ function renderPlan(onb){
   <h2>Reminders</h2><div class="panel"><p class="help" id="rstat"></p><button class="btn blue" id="rbtn" style="width:100%"></button><button class="btn ghost" id="rtest" style="width:100%;margin-top:10px" hidden>Send a test reminder</button><div id="rtres" class="rtres" hidden></div></div>`;
   $('#pback').onclick=goHome;
   const P2=$('#plan');
-  P2.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>renderReg(false));
+  P2.querySelectorAll('[data-reg]').forEach(b=>b.onclick=()=>renderReg(false));$('#abopen').onclick=()=>renderAbout(false);
   P2.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>{const d=+b.dataset.ad;AUTO.days=AUTO.days.includes(d)?AUTO.days.filter(x=>x!==d):[...AUTO.days,d];b.classList.toggle('on')});
   const ag=$('#agen');if(ag)ag.onclick=()=>{AUTO.time=$('#atime').value;if(!AUTO.days.length){toast('Pick at least one day.');return}autoPlan(AUTO.days,AUTO.time);keepScroll(renderPlan);toast('Timetable created. You can change anything below.')};
   P2.querySelectorAll('[data-day]').forEach(c=>c.onchange=()=>{const d=c.dataset.day;S.plan.tt[d]=Object.assign({time:'',subs:null},S.plan.tt[d],{on:c.checked});save();keepScroll(renderPlan)});
@@ -3221,18 +3354,18 @@ function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
 function paintTargets(){
   const box=$('#ptg');if(!box)return;const mine=planSubs(),k=today();
   if(!mine.length){box.innerHTML='<p class="help" style="margin:0">Register a course first.</p>';return}
-  const exBlock=s=>{const own=ownEx(s),pre=s.exam_date&&s.exam_date>today()?s.exam_date:null,lp=pre?loadBy(s,pre):null,lo=own?loadBy(s,own):null,sl=sLen(s);
+  const exBlock=s=>{const own=ownEx(s),g=goalEx(s),pre=g.d&&g.d>today()?g.d:null,lp=pre?loadBy(s,pre):null,lo=own?loadBy(s,own):null,sl=sLen(s);
     const perTxt=l=>!l?'':!l.rem?'nothing left to cover':!l.days?'no study days for this course before then':`about ${l.per} session${l.per===1?'':'s'} per study day (around ${l.per*sl} min)`;
     return `<div class="exbox"><span class="lbl">Exam time</span>
-    <label class="chk"><input type="radio" name="ex-${s.id}" value="preset" data-ex="${s.id}" ${own?'':'checked'} ${pre?'':'disabled'}><span><b>Use the recommended exam time</b><small>${pre?`Set by your admin for this course: ${wksTo(pre)} from now. ${lp&&lp.rem?'That means '+perTxt(lp)+'.':''}`:s.exam_date?'The recommended time for this course has passed.':'Your admin hasn\'t set one for this course yet.'}</small></span></label>
+    <label class="chk"><input type="radio" name="ex-${s.id}" value="preset" data-ex="${s.id}" ${own?'':'checked'} ${pre||g.src==='fun'?'':'disabled'}><span><b>${g.src==='fun'?'No deadline':g.src==='school'?'Use my school exam date':g.src==='course'?'Use the recommended exam time':`Use the ${EXN[g.src]} date`}</b><small>${g.src==='fun'?'You\'re studying this for fun, so there are no daily targets unless you set a date below.':pre?`${g.src==='school'?'Your school exam':g.src==='course'?'Set by your admin for this course':`Set by your admin for ${EXN[g.src]}`}: ${wksTo(pre)} from now. ${lp&&lp.rem?'That means '+perTxt(lp)+'.':''}`:g.src==='school'?(g.d?'Your school exam date has passed. Set your next one in My courses.':'Add your school exam date in My courses.'):s.exam_date?'The recommended time for this course has passed.':'Your admin hasn\'t set one for this course yet.'}</small></span></label>
     <label class="chk"><input type="radio" name="ex-${s.id}" value="own" data-ex="${s.id}" ${own?'checked':''}><span><b>Set my own exam time</b><small>Pick an earlier date to finish sooner, or a later one for a lighter load.</small></span></label>
     <div class="exown" ${own||!pre?'':'hidden'}><input type="date" class="txt" data-exd="${s.id}" value="${own||''}" min="${addDays(today(),1)}" aria-label="My exam time for ${esc(s.title)}">
     ${own?`<p class="help">${(t=>t[0].toUpperCase()+t.slice(1))(wksTo(own))} from now: ${perTxt(lo)}.${pre&&own>pre?' <b class="warnt">This is later than the recommended time, so you may not finish before the exam.</b>':''}</p>`:''}</div></div>`};
   box.innerHTML=`<p class="help" style="margin:0 0 4px"><b>What is the exam time?</b> It's the date you want to have covered every lesson in a course. Stride shares the sessions you have left across your study days before that date, which sets how many sessions you get each day. An earlier date makes each day busier; a later date makes it lighter. Leave yourself time to revise before the real exam.</p>`+mine.map(s=>{
     if(!activeS(s))return `<div class="trow"><b>${esc(s.title)}</b><p>${finishText(s)}</p>${exBlock(s)}</div>`;
     const rem=Math.ceil(sRemain(s,false)-1e-6),days=daysLeft(s,k),per=days?Math.ceil(rem/days):rem,mins=per*sLen(s);
-    if(!rem)return `<div class="trow"><b>${esc(s.title)}</b><p>All ${sTotal(s)} sessions done. Keep reviewing to stay sharp.</p></div>`;
-    return `<div class="trow"><b>${esc(s.title)}</b><p>${rem} of ${sTotal(s)} sessions left</p>${days?`<p>About <b>${per} session${per===1?'':'s'}</b> on each study day for this course, usually around ${mins} minutes.</p><p>${finishText(s)}</p>`:'<p class="warnt">This course isn\'t on any of your study days. Add it to your timetable above.</p>'}${mins>180?'<p class="warnt">That\'s likely over 3 hours per study day. Add more study days if you can, or choose a later exam time.</p>':''}${exBlock(s)}</div>`}).join('');
+    if(!rem)return `<div class="trow"><b>${esc(s.title)}</b><p>All ${tTotal(s)} sessions${tTotal(s)<sTotal(s)?' in this term\'s topics':''} done. Keep reviewing to stay sharp.</p></div>`;
+    return `<div class="trow"><b>${esc(s.title)}</b><p>${rem} of ${tTotal(s)} sessions left${tTotal(s)<sTotal(s)?' in this term\'s topics':''}</p>${days?`<p>About <b>${per} session${per===1?'':'s'}</b> on each study day for this course, usually around ${mins} minutes.</p><p>${finishText(s)}</p>`:'<p class="warnt">This course isn\'t on any of your study days. Add it to your timetable above.</p>'}${mins>180?'<p class="warnt">That\'s likely over 3 hours per study day. Add more study days if you can, or choose a later exam time.</p>':''}${exBlock(s)}</div>`}).join('');
   box.querySelectorAll('[data-ex]').forEach(r=>r.onchange=()=>{const id=r.dataset.ex;
     if(r.value==='preset'){S.plan.own=S.plan.own||{};delete S.plan.own[id];save();keepScroll(paintTargets)}
     else{const w=r.closest('.exbox').querySelector('.exown');w.hidden=false;const d=w.querySelector('input');d.focus();try{d.showPicker&&d.showPicker()}catch(e){}}});

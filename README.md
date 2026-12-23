@@ -251,6 +251,27 @@ select created, status_code, content::text from net._http_response order by crea
 
 ---
 
+## 8b. How students study: goals, levels and exam dates
+
+New students answer a few questions after picking a nickname (existing students see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
+
+- **Are you in secondary school?** Secondary students are also asked their class (JSS 1 to SS 3).
+- **Why are you studying?**
+  - **For UTME or WAEC** (secondary) or **for an exam** (others): then *which exam*: UTME, WAEC or both. Daily targets finish every course before that exam; with both, before whichever comes first.
+  - **For school:** the student gives their school exam date, or roughly how many weeks away it is. For each course they then tick the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
+  - **Just for fun:** no deadline and no daily targets (they can still set their own date).
+- **Extra game features:** on or off. It's off by default for UTME/WAEC students and on for everyone else. It will control the new game-style extras (such as weekly quests and the on-fire meter) as they're added. Nothing that's already in the app changes.
+
+When registering courses, each course also has:
+- **Your level:** beginner, intermediate or expert. Intermediate and expert students get the offer of a short check when they start a topic they haven't studied (3 questions per level). If they get every question in a level right, they skip it: level 1 for intermediate, levels 1 and 2 for expert. The skipped facts still come up in reviews.
+- **Studying it for:** the same choices, so a student can take one course for UTME and another for fun.
+
+A date the student picks under **Exam time** in their study plan still overrides all of this.
+
+**UTME and WAEC dates (admin):** set them in **Admin → UTME and WAEC dates**. They need the `exams` table, so run `supabase/schema.sql` again first (it's safe to re-run). Until a date is set, UTME/WAEC students follow each course's own recommended exam time.
+
+---
+
 ## 9. Games, leagues and badges
 
 **XP** (set at the top of the state section of `public/index.html`: `XP_OK`, `XP_COMBO`, `XP_RETRY`, `XP_DONE`, `XP_PERFECT`, `XP_QUIZ_PASS`, `XP_GOAL`):
