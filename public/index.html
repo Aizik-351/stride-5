@@ -199,7 +199,7 @@ textarea.thans{width:100%;min-height:150px;resize:vertical;margin-top:12px;font:
 .thpts{list-style:none;padding:0;margin:8px 0 0}.thpts li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.thpts li:last-child{border-bottom:0}
 .thpts .mk{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff}.thpts li.ok .mk{background:var(--ok)}.thpts li.no .mk{background:var(--bad)}
 .model{white-space:pre-line;margin:0}
-.abq .lbl{margin:16px 0 6px}.abq .lbl:first-child{margin-top:0}.radrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:0 12px}.abq label.chk small{display:block;color:var(--mute)}.wkchips{display:flex;flex-wrap:wrap;gap:6px}.wkchips .chip{min-height:38px;padding:4px 12px;font-size:14px}
+.abq .lbl{margin:16px 0 6px}.abq .lbl:first-child{margin-top:0}.radrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:0 12px}.abq label.chk small{display:block;color:var(--mute)}.wkrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wkrow .btn{min-height:44px;padding:6px 16px}
 .cset{margin:0 0 6px 34px;padding:4px 0 12px 12px;border-left:3px solid var(--line)}.cset .lbl{margin:10px 0 6px;font-size:14px}.cset .chips{display:flex;flex-wrap:wrap;gap:6px}.cset .chip{min-height:38px;padding:4px 12px;font-size:14px}.cset .help{margin:6px 0 0}
 .tdet{margin-top:10px}.tdet summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:36px;display:flex;align-items:center}.tdet label.chk{padding:6px 0}.termh{margin:10px 18px 4px;font-weight:800;color:var(--mute)}
 .exbox{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}.exbox .lbl{font-weight:800;font-size:14px}.exbox label.chk{padding:8px 0}.exbox label.chk small{display:block;color:var(--mute)}.exbox .exown{padding:4px 0 2px 34px}.exbox .help{margin:6px 0 0}
@@ -3139,7 +3139,7 @@ function renderReg(onb){
   show('reg');
 }
 /* ---------- how I study: the student's goal, class and level, which set how the app plans their study ---------- */
-const CLASSES=['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'],WKS=[2,4,6,8,10,12];
+const CLASSES=['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'];
 const exName=p=>p&&p.ex==='both'?'UTME and WAEC':p&&EXN[p.ex]||'UTME or WAEC';
 function profTxt(p){if(!p||!p.why)return 'Not answered yet. Your answers set your daily targets and deadlines.';const a=[];if(p.sec&&p.cls)a.push(p.cls);
   a.push(p.why==='exam'?(p.sec?`Preparing for ${exName(p)}`:'Preparing for an exam'):p.why==='school'?`Studying for school${p.sch?`, exam on ${fmtDate(p.sch)}`:''}`:'Studying for fun');
@@ -3148,11 +3148,13 @@ function cInfo(s){const w=cWhy(s),a=[LVN[cLv(s)]];if(w)a.push(w==='exam'?`For ${
   if(w==='school'){const n=tUnits(s).length;if(n<s.units.length)a.push(`${n} of ${s.units.length} topics this term`)}return a.join(' · ')}
 // A school exam date: pick the day, or roughly how many weeks away it is.
 function schPick(v,id){return `<input type="date" class="txt" id="${id}" value="${v||''}" min="${addDays(today(),1)}" aria-label="School exam date" style="max-width:220px">
-  <p class="help" style="margin:10px 0 6px">Not sure of the date? Pick roughly how far away it is:</p><div class="chips wkchips">${WKS.map(w=>`<button type="button" class="chip" data-wk="${w}">${w} weeks</button>`).join('')}</div>
+  <p class="help" style="margin:10px 0 6px">Don't know the date? Type how many weeks you have left instead:</p><div class="mrow wkrow"><input type="number" class="txt" data-wkn min="1" max="52" inputmode="numeric" placeholder="e.g. 11" aria-label="Weeks to the exam" style="max-width:120px"><span>weeks</span><button type="button" class="btn ghost" data-wkset>Use this</button></div>
   ${v?`<p class="help" style="margin:10px 0 0">${v>today()?`Set to <b>${fmtDate(v)}</b>, ${wksTo(v)} from now.`:`<b class="warnt">${fmtDate(v)} has passed.</b> Pick the date of your next school exam.`}</p>`:''}`}
 function bindSch(root,id,set){const i=root.querySelector('#'+id);if(!i)return;
   i.onchange=()=>{if(!i.value)return;if(i.value<=today()){toast('Choose a date after today.');i.value='';return}set(i.value)};
-  i.parentElement.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>set(addDays(today(),7*b.dataset.wk)))}
+  const n=i.parentElement.querySelector('[data-wkn]'),go=i.parentElement.querySelector('[data-wkset]');if(!n||!go)return;
+  const use=()=>{const w=Math.round(+n.value);if(!(w>=1&&w<=52)){toast('Type a number of weeks from 1 to 52.');n.focus();return}set(addDays(today(),7*w))};
+  go.onclick=use;n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();use()}}}
 function renderAbout(onb){
   const A=Object.assign({},prof()||{});delete A.skip;
   const rad=(k,opts,cur)=>`<div class="radrow">${opts.map(([v,l])=>`<label class="chk"><input type="radio" name="${k}" value="${v}" ${cur===v?'checked':''}><span><b>${l}</b></span></label>`).join('')}</div>`;
