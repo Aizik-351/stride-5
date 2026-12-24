@@ -255,7 +255,7 @@ select created, status_code, content::text from net._http_response order by crea
 
 New students answer a few questions after picking a nickname (existing students see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
 
-- **Are you in secondary school?** Secondary students are also asked their class (JSS 1 to SS 3).
+- **Are you in senior secondary school?** If yes, they're also asked their class (SS 1, SS 2 or SS 3).
 - **Why are you studying?**
   - **For UTME or WAEC** (secondary) or **for an exam** (others): then *which exam*: UTME, WAEC or both. Daily targets finish every course before that exam; with both, before whichever comes first.
   - **For school:** the student gives their school exam date, or types how many weeks they have left (for example 11). For each course they then tick the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.

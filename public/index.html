@@ -3139,7 +3139,7 @@ function renderReg(onb){
   show('reg');
 }
 /* ---------- how I study: the student's goal, class and level, which set how the app plans their study ---------- */
-const CLASSES=['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'];
+const CLASSES=['SS 1','SS 2','SS 3'];
 const exName=p=>p&&p.ex==='both'?'UTME and WAEC':p&&EXN[p.ex]||'UTME or WAEC';
 function profTxt(p){if(!p||!p.why)return 'Not answered yet. Your answers set your daily targets and deadlines.';const a=[];if(p.sec&&p.cls)a.push(p.cls);
   a.push(p.why==='exam'?(p.sec?`Preparing for ${exName(p)}`:'Preparing for an exam'):p.why==='school'?`Studying for school${p.sch?`, exam on ${fmtDate(p.sch)}`:''}`:'Studying for fun');
@@ -3164,7 +3164,7 @@ function renderAbout(onb){
     $('#about').innerHTML=`<div class="subhead">${onb?'':`<button class="back" id="abback" aria-label="Back">${BACK}</button>`}<h1>${onb?'Tell us how you study':'How I study'}</h1></div>
     <p class="sync" style="margin:0 18px 12px">Your answers set how Stride plans your study. You can change them any time in My study plan.</p>
     <div class="panel abq">
-    <span class="lbl">Are you in secondary school?</span>${rad('sec',[[true,'Yes'],[false,'No']],A.sec)}
+    <span class="lbl">Are you in senior secondary school (SS 1 to SS 3)?</span>${rad('sec',[[true,'Yes'],[false,'No']],A.sec)}
     ${A.sec!=null?`<span class="lbl">Why are you studying?</span><div role="radiogroup">${whys.map(([v,b,s])=>`<label class="chk"><input type="radio" name="why" value="${v}" ${A.why===v?'checked':''}><span><b>${b}</b><small>${s}</small></span></label>`).join('')}</div>`:''}
     ${A.why==='exam'&&A.sec?`<span class="lbl">Which exam?</span>${rad('ex',[['utme','UTME'],['waec','WAEC'],['both','Both']],A.ex)}<p class="help">${['utme','waec'].map(k=>`${EXN[k]}: ${EXAMS[k]&&EXAMS[k]>today()?fmtDate(EXAMS[k]):'date not set yet'}`).join(' · ')}. Stride sets these dates for you, so your targets finish in time.</p>`:''}
     ${A.why==='school'?`<span class="lbl">When is your school exam?</span>${schPick(A.sch,'absch')}`:''}
@@ -3182,7 +3182,7 @@ function renderAbout(onb){
     const bk=$('#abback');if(bk)bk.onclick=()=>renderPlan();
     const sk=$('#abskip');if(sk)sk.onclick=()=>{S.plan.prof={skip:1};save();nextStep()};
     $('#absave').onclick=()=>{
-      const miss=A.sec==null?'Say whether you\'re in secondary school.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&A.sec&&!A.ex?'Choose UTME, WAEC or both.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':A.sec&&!A.cls?'Choose your class.':'';
+      const miss=A.sec==null?'Say whether you\'re in senior secondary school.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&A.sec&&!A.ex?'Choose UTME, WAEC or both.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':A.sec&&!A.cls?'Choose your class.':'';
       if(miss){toast(miss);return}
       A.extras=ex;if(!A.sec){delete A.cls;delete A.ex}if(A.why!=='exam')delete A.ex;
       S.plan.prof=A;save();
