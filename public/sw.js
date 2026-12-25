@@ -12,7 +12,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(badge.then(() => self.registration.showNotification(d.title || 'Stride', {
     body: d.body || 'Time to study.',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',   // Android draws this one-colour from its see-through parts: a solid icon shows as a white square
     tag: d.tag || 'stride-daily',   // replaces the previous reminder instead of stacking
     renotify: true,
     requireInteraction: !!d.last,   // the day's last call stays until tapped
