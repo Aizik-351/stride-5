@@ -2043,7 +2043,7 @@ function phaseHtml(f,k,s,all){
   return ''}
 function richStep(s){const f=s.f,list=fPhases(f),ph=Math.min(s.ph||0,list.length-1),k=list[ph],last=ph>=list.length-1,a=$('#act');
   $('#stage').innerHTML=`<div class="fact${s.phPop===ph?'':' pop'}"><span class="tag">${PH_L[k]} · ${ph+1} of ${list.length} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${phaseHtml(f,k,s)}</div>`;s.phPop=ph;
-  math($('#stage'));bindDemo($('#stage'),f.demo);
+  math($('#stage'));bindDemo($('#stage'),f.demo);setBack();
   const next=()=>{if(last){R.i++;step()}else{s.ph=ph+1;step()}};
   if(k==='guess'&&s.gpick==null){a.innerHTML='<button class="btn blue" id="nx" disabled>Pick an answer</button>';
     $('#stage').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.gpick=b.dataset.g;step();const e=$('#stage .explain');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'})});return}
@@ -2167,10 +2167,13 @@ function check(auto){auto=auto===true;   // true only from the timer; a click pa
    Back opens the part just passed (fact or question). Questions re-answered here are untimed and don't
    change score, XP or review timing. Time spent counts toward study time unless the session had ended. */
 const livePos=()=>R.closed?R.steps.length:R.i+(R.steps[R.i]&&R.steps[R.i].ans?1:0);
-function setBack(){const b=$('#lback');if(b)b.hidden=!(R&&!QZ&&(R.v!=null?R.v>0:livePos()>0))}
+// inside a difficult idea taught in parts (Situation, Guess, Demo…), back goes to the previous part first
+const inParts=()=>{const s=R&&R.v==null&&R.steps[R.i];return s&&s.k==='learn'&&(s.ph||0)>0&&richF(s.f)&&$('#stage .fact .tag')&&/ · \d+ of \d+/.test($('#stage .fact .tag').textContent)?s:null};
+function setBack(){const b=$('#lback');if(b)b.hidden=!(R&&!QZ&&(R.v!=null?R.v>0:livePos()>0||!!inParts()))}
 $('#lback').onclick=()=>{
   if(!R||QZ)return;
   if(R.v!=null)return R.v>0&&viewStep(R.v-1);
+  const sp=inParts();if(sp){stopDemo();sp.ph--;sp.tshow=false;step();return}
   const s=R.steps[R.i];
   if(s&&s.ans)R.i++;                                   // answered: move past it, then show it
   else if(s&&s.k==='ask'&&T&&T.id)s.el=elapsed();      // unanswered: pause its timer until they return
