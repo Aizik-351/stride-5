@@ -40,8 +40,14 @@
       keys(rd.sp0,ld.sp0).forEach(k=>{const a=(rd.sp0||{})[k],b=(ld.sp0||{})[k];sp[k]=a==null?b:b==null?a:Math.min(a,b)});
       M.day={d:rd.d,u:addMap(rd.u,ld.u,bu),sp0:sp}}else M.day=clone(String(ld.d||'')>String(rd.d||'')?ld:rd);
     // topics: the higher level, and each fact's more advanced record
+    // Other topic fields ("pre": which "What you need first" refresher was seen) come from the copy changed last, falling
+    // back to the other copy's; past lessons ("ls") are joined.
     M.tp={};keys(R.tp,L.tp).forEach(id=>{const r=(R.tp||{})[id],l=(L.tp||{})[id];if(!r||!l){M.tp[id]=clone(r||l);return}
-      const f={};keys(r.f,l.f).forEach(k=>{f[k]=betterFact((r.f||{})[k],(l.f||{})[k])});M.tp[id]=Object.assign(clone(r),{lvl:Math.max(num(r.lvl)||1,num(l.lvl)||1),f})});
+      const f={};keys(r.f,l.f).forEach(k=>{f[k]=betterFact((r.f||{})[k],(l.f||{})[k])});
+      const late=num(L.t)>=num(R.t)?l:r,early=late===l?r:l,o=Object.assign(clone(early),clone(late),{lvl:Math.max(num(r.lvl)||1,num(l.lvl)||1),f});
+      if(r.ls||l.ls){const seen=new Set();o.ls=[...(r.ls||[]),...(l.ls||[])].filter(x=>{const k=JSON.stringify([x&&x.d,x&&x.ids]);if(seen.has(k))return false;seen.add(k);return true})
+        .sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))).slice(-60)}
+      M.tp[id]=o});
     // topic quizzes: best score, most attempts, passed if either passed; the latest attempt's score and date
     M.quiz={};keys(R.quiz,L.quiz).forEach(id=>{const r=(R.quiz||{})[id],l=(L.quiz||{})[id];if(!r||!l){M.quiz[id]=clone(r||l);return}
       const late=String(l.date||'')>=String(r.date||'')?l:r;M.quiz[id]={best:Math.max(num(r.best),num(l.best)),last:num(late.last),attempts:Math.max(num(r.attempts),num(l.attempts)),passed:!!(r.passed||l.passed),date:late.date}});
