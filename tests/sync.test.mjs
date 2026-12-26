@@ -184,3 +184,20 @@ test('fun features: badges, freezes, mistakes, bosses, speed, daily challenges a
   assert.deepEqual(copy(M.dch['2026-12-01|c1']), { s: 5, ms: 12000 });
   assert.equal(M.mst.c1uA, '2026-11-30');
 });
+
+test('topic: the "What you need first" mark and past lessons survive a sync with an older server copy', () => {
+  const S0 = base();
+  S0.tp.c1uA.pre = 1;
+  S0.tp.c1uA.ls = [{ d: '2026-12-01', ids: ['c1uA:1:0'] }];
+  const phone = synced(S0);
+  Object.assign(phone, { t: 2000 });
+  phone.tp.c1uA.pre = '1019277074';
+  phone.tp.c1uA.ls.push({ d: '2026-12-02', ids: ['c1uA:1:1'] });
+  const M = combine(copy(S0), phone);
+  assert.equal(M.tp.c1uA.pre, '1019277074', "the phone's newer mark is kept");
+  assert.deepEqual(copy(M.tp.c1uA.ls), [{ d: '2026-12-01', ids: ['c1uA:1:0'] }, { d: '2026-12-02', ids: ['c1uA:1:1'] }]);
+  // a newer server copy without the mark doesn't remove it
+  const server = copy(S0); delete server.tp.c1uA.pre; server.t = 3000;
+  const phone2 = synced(S0); phone2.tp.c1uA.pre = 'abc';
+  assert.equal(combine(server, phone2).tp.c1uA.pre, 'abc');
+});

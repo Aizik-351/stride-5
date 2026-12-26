@@ -1788,6 +1788,7 @@ async function create(title){
 }
 
 /* ---------- lessons ---------- */
+const PRESEEN=new Set();   // topics whose refresher was shown since the app opened (never twice in a row, whatever sync does)
 async function startTopic(id,again,practice){
   let t=byId(id);if(!t)return;
   if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lesson…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(id)}
@@ -1796,7 +1797,7 @@ async function startTopic(id,again,practice){
   const p=P(t.id);S.cur=t.id;advance(t);
   // "What you need first": shown once before the next lesson whenever the topic's refresher is new or has changed, so a
   // student who started the topic before it was added (or before it was re-imported) still sees it once
-  if(!again&&!practice&&t.unit&&t.unit.prereq&&p.pre!==fxHash(t.unit.prereq)){p.pre=fxHash(t.unit.prereq);save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
+  if(!again&&!practice&&!PRESEEN.has(id)&&t.unit&&t.unit.prereq&&p.pre!==fxHash(t.unit.prereq)){p.pre=fxHash(t.unit.prereq);PRESEEN.add(id);save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
   if(!again&&!practice&&offerCheck(t))return;
   if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){if(p.lvl>1&&askRedo(t,`Level ${p.lvl} isn't ready yet. Check back soon. Meanwhile, you can go over what you've done.`))return;
     toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
