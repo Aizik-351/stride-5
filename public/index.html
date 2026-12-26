@@ -101,6 +101,7 @@ input.ans{background:var(--card);font-size:19px}
 .sec{margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
 .sec h4{font:600 16px Fredoka,sans-serif;margin:0 0 4px;color:var(--blue2)}.sec p{margin:0}
 .sec.ex h4{color:var(--ok)}.sec.mis h4{color:var(--bad)}
+.pastbox{max-height:86vh;overflow-y:auto}.pastb{text-align:left;display:grid;gap:3px}.pastb small{font-weight:600;font-size:13.5px;opacity:.85;line-height:1.35}.psh{margin:6px 0 0;font:600 15px Fredoka,sans-serif;color:var(--mute)}
 .mdx p{margin:0 0 8px}.mdx>:last-child{margin-bottom:0}.mdx ul,.mdx ol{margin:4px 0 8px;padding-left:22px}.mdx li{margin:0 0 4px}.mdx h3,.mdx h4,.mdx h5{font:600 17px Fredoka,sans-serif;margin:10px 0 4px}
 .mdx .tbl{overflow-x:auto;margin:6px 0 10px}.mdx table{border-collapse:collapse;font-size:15px}.mdx th,.mdx td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}.mdx th{background:var(--bg)}
 .wsteps li{margin-bottom:10px}.wsteps li b{display:block}.wnote{display:block;color:var(--mute);font-size:15px;margin-top:2px}.qctx{white-space:normal}
@@ -175,7 +176,10 @@ details summary{cursor:pointer;font-weight:800;color:var(--blue2);min-height:32p
 .tgt.s3{border-color:var(--bad);background:var(--badbg);color:var(--bad)}.tgt.s3 h3{color:var(--bad)}.tgt.s3{animation:nudge 2.4s ease-in-out infinite}
 .tgt.ok{border-color:var(--ok);color:var(--ok)}
 .tgt .linkb{padding:0;min-height:32px}
-.fxwrap{position:fixed;left:-10000px;top:0}.fxdoc{width:182mm;background:#fff;color:#1b1d2a;font:15px/1.5 Nunito,sans-serif;padding:0 2mm}
+.fxwrap{position:fixed;left:-10000px;top:0}
+.pvpages{display:grid;gap:14px;justify-items:center;padding:0 16px 120px}.pvpages canvas{background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(20,30,80,.18);max-width:100%}
+.pvbar{position:sticky;bottom:0;background:var(--bg);padding-top:10px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.fxdoc .pdfnotes{font-size:14.5px;padding:0;max-width:none;margin:10px 0 0;color:#1b1d2a}.fxdoc .pdfnotes .tbl{overflow:visible}.fxdoc .pdfnotes table{border-collapse:collapse;margin:6px 0 10px}.fxdoc .pdfnotes th,.fxdoc .pdfnotes td{border:1px solid #cfd5e6;padding:5px 8px;text-align:left;vertical-align:top}.fxdoc .pdfnotes th{background:#f1f4fb}.fxdoc .pdfnotes h2,.fxdoc .pdfnotes h3{border:0;padding:0}.fxdoc .pdfnotes img{max-width:100%}.fxdoc{width:182mm;background:#fff;color:#1b1d2a;font:15px/1.5 Nunito,sans-serif;padding:0 2mm}
 .fxdoc .fxh{display:flex;gap:14px;align-items:center;border-bottom:3px solid #2446f5;padding-bottom:12px;margin-bottom:8px}.fxdoc .fxh img{width:52px;height:52px}
 .fxdoc .fxb{font:700 15px Fredoka,sans-serif;color:#2446f5;letter-spacing:.5px}.fxdoc h1{font:600 26px/1.15 Fredoka,sans-serif;margin:2px 0}.fxdoc .fxh p{margin:0;color:#5b6075;font-size:13px}
 .fxdoc h2{font:600 20px Fredoka,sans-serif;color:#2446f5;margin:20px 0 6px;padding-top:4px;border-top:1px solid #dfe3f0}
@@ -411,6 +415,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 <section id="mystats" hidden></section>
 <section id="play" hidden></section>
 <section id="xn" hidden></section>
+<section id="pdfv" hidden></section>
 </div>
 <div class="cd" id="cd" hidden aria-live="assertive"><span id="cdn"></span></div>
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mh"><div class="mbox pop"><h3 id="mh">This is taking a while</h3><p>Check the solution?</p><div class="two"><button class="btn ghost" id="mno">No</button><button class="btn blue" id="myes">Yes</button></div></div></div>
@@ -1230,7 +1235,7 @@ async function shareRecap(){const c=recapCanvas(),blob=await canvasBlob(c,.92);i
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stride-my-week.jpg';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Picture saved. Share it from your downloads.')}
 
 /* ---------- screens ---------- */
-const SCREENS=['auth','nick','about','home','subj','pqsel','admin','board','plan','rev','qz','reg','stu','lesson','done','mystats','xn','play'];
+const SCREENS=['auth','nick','about','home','subj','pqsel','admin','board','plan','rev','qz','reg','stu','lesson','done','mystats','xn','play','pdfv'];
 function show(id){SCREENS.forEach(x=>$('#'+x).hidden=x!==id);if(id==='lesson')$('#toast').hidden=true;window.scrollTo(0,0)}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4800)}
 function loading(on,m){$('#load').hidden=!on;if(m)$('#loadtxt').textContent=m}
@@ -1248,8 +1253,8 @@ function shortcut(){const m=/[?&]go=(study|review|plan)\b/.exec(location.search)
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${preLink(t)}${xnLinks(t)}${fxLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
-  return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span></span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${pastLink(t)}${preLink(t)}${xnLinks(t)}${fxLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
+  return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span>${pastLink(t)}</span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
 
@@ -1306,6 +1311,7 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
+    const pl=e.target.closest('[data-past]');if(pl){e.stopPropagation();const t=byId(pl.dataset.past);if(t)askPast(t);return}
     const pr=e.target.closest('[data-pre]');if(pr){e.stopPropagation();const t=byId(pr.dataset.pre);if(t)openPrereq(t,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const uc=e.target.closest('[data-updc]');if(uc){e.stopPropagation();const [id,L]=uc.dataset.updc.split('|'),t=byId(id);if(t)redoLevel(t,+L,true);return}
@@ -1813,6 +1819,28 @@ function quickPractice(t){const p=P(t.id),bx=f=>p.f[f.id]?p.f[f.id].b:0;
   let rev=allFacts(t).filter(f=>p.f[f.id]&&p.f[f.id].due<=today()).sort((a,b)=>bx(a)-bx(b)).slice(0,4);
   if(!rev.length)rev=shuffle(allFacts(t)).sort((a,b)=>bx(a)-bx(b)).slice(0,4);
   begin([],rev.map(f=>({t,f})),t.id)}
+// "Past lessons" on a topic card: go over any lesson already done, or every item learned in a level, at any time.
+const studied=t=>{const p=P(t.id);return allFacts(t).filter(f=>p.f[f.id])};
+function pastLink(t){return studied(t).length?`<span class="xnl"><button class="linkb" data-past="${t.id}" aria-label="Go over past lessons in ${esc(t.title)}">Past lessons</button></span>`:''}
+const fShort=f=>{const s=String(f.w?f.t:f.t).replace(/\\\(|\\\)|\\\[|\\\]/g,'').replace(/\s+/g,' ').trim();return s.length>70?s.slice(0,67)+'…':s};
+async function askPast(t){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lessons…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(t.id)}
+  const p=P(t.id),byIdF=new Map(allFacts(t).map(f=>[f.id,f]));
+  const ls=(p.ls||[]).map((x,i)=>({i,d:x.d,fs:x.ids.map(id=>byIdF.get(id)).filter(Boolean)})).filter(x=>x.fs.length).reverse();
+  const lv=t.levels.map((_,i)=>i+1).map(L=>({L,fs:facts(t,L).filter(f=>p.f[f.id]),all:facts(t,L).length})).filter(x=>x.fs.length);
+  if(!ls.length&&!lv.length){toast('You haven\'t finished a lesson in this topic yet.');return}
+  const nItems=fs=>{const w=fs.filter(f=>f.w).length,n=fs.length-w;return [n?`${n} fact${n===1?'':'s'}`:'',w?`${w} worked example${w===1?'':'s'}`:''].filter(Boolean).join(' · ')};
+  const day=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})}catch(e){return d}};
+  const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','pslh');
+  m.innerHTML=`<div class="mbox pop pastbox"><h3 id="pslh">Past lessons: ${esc(t.title)}</h3><p>Go over a lesson again whenever you like. It doesn't change where you are in the topic, and only questions you haven't answered correctly before earn XP.</p><div style="display:grid;gap:10px">
+    ${ls.length?`<h4 class="psh">Your lessons</h4>${ls.map((x,k)=>`<button class="btn ghost pastb" data-pl="${x.i}"><span>Lesson ${ls.length-k} · ${esc(day(x.d))} · Level ${x.fs[0].L}</span><small>${x.fs.map(f=>esc(fShort(f))).join('<br>')}</small></button>`).join('')}`:''}
+    <h4 class="psh">By level</h4>${lv.map(x=>`<button class="btn blue pastb" data-plv="${x.L}"><span>Everything learned in level ${x.L}</span><small>${nItems(x.fs)}${x.fs.length<x.all?` · ${x.fs.length} of ${x.all} items so far`:''}</small></button>`).join('')}
+    <button class="linkb" id="pslx">Close</button></div></div>`;
+  const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
+  document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
+  m.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{close();redoItems(t,ls.find(x=>x.i===+b.dataset.pl).fs)});
+  m.querySelectorAll('[data-plv]').forEach(b=>b.onclick=()=>{close();redoItems(t,lv.find(x=>x.L===+b.dataset.plv).fs)});
+  $('#pslx').onclick=close;(m.querySelector('.pastb')||$('#pslx')).focus()}
+function redoItems(t,fs){const p=P(t.id);if(!fs.length)return;begin(fs.map(f=>({t,f})),[],t.id,{redo:true,L:fs[0].L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
 function askRedo(t,msg){const p=P(t.id);
   const lv=t.levels.map((_,i)=>i+1).filter(L=>{const fs=facts(t,L);return fs.length&&fs.some(f=>p.f[f.id])});
   if(!lv.length)return false;
@@ -2157,6 +2185,9 @@ function finish(){
   markStart(units);const rb={};units.forEach(id=>{const t=byId(id);uBefore[id]=uProg(t.sub,t.unit);rb[id]=quizReady(t)});
   const lvBefore={};R.tops.forEach(id=>{const t=byId(id);if(t&&t.unit&&!t.sub.builtin)lvBefore[id]=[1,2,3].map(L=>done(t,L))});
   R.seen.forEach(fid=>recSeen(fid,R.wrong.has(fid),d));
+  // remembers which new items each lesson taught, so the student can go back to that lesson later (Past lessons)
+  if(!isRedo()){const by={};R.steps.forEach(x=>{if(x.k==='learn'&&!x.again&&x.t&&x.f&&x.f.id&&!String(x.f.id).startsWith('pq:')){const a=by[x.t.id]||(by[x.t.id]=[]);if(!a.includes(x.f.id))a.push(x.f.id)}});
+    Object.entries(by).forEach(([tid,ids])=>{const p=P(tid);p.ls=p.ls||[];p.ls.push({d,ids});if(p.ls.length>60)p.ls.splice(0,p.ls.length-60)})}
   S.fv=S.fv||{};R.steps.forEach(x=>{if(x.f&&x.t&&x.t.unit&&!String(x.f.id).startsWith('pq:')&&R.seen.has(x.f.id))S.fv[x.f.id]=fHash(x.f)});   // these facts' current versions have been seen
   const msgs=[];
   const newlyMet=credit(),tpNow=todayPlan();
@@ -2339,34 +2370,62 @@ async function fxForTopic(t){const cur=fxCurated(t);if(cur.length)return cur;
   if(AION()){try{const l=await fxByAI(t);if(l.length)return fxDedupe(l)}catch(e){if(e&&(e.code==='net'||e.code==='auth'))throw e}}
   return fxExtract(t)}
 const toDataURL=src=>fetch(src).then(r=>r.blob()).then(b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)}));
-// Builds and downloads the PDF: one topic, or a whole subject split into topics.
+// A Stride document ready to become a PDF: the logo, a title and a subtitle, then the body. Kept off screen while it is made.
+async function pdfSheet(title,sub,body){const logo=await toDataURL('/icon-512.png');
+  const wrap=document.createElement('div'),el=document.createElement('div');wrap.className='fxwrap';el.className='fxdoc';wrap.append(el);
+  el.innerHTML=`<header class="fxh"><img src="${logo}" alt=""><div><span class="fxb">Stride</span><h1>${esc(title)}</h1><p>${esc(sub)}</p></div></header>${body}`;
+  document.body.append(wrap);return {wrap,el,logo}}
+// Draws the maths with MathJax (see MJAX above) and fixes its sizes so the PDF maker copies it exactly.
+async function pdfMath(el){await loadMathJax();await MathJax.typesetPromise([el]);
+  // sizes in pixels: MathJax gives them in ex, which the PDF maker measures wrongly and so clips the maths
+  el.querySelectorAll('mjx-assistive-mml').forEach(x=>x.remove());   // MathJax's hidden copy for screen readers: the PDF maker would draw it
+  el.querySelectorAll('mjx-container > svg').forEach(g=>{const r=g.getBoundingClientRect(),va=getComputedStyle(g).verticalAlign;g.setAttribute('width',r.width+'px');g.setAttribute('height',r.height+'px');g.style.width=r.width+'px';g.style.height=r.height+'px';if(va&&va!=='baseline')g.style.verticalAlign=va});
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready}
+// Turns the sheet into an A4 PDF with the Stride logo and name watermarked on every page and "Stride · label · Page i of n" at the foot.
+async function pdfMake(el,logo,label,avoid){await loadJS(H2PDF);
+  const pdf=await html2pdf().set({margin:[16,14,16,14],image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,800),windowHeight:el.scrollHeight+400},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid}})
+    .from(el).toPdf().get('pdf');
+  const n=pdf.internal.getNumberOfPages(),W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
+  for(let i=1;i<=n;i++){pdf.setPage(i);
+    pdf.setGState(new pdf.GState({opacity:.07}));pdf.addImage(logo,'PNG',W/2-32,H/2-62,64,64);
+    pdf.setFont('helvetica','bold');pdf.setFontSize(72);pdf.setTextColor(36,70,245);pdf.text('Stride',W/2,H/2+30,{align:'center'});
+    pdf.setGState(new pdf.GState({opacity:1}));pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(120,124,140);
+    pdf.text(`Stride · ${label} · Page ${i} of ${n}`,W/2,H-8,{align:'center'})}
+  return pdf}
+const pdfFile=s=>s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.pdf';
+const pdfErr=e=>toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e));
+// Shows a finished PDF page by page (drawn by pdf.js, so it is exactly what will be saved), with Download and Back.
+async function previewPdf(pdf,file,title,done){
+  const prev=SCREENS.find(x=>!$('#'+x).hidden)||'home',lib=await getPdf(),doc=await lib.getDocument({data:new Uint8Array(pdf.output('arraybuffer'))}).promise;
+  $('#pdfv').innerHTML=`<div class="subhead"><button class="back" id="pvback" aria-label="Back">${BACK}</button><h1>${esc(title)}</h1></div>
+    <p class="sync" style="margin:0 18px 12px">Preview · ${doc.numPages} page${doc.numPages===1?'':'s'}. This is exactly what you'll download.</p>
+    <div class="pvpages"></div><div class="xbtns pvbar"><button class="btn blue" id="pvdl">Download PDF</button><button class="btn ghost" id="pvx">Back</button></div>`;
+  show('pdfv');const box=$('#pdfv .pvpages'),dpr=Math.min(devicePixelRatio||1,2);
+  const back=()=>{$('#pdfv').innerHTML='';show(prev)};$('#pvback').onclick=back;$('#pvx').onclick=back;
+  $('#pvdl').onclick=()=>{try{pdf.save(file);toast(done)}catch(e){pdfErr(e)}};
+  for(let i=1;i<=doc.numPages;i++){if($('#pdfv').hidden)break;const pg=await doc.getPage(i),w=Math.min(box.clientWidth||innerWidth-32,760),v1=pg.getViewport({scale:1}),v=pg.getViewport({scale:w/v1.width*dpr});
+    const c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.style.width=w+'px';c.setAttribute('aria-label',`Page ${i} of ${doc.numPages}`);c.setAttribute('role','img');box.append(c);
+    await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}}
+// Formulas: one topic, or a whole subject split into topics. Made into a PDF, previewed, then downloaded from the preview.
 async function downloadFormulas(s,ts){
   if(!s||!ts.length)return;loading(true,'Preparing formulas…');
   try{if(!LOADED.has(s.id))await loadLessons(s.id);ts=ts.map(t=>byId(t.id)).filter(Boolean);
     const secs=[];for(const [i,t] of ts.entries()){if(ts.length>1)loading(true,`Preparing formulas: topic ${i+1} of ${ts.length}…`);const list=await fxForTopic(t);if(list.length)secs.push({t,list})}
     if(!secs.length){loading(false);toast(ts.length>1?`No formulas were found in ${s.title} yet.`:`No formulas were found in ${ts[0].title} yet.`);return}
     loading(true,'Making the PDF…');
-    await loadJS(H2PDF);const logo=await toDataURL('/icon-512.png');
     const one=ts.length===1,title=one?ts[0].title:s.title,d=new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
-    const wrap=document.createElement('div'),el=document.createElement('div');wrap.className='fxwrap';el.className='fxdoc';wrap.append(el);
-    el.innerHTML=`<header class="fxh"><img src="${logo}" alt=""><div><span class="fxb">Stride</span><h1>Formulas: ${esc(title)}</h1><p>${one?`${esc(s.title)} · `:''}${secs.length>1?`${secs.length} topics · `:''}${secs.reduce((n,x)=>n+x.list.length,0)} formulas · ${esc(d)}</p></div></header>
-      ${secs.map(({t,list},k)=>`<section class="fxs">${one?'':`<h2>${k+1}. ${esc(t.title)}</h2>`}${list.map(x=>`<div class="fxi">${x.name?`<b>${esc(x.name)}</b>`:''}<div class="fxf">\\[${esc(x.formula)}\\]</div>${x.where?`<p>${esc(x.where)}</p>`:x.ctx?`<p class="fxc">${esc(x.ctx)}</p>`:''}</div>`).join('')}</section>`).join('')}`;
-    document.body.append(wrap);await loadMathJax();await MathJax.typesetPromise([el]);
-    // sizes in pixels: MathJax gives them in ex, which the PDF maker measures wrongly and so clips the maths
-    el.querySelectorAll('mjx-assistive-mml').forEach(x=>x.remove());   // MathJax's hidden copy for screen readers: the PDF maker would draw it
-    el.querySelectorAll('mjx-container > svg').forEach(g=>{const r=g.getBoundingClientRect(),va=getComputedStyle(g).verticalAlign;g.setAttribute('width',r.width+'px');g.setAttribute('height',r.height+'px');g.style.width=r.width+'px';g.style.height=r.height+'px';if(va&&va!=='baseline')g.style.verticalAlign=va});
-    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-    const file=`Stride formulas - ${(one?s.title+' - '+title:title).replace(/[\\/:*?"<>|]+/g,' ').trim()}.pdf`;
-    try{await html2pdf().set({margin:[16,14,16,14],filename:file,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(innerWidth,800),windowHeight:el.scrollHeight+400},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.fxi','h2']}})
-      .from(el).toPdf().get('pdf').then(pdf=>{const n=pdf.internal.getNumberOfPages(),W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();
-        for(let i=1;i<=n;i++){pdf.setPage(i);
-          pdf.setGState(new pdf.GState({opacity:.07}));pdf.addImage(logo,'PNG',W/2-32,H/2-62,64,64);
-          pdf.setFont('helvetica','bold');pdf.setFontSize(72);pdf.setTextColor(36,70,245);pdf.text('Stride',W/2,H/2+30,{align:'center'});
-          pdf.setGState(new pdf.GState({opacity:1}));pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(120,124,140);
-          pdf.text(`Stride · Formulas: ${title} · Page ${i} of ${n}`,W/2,H-8,{align:'center'})}}).save()}
-    finally{wrap.remove()}
-    loading(false);toast('Formulas downloaded.')}
-  catch(e){loading(false);toast(e&&e.code==='lib'?'The PDF maker could not load. Check your connection and try again.':errMsg(e))}}
+    const {wrap,el,logo}=await pdfSheet(`Formulas: ${title}`,`${one?`${s.title} · `:''}${secs.length>1?`${secs.length} topics · `:''}${secs.reduce((n,x)=>n+x.list.length,0)} formulas · ${d}`,
+      secs.map(({t,list},k)=>`<section class="fxs">${one?'':`<h2>${k+1}. ${esc(t.title)}</h2>`}${list.map(x=>`<div class="fxi">${x.name?`<b>${esc(x.name)}</b>`:''}<div class="fxf">\\[${esc(x.formula)}\\]</div>${x.where?`<p>${esc(x.where)}</p>`:x.ctx?`<p class="fxc">${esc(x.ctx)}</p>`:''}</div>`).join('')}</section>`).join(''));
+    let pdf;try{await pdfMath(el);pdf=await pdfMake(el,logo,`Formulas: ${title}`,['.fxi','h2'])}finally{wrap.remove()}
+    loading(true,'Opening the preview…');await previewPdf(pdf,pdfFile(`Stride formulas - ${one?s.title+' - '+title:title}`),`Formulas: ${title}`,'Formulas downloaded.');loading(false)}
+  catch(e){loading(false);pdfErr(e)}}
+// A level's extra notes as a PDF, from the notes screen.
+async function downloadNotes(t,L){const md=NOTES[xnKey(t,L)];if(!md)return;loading(true,'Making the PDF…');
+  try{const d=new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+    const {wrap,el,logo}=await pdfSheet(`Extra notes: ${t.title}`,`${t.sub?t.sub.title+' · ':''}Level ${L} · ${d}`,`<div class="xnotes pdfnotes">${mdHtml(md)}</div>`);
+    let pdf;try{await pdfMath(el);pdf=await pdfMake(el,logo,`Extra notes: ${t.title} · Level ${L}`,['tr','li','img','figure','h2','h3','h4','blockquote','pre','mjx-container[display="true"]'])}finally{wrap.remove()}
+    pdf.save(pdfFile(`Stride notes - ${t.sub?t.sub.title+' - ':''}${t.title} - Level ${L}`));loading(false);toast('Notes downloaded.')}
+  catch(e){loading(false);pdfErr(e)}}
 function fxLink(t){return fxHas(t)?`<span class="xnl"><button class="linkb" data-fx="${t.id}" aria-label="Download the formulas for ${esc(t.title)} as a PDF">Formulas (PDF)</button></span>`:''}
 function preLink(t){return t.unit&&!t.sub.builtin&&t.unit.prereq?`<span class="xnl"><button class="linkb" data-pre="${t.id}" aria-label="What you need first for ${esc(t.title)}">What you need first</button></span>`:''}
 // A topic's refresher ("prereq"): shown before its first lesson (auto) and from the topic card.
@@ -2384,8 +2443,8 @@ function openNotes(t,L,o){
   $('#xn').innerHTML=`<div class="subhead"><button class="back" id="xback" aria-label="Back">${BACK}</button><h1>Extra notes (optional) — Level ${L}: ${esc(t.title)}</h1>${o.auto?'<button class="linkb" id="xskip1">Skip</button>':''}</div>
     <p class="sync" style="margin:0 18px 12px">${o.auto?'Optional reading that goes deeper than the facts. Skipping it doesn\'t affect your progress.':'Optional reading that goes deeper than the facts. Open it any time.'}</p>
     <div class="xcard"><div class="xnotes">${mdHtml(md)}</div></div>
-    <div class="xbtns">${o.auto?'<button class="btn blue" id="xcont">Continue</button><button class="btn ghost" id="xskip">Skip</button>':'<button class="btn blue" id="xcont">Done</button>'}</div>`;
-  math($('#xn'));show('xn');
+    <div class="xbtns"><button class="btn ghost" id="xpdf">Download as PDF</button>${o.auto?'<button class="btn blue" id="xcont">Continue</button><button class="btn ghost" id="xskip">Skip</button>':'<button class="btn blue" id="xcont">Done</button>'}</div>`;
+  math($('#xn'));show('xn');$('#xpdf').onclick=()=>downloadNotes(t,L);
   const go=how=>()=>{x[how]=(x[how]||0)+1;save();o.next()};
   $('#xcont').onclick=go('c');$('#xback').onclick=go(o.auto?'s':'c');
   ['#xskip','#xskip1'].forEach(id=>{const b=$(id);if(b)b.onclick=go('s')});
