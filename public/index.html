@@ -112,6 +112,7 @@ input.ans{background:var(--card);font-size:19px}
 .wsteps li{margin-bottom:10px}.wsteps li b{display:block}.wnote{display:block;color:var(--mute);font-size:15px;margin-top:2px}.qctx{white-space:normal}
 .demo{margin-top:14px;padding:12px;border-radius:16px;background:var(--bg);border:2px solid var(--line);display:grid;gap:10px}.demo b{display:block;font:600 15px Fredoka,sans-serif;color:var(--blue2);margin-bottom:2px}
 .dstage{min-height:120px;display:grid;place-items:center;text-align:center}.dstage svg.stem{width:100%;max-width:360px;height:auto}.stem .ax{stroke:var(--mute);stroke-width:1.5}.stem .st{stroke:var(--blue);stroke-width:3}.stem .dt{fill:var(--coral)}
+.dctl{display:flex;gap:8px}.dctl .dplay{flex:1}.dctl .dprev,.dctl .dnext{min-width:52px;padding:0 12px;font-size:26px;line-height:1}.dctl button:disabled{opacity:.4}
 .dlab{margin:0 0 4px;font-weight:800}.dcap{margin:4px 0 0;color:var(--mute);font-size:15px}.dnum{margin:2px 0 0;color:var(--mute);font-size:13px}
 .steps{margin:6px 0 0;padding-left:0;list-style:none;counter-reset:s}
 .steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px solid var(--line)}
@@ -2054,13 +2055,22 @@ let DEMO=null;const stopDemo=()=>{if(DEMO){clearTimeout(DEMO);DEMO=null}};
 function stemSvg(fr){const W=320,H=170,pd=22,n=fr.n,v=fr.v,x0=Math.min(...n),x1=Math.max(...n),y0=Math.min(0,...v),y1=Math.max(0,...v),sx=x=>pd+(x1===x0?(W-2*pd)/2:(x-x0)/(x1-x0)*(W-2*pd)),sy=y=>H-pd-(y1===y0?0:(y-y0)/(y1-y0)*(H-2*pd)),z=sy(0);
   return `<svg viewBox="0 0 ${W} ${H}" class="stem" role="img" aria-label="${esc(fr.label||'Demo frame')}"><line x1="${pd-6}" y1="${z}" x2="${W-pd+6}" y2="${z}" class="ax"/>${n.map((x,i)=>`<line x1="${sx(x)}" y1="${z}" x2="${sx(x)}" y2="${sy(v[i])}" class="st"/><circle cx="${sx(x)}" cy="${sy(v[i])}" r="4.5" class="dt"/>`).join('')}</svg>`}
 function demoBox(d){if(!d)return '';const fr=d.frames&&d.frames.length;
-  return `<div class="demo" data-demo>${d.ask?`<div class="dask"><b>Ask first</b>${rich(d.ask)}</div>`:''}${fr?`<div class="dstage" aria-live="polite"><p class="help" style="margin:0">Press Play to watch.</p></div><div class="dafter" hidden>${d.after?`<b>Ask after</b>${rich(d.after)}`:''}</div><button class="btn ghost dplay" type="button">Play the demo</button>`
+  return `<div class="demo" data-demo>${d.ask?`<div class="dask"><b>Ask first</b>${rich(d.ask)}</div>`:''}${fr?`<div class="dstage" aria-live="polite"><p class="help" style="margin:0">Press Play to watch.</p></div><div class="dafter" hidden>${d.after?`<b>Ask after</b>${rich(d.after)}`:''}</div><div class="dctl"><button class="btn ghost dprev" type="button" aria-label="Previous frame" hidden>‹</button><button class="btn ghost dplay" type="button">Play the demo</button><button class="btn ghost dnext" type="button" aria-label="Next frame" hidden>›</button></div>`
     :`${d.text&&d.text.length?`<ol class="steps">${d.text.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${d.after?`<div class="dafter"><b>Ask after</b>${rich(d.after)}</div>`:''}`}</div>`}
+// Plays the frames one after another. While it plays the button pauses it; Resume carries on from the same frame;
+// ‹ and › step back and forward one frame (pausing it); after the last frame "Ask after" shows and the button replays.
 function bindDemo(root,d){const box=root&&root.querySelector('[data-demo]');stopDemo();if(!box||!d||!d.frames||!d.frames.length)return;
-  const st=box.querySelector('.dstage'),af=box.querySelector('.dafter'),btn=box.querySelector('.dplay'),per=Math.max(1200,Math.min(4000,17000/d.frames.length));
-  const show=i=>{if(!box.isConnected){stopDemo();return}if(i>=d.frames.length){af.hidden=false;btn.disabled=false;btn.textContent='Replay';math(af);return}const fr=d.frames[i];
-    st.innerHTML=`${fr.label?`<p class="dlab">${esc(fr.label)}</p>`:''}${stemSvg(fr)}${fr.caption?`<p class="dcap">${esc(fr.caption)}</p>`:''}<p class="dnum">${i+1} / ${d.frames.length}</p>`;math(st);DEMO=setTimeout(()=>show(i+1),per)};
-  btn.onclick=()=>{stopDemo();af.hidden=true;btn.disabled=true;btn.textContent='Playing…';show(0)}}
+  const st=box.querySelector('.dstage'),af=box.querySelector('.dafter'),btn=box.querySelector('.dplay'),pv=box.querySelector('.dprev'),nx=box.querySelector('.dnext'),N=d.frames.length,per=Math.max(1200,Math.min(4000,17000/N));
+  let i=-1,playing=false;
+  const label=()=>{btn.textContent=playing?'Pause':i<0?'Play the demo':i>=N-1?'Replay':'Resume';btn.setAttribute('aria-pressed',String(playing));
+    pv.hidden=nx.hidden=i<0;pv.disabled=i<=0;nx.disabled=i>=N-1};
+  const draw=()=>{const fr=d.frames[i];st.innerHTML=`${fr.label?`<p class="dlab">${esc(fr.label)}</p>`:''}${stemSvg(fr)}${fr.caption?`<p class="dcap">${esc(fr.caption)}</p>`:''}<p class="dnum">${i+1} / ${N}${playing||i>=N-1?'':' · paused'}</p>`;math(st);
+    if(i>=N-1){af.hidden=false;math(af)}};
+  const tick=()=>{if(!box.isConnected){stopDemo();return}draw();if(i>=N-1){playing=false;draw();label();return}label();DEMO=setTimeout(()=>{i++;tick()},per)};
+  const pause=()=>{stopDemo();if(playing){playing=false;draw()}label()};
+  btn.onclick=()=>{if(playing)return pause();stopDemo();if(i<0||i>=N-1){i=0;af.hidden=true}playing=true;tick()};
+  pv.onclick=()=>{pause();if(i>0){i--;draw()}label()};
+  nx.onclick=()=>{pause();if(i<N-1){i++;draw()}label()}}
 // worked examples in the new order (when they have "recognise" or "check", or steps written as working + note)
 const wNew=f=>!!f.w&&!!(f.w.recog||f.w.check||f.w.steps.some(x=>x.includes('\n')));
 function wkBlock(f,n,fig,intro,st){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${demoFor(f,st)}`;
