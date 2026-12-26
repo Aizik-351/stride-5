@@ -153,6 +153,7 @@ RULES
      - "tryit": { "p": a quick question to try in your head, "ans": its answer with brief working }. Not marked; the student taps "Show answer".
      - The fact's two questions in "q" come after all this, as usual.
    - "demo" (on any fact or worked example): a short animated demonstration. { "ask": the question to think about first, "frames": [ { "label": a short title, "n": a list of x positions, "v": a list of heights at those positions (same length as "n"), "caption": one sentence on what changed } ], "after": the question to answer once it has played, "text": [the same steps in words] }. Use 3 to 8 frames; the app plays them as stem plots over about 17 seconds. Use "text" with no "frames" when the idea cannot be drawn as heights.
+     "demo.video" (optional) = name of an entry in the top-level "videos" map; each entry has "data" (data:video/mp4;base64,...), "caption", "from", "seconds". Keep "frames" as a fallback. An AI writing a course file cannot make videos, so leave "video" out and give "frames"; videos are added later.
    - Worked examples may also have:
      - "recognise": how to recognise from the question that this method is needed (1 to 2 sentences), shown before the problem.
      - "steps" written as objects: { "work": the line of working, "note": in plain words, what changed and why }. Plain strings still work.

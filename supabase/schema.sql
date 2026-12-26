@@ -118,6 +118,20 @@ create index if not exists pq_subject on public.pq (subject_id);
 alter table public.pq add column if not exists batch text;   -- one id per import, so a whole import can be deleted at once
 create index if not exists pq_batch on public.pq (batch);
 create index if not exists images_subject on public.images (subject_id);
+-- demo videos for lessons (files live in the "videos" storage bucket); a fact's "demo.video" names one of a course's videos
+create table if not exists public.videos (
+  id text primary key,           -- "<subject id>:<name>"
+  subject_id text not null references public.subjects(id) on delete cascade,
+  name text not null,            -- the name used in course files ("demo.video")
+  path text not null,            -- file path in the storage bucket
+  caption text,
+  src text,                      -- where it came from ("from" in the course file)
+  seconds real,
+  size bigint,                   -- bytes, so importing the same video again reuses it
+  created_at timestamptz not null default now(),
+  unique (subject_id, name)
+);
+create index if not exists videos_subject on public.videos (subject_id);
 
 -- study materials split into searchable parts (whole books work; each part remembers its PDF pages)
 create table if not exists public.chunks (
@@ -137,7 +151,7 @@ create index if not exists chunks_mat on public.chunks (mat_id);
 do $$
 declare t text;
 begin
-  foreach t in array array['subjects','materials','lessons','images','pq','chunks','exams'] loop
+  foreach t in array array['subjects','materials','lessons','images','videos','pq','chunks','exams'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "read content" on public.%I', t);
     execute format('create policy "read content" on public.%I for select to authenticated using (true)', t);
@@ -246,6 +260,17 @@ drop policy if exists "admins remove images" on storage.objects;
 create policy "admins remove images" on storage.objects for delete to authenticated using (bucket_id = 'images' and public.is_admin());
 drop policy if exists "admins list images" on storage.objects;
 create policy "admins list images" on storage.objects for select to authenticated using (bucket_id = 'images' and public.is_admin());
+
+-- ---------- demo video storage: the same rules as pictures ----------
+insert into storage.buckets (id, name, public) values ('videos', 'videos', true) on conflict (id) do nothing;
+drop policy if exists "admins add videos" on storage.objects;
+create policy "admins add videos" on storage.objects for insert to authenticated with check (bucket_id = 'videos' and public.is_admin());
+drop policy if exists "admins change videos" on storage.objects;
+create policy "admins change videos" on storage.objects for update to authenticated using (bucket_id = 'videos' and public.is_admin());
+drop policy if exists "admins remove videos" on storage.objects;
+create policy "admins remove videos" on storage.objects for delete to authenticated using (bucket_id = 'videos' and public.is_admin());
+drop policy if exists "admins list videos" on storage.objects;
+create policy "admins list videos" on storage.objects for select to authenticated using (bucket_id = 'videos' and public.is_admin());
 
 -- ---------- admin: students and activity (admins only; nicknames, never email addresses) ----------
 -- Dropped first: Postgres can't change the columns of an existing function, so re-running would fail here.
