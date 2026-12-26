@@ -1793,7 +1793,9 @@ async function startTopic(id,again,practice){
   if(!again&&!practice){const run=getRun(id);if(run)return askResume(run,`You're ${runPct(run)}% through a lesson on ${esc(t.title)}.`,()=>resumeRun(id,run),()=>{dropRun(id);startTopic(id)})}
   if(!again&&!practice&&((quizReady(t)&&!quizPassed(t.id))||(S.runs&&S.runs['qz|'+t.id]))){await loadPQ(t.sub.id).catch(()=>{});return renderQuizIntro(t.id)}
   const p=P(t.id);S.cur=t.id;advance(t);
-  if(!again&&!practice&&t.unit&&t.unit.prereq&&!p.pre&&!Object.keys(p.f).length){p.pre=1;save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
+  // "What you need first": shown once before the next lesson whenever the topic's refresher is new or has changed, so a
+  // student who started the topic before it was added (or before it was re-imported) still sees it once
+  if(!again&&!practice&&t.unit&&t.unit.prereq&&p.pre!==fxHash(t.unit.prereq)){p.pre=fxHash(t.unit.prereq);save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
   if(!again&&!practice&&offerCheck(t))return;
   if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){if(p.lvl>1&&askRedo(t,`Level ${p.lvl} isn't ready yet. Check back soon. Meanwhile, you can go over what you've done.`))return;
     toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
@@ -2859,7 +2861,7 @@ async function impQ(x,where,P,mcOnly){
     if(!Number.isInteger(a)||a<0||a>=o.length){P.err.push(`${where}: "a" must be the number of the correct option counting from 0 (0 to ${o.length-1}).`);return null}
     // "why": one explanation per option (null for the correct one), shown when a student picks that wrong option
     if(x.why!=null){if(!Array.isArray(x.why)||x.why.length!==o.length)P.err.push(`${where}: "why" should be a list with one entry per option (${o.length}), so the option explanations were left out.`);
-      else{const w=x.why.map((v,i)=>i===a||v==null||!String(v).trim()?null:String(v).trim());if(w.some(Boolean))extra.why=w}}
+      else{const w=x.why.map((v,i)=>i===a||v==null||!String(v).trim()?null:String(v).trim());if(w.some(Boolean)){extra.why=w;if(P.nk)P.nk.why++}}}
     q=mc(p,o,a,extra)}
   else if(k==='tf'){const a=typeof x.a==='boolean'?x.a:/^(true|false)$/i.test(String(x.a))?/^true$/i.test(String(x.a)):null;
     if(a==null){P.err.push(`${where}: "a" must be true or false.`);return null}q=tf(p,a,extra)}
@@ -2874,7 +2876,8 @@ async function impRich(f,o,w,P){const str=k=>f[k]!=null&&String(f[k]).trim()?Str
   if(f.mistakes!=null){const m=(Array.isArray(f.mistakes)?f.mistakes:[f.mistakes]).map(v=>String(v??'').trim()).filter(Boolean);if(m.length)o.mistakes=m}
   if(f.guess!=null){const g=await impQ(f.guess,`${w}, guess`,P);if(g&&(g.k==='mc'||g.k==='tf'))o.guess=g;else if(g)P.err.push(`${w}, guess: must be multiple choice or true/false, so it was left out.`)}
   if(f.tryit!=null){const t=f.tryit||{},tp=String(t.p||'').trim(),ta=String(t.ans??'').trim();if(tp&&ta)o.tryit={p:tp,ans:ta};else P.err.push(`${w}: "tryit" needs a question ("p") and an answer ("ans"), so it was left out.`)}
-  if(f.demo!=null){const d=impDemo(f.demo,w,P);if(d)o.demo=d}}
+  if(f.demo!=null){const d=impDemo(f.demo,w,P);if(d)o.demo=d}
+  if(P.nk){if(o.situation||o.guess)P.nk.rich++;if(o.demo)P.nk.demo++}}
 // A short demo: "ask" before, frames played one after another (stem plots of n against v), "after" at the end; "text" if there are no frames.
 function impDemo(d,w,P){if(!d||typeof d!=='object'){P.err.push(`${w}: "demo" isn't an object, so it was left out.`);return null}
   const out={ask:String(d.ask||'').trim(),after:String(d.after||'').trim(),frames:[],text:(Array.isArray(d.text)?d.text:d.text?[d.text]:[]).map(v=>String(v??'').trim()).filter(Boolean)};
@@ -2900,6 +2903,7 @@ async function impLevel(lv,where,P){
     const o=W(prob,steps,String(x.ans||''),String(x.why||''),(Array.isArray(x.mistakes)?x.mistakes:[]).map(String),...q),im=await P.ref(x.img,w);if(im)o.img=im;if(impAI(x))o.ai=true;
     if(x.recognise!=null&&String(x.recognise).trim())o.w.recog=String(x.recognise).trim();if(x.check!=null&&String(x.check).trim())o.w.check=String(x.check).trim();
     if(x.demo!=null){const d=impDemo(x.demo,w,P);if(d)o.demo=d}
+    if(P.nk){if(o.w.recog||o.w.check||o.w.steps.some(s=>s.includes('\n')))P.nk.wk++;if(o.demo)P.nk.demo++}
     // "after": n = the fact (counted from 1 in the file) whose method it practises; stored as that fact's place in the level ("af")
     if(x.after!=null&&x.after!==''){const n=parseInt(x.after,10);
       if(!(n>=1&&n<=nF))P.err.push(`${w}: "after" should be the number of a fact in this level (1 to ${nF}), so it's taught after all the level's facts.`);
@@ -2922,7 +2926,7 @@ async function saveFormulas(key,list,where,P){const r=await SB.from('lessons').u
   if(r.error){if(!P.fxErr){P.fxErr=1;P.err.push(`${where}: formulas couldn't be saved (${r.error.message}). Run the latest supabase/schema.sql in Supabase, then import again.`)}return}
   if(list.length)FORMS[key]=list;else delete FORMS[key];P.fx=(P.fx||0)+list.length}
 // Imports one course file into the chosen course, or (target 'auto') the course named in the file, creating it if needed.
-async function importCourse(data,label,target,files,P){
+async function importCourse(data,label,target,files,P){P.nk=P.nk||{pre:0,rich:0,why:0,demo:0,wk:0};
   if(!data||typeof data!=='object'||Array.isArray(data))throw 'This isn\'t a course file.';
   const c=data.course||{},title=String(c.title||'').trim().slice(0,50),cat=String(c.category||c.cat||'').trim().slice(0,40);
   const topics=Array.isArray(data.topics)?data.topics:[],pqs=(Array.isArray(data.past_questions)?data.past_questions:[]).concat((Array.isArray(data.practice_questions)?data.practice_questions:[]).map(x=>Object.assign({},x,{__pr:true})));
@@ -2937,7 +2941,7 @@ async function importCourse(data,label,target,files,P){
     if(!name){P.err.push(`Topic ${i+1}: has no name, so it was skipped.`);continue}
     let u=matchUnit(s,name);if(!u){u={id:s.id+'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,obj:[],calc:false,sessions:3};s.units.push(u);added++}
     if(Array.isArray(t.objectives||t.obj))u.obj=(t.objectives||t.obj).map(String).slice(0,6);
-    if(typeof t.prereq==='string'){const pr=t.prereq.trim().slice(0,20000);if(pr)u.prereq=pr;else delete u.prereq}
+    if(typeof t.prereq==='string'){const pr=t.prereq.trim().slice(0,20000);if(pr){u.prereq=pr;P.nk.pre++}else delete u.prereq}
     if(typeof t.calc==='boolean')u.calc=t.calc;
     if(t.sessions!=null&&t.sessions!==''&&isFinite(+t.sessions))u.sessions=Math.max(0,Math.min(40,Math.round(+t.sessions)));
     plan.push([u,t])}
@@ -3009,7 +3013,7 @@ async function runImport(){
   const inp=$('#impf'),files=inp?[...inp.files]:[],text=($('#impt')||{}).value||'',target=($('#impto')||{}).value||'auto',out=$('#impout');
   const docs=files.filter(f=>!(f.type||'').startsWith('image/')),imgs=files.filter(f=>(f.type||'').startsWith('image/'));
   if(!docs.length&&!text.trim()){toast('Choose a course file or paste one first.');return}
-  const P={err:[],levels:0,pq:0,dup:0,imgs:0,aiItems:0,topics:0,topicsNew:0,courses:new Set(),failed:[]};
+  const P={err:[],levels:0,pq:0,dup:0,imgs:0,aiItems:0,topics:0,topicsNew:0,courses:new Set(),failed:[],nk:{pre:0,rich:0,why:0,demo:0,wk:0}};
   const sources=docs.map(f=>({label:f.name,get:()=>f.text()}));if(text.trim())sources.push({label:'Pasted course file',get:async()=>text});
   for(const src of sources){loading(true,`Reading ${src.label}…`);
     try{await importCourse(impParse(await src.get()),src.label,target,imgs,P)}
@@ -3018,6 +3022,8 @@ async function runImport(){
   const ok=P.levels||P.pq||P.topicsNew||P.faUpd||P.tUpd||P.notes||P.fx||P.qz;
   out.innerHTML=`<div class="panel" style="margin-top:12px"><span class="lbl">${ok?'Imported':'Nothing imported'}</span>
     ${ok?`<p class="help" style="margin:0 0 8px">${[...P.courses].map(esc).join(', ')}: ${P.topics} topic${P.topics===1?'':'s'}${P.topicsNew?` (${P.topicsNew} new)`:''}, ${P.levels} lesson level${P.levels===1?'':'s'}, ${P.pq} past question${P.pq===1?'':'s'}${P.dup?` (${P.dup} already there, skipped${P.faUpd?`; final answers added to ${P.faUpd}`:''}${P.tUpd?`; time limits updated on ${P.tUpd}`:''})`:''}${P.imgs?`, ${P.imgs} picture${P.imgs===1?'':'s'}`:''}${P.notes?`, extra notes for ${P.notes} level${P.notes===1?'':'s'}`:''}${P.fx?`, ${P.fx} formula${P.fx===1?'':'s'}`:''}${P.qz?`, ${P.qz} topic quiz question${P.qz===1?'':'s'}`:''}.</p>
+    ${(()=>{const k=P.nk||{},pl=(n,a,b)=>`${n} ${n===1?a:b}`,parts=[k.pre&&pl(k.pre,'"What you need first" refresher','"What you need first" refreshers'),k.rich&&pl(k.rich,'difficult idea taught step by step','difficult ideas taught step by step'),k.wk&&pl(k.wk,'worked example in the new order','worked examples in the new order'),k.why&&pl(k.why,'question with option explanations','questions with option explanations'),k.demo&&pl(k.demo,'demo','demos')].filter(Boolean);
+      return parts.length?`<p class="help" style="margin:0 0 8px">New lesson parts kept: ${parts.join(', ')}.</p>`:''})()}
     ${P.aiItems?`<p class="help" style="margin:0 0 8px">${P.aiItems} fact${P.aiItems===1?'':'s'} and worked example${P.aiItems===1?' was':'s were'} written by AI rather than taken from your materials. Check them under Review lessons → Written by AI.</p>`:''}`:''}
     ${P.failed.map(x=>`<p class="warnt" style="margin:0 0 8px">${esc(x)}</p>`).join('')}
     ${P.err.length?`<details><summary>${P.err.length} problem${P.err.length===1?'':'s'} in the file</summary><p class="help">Everything else was imported. You can copy these and send them to the AI to fix just those parts.</p><ul class="bul">${P.err.slice(0,150).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${P.err.length>150?`<p class="help">…and ${P.err.length-150} more.</p>`:''}<button class="btn ghost" id="impcopy" style="width:100%">Copy problems</button></details>`:''}</div>`;
