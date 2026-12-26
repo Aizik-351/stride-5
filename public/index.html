@@ -1317,7 +1317,7 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
-    const pl=e.target.closest('[data-past]');if(pl){e.stopPropagation();const t=byId(pl.dataset.past);if(t)askPast(t);return}
+    const pl=e.target.closest('[data-past]');if(pl){e.stopPropagation();const t=byId(pl.dataset.past);if(t)redoGo(t,()=>askPast(t));return}
     const pr=e.target.closest('[data-pre]');if(pr){e.stopPropagation();const t=byId(pr.dataset.pre);if(t)openPrereq(t,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const uc=e.target.closest('[data-updc]');if(uc){e.stopPropagation();const [id,L]=uc.dataset.updc.split('|'),t=byId(id);if(t)redoLevel(t,+L,true);return}
@@ -1849,7 +1849,12 @@ async function askPast(t){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{
   m.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{close();redoItems(t,ls.find(x=>x.i===+b.dataset.pl).fs)});
   m.querySelectorAll('[data-plv]').forEach(b=>b.onclick=()=>{close();redoItems(t,lv.find(x=>x.L===+b.dataset.plv).fs)});
   $('#pslx').onclick=close;(m.querySelector('.pastb')||$('#pslx')).focus()}
-function redoItems(t,fs){const p=P(t.id);if(!fs.length)return;begin(fs.map(f=>({t,f})),[],t.id,{redo:true,L:fs[0].L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
+// Lessons gone over again (Past lessons, redo a level, quiz review) are saved under their own key, never the topic's,
+// so starting one doesn't throw away an unfinished lesson in the topic. Opening one when another is unfinished offers it.
+const redoKey=t=>'redo|'+t.id;
+function redoGo(t,go){const k=redoKey(t),run=getRun(k);if(!run)return go();
+  askResume(run,`You're ${runPct(run)}% through going over earlier lessons in ${esc(t.title)}.`,()=>resumeRun(k,run),()=>{dropRun(k);go()})}
+function redoItems(t,fs){const p=P(t.id);if(!fs.length)return;begin(fs.map(f=>({t,f})),[],redoKey(t),{redo:true,L:fs[0].L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
 function askRedo(t,msg){const p=P(t.id);
   const lv=t.levels.map((_,i)=>i+1).filter(L=>{const fs=facts(t,L);return fs.length&&fs.some(f=>p.f[f.id])});
   if(!lv.length)return false;
@@ -1915,7 +1920,7 @@ function lvChangedFacts(t,L){const p=S.tp[t.id];if(!p)return[];const lvl=p.lvl||
 async function redoLevel(t,L,only){if(t.unit&&!t.sub.builtin&&!LOADED.has(t.sub.id)){try{loading(true,'Loading lesson…');await loadLessons(t.sub.id)}catch(e){}finally{loading(false)}t=byId(t.id)}
   const p=P(t.id),fs=only?lvChangedFacts(t,L):facts(t,L);
   if(!fs.length){if(only){lvDismiss(t,L);toast(`You're up to date with level ${L} of ${t.title}.`);renderHome();return}toast(`Level ${L} of ${t.title} isn't ready yet.`);return}
-  begin(fs.map(f=>({t,f})),[],t.id,{redo:true,upd:!!only,L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
+  begin(fs.map(f=>({t,f})),[],redoKey(t),{redo:true,upd:!!only,L,done:fs.filter(f=>p.f[f.id]&&p.f[f.id].b>=1).map(f=>f.id)})}
 function updLinks(t){return [1,2,3].map(L=>[L,lvChanges(t,L)]).filter(x=>x[1]).map(([L,c])=>`<span class="xnl upd"><b>Updated</b> Level ${L}: ${lvChangeText(c)}.<button class="linkb" data-updc="${t.id}|${L}">Study the changes</button><button class="linkb" data-upd="${t.id}|${L}">Redo level ${L}</button><button class="linkb" data-updx="${t.id}|${L}">Dismiss</button></span>`).join('')}
 const noXP=s=>isRedo()&&!!s&&!!s.f&&(R.meta.done||[]).includes(s.f.id);
 
@@ -2271,7 +2276,7 @@ function finish(){
 $('#quit').onclick=()=>{if(ARC){arcEnd(true);return}if(QZ){if(!QZ.quitArm){QZ.quitArm=true;toast('Tap × again to end the quiz now. Unanswered questions count as wrong.');setTimeout(()=>{if(QZ)QZ.quitArm=false},4000);return}clearInterval(QZ.timer);while(QZ.ans.length<QZ.items.length)QZ.ans.push({pick:null,ok:false,time:0,timeout:false});QZ.i=QZ.items.length;qFinish();return}
   stopTimer();if(R&&R.closed){backToLive();return}
   const t=R&&R.steps[0]&&R.steps[0].t,kept=R&&R.key&&livePos()>0?R.key:null,pqb=R&&R.meta&&R.meta.box?R.meta:null;if(R){accrue();credit();snapRun();save()}R=null;if(pqb)renderPQSel(pqb.sid,pqb.box);else if(t&&t.sub)renderSubj(t.sub.id);else goHome();
-  if(kept)toast(kept==='rev'?'Saved. Tap Review to continue where you stopped.':kept.startsWith('pq|')?'Saved. Choose the same questions again to continue where you stopped.':'Saved. Tap the topic to continue where you stopped.')};
+  if(kept)toast(kept==='rev'?'Saved. Tap Review to continue where you stopped.':kept.startsWith('pq|')?'Saved. Choose the same questions again to continue where you stopped.':kept.startsWith('redo|')?'Saved. Tap Past lessons on the topic to continue where you stopped.':'Saved. Tap the topic to continue where you stopped.')};
 
 /* ---------- unfinished sessions ----------
    Lessons (key: topic id), reviews ('rev'), past-question practice ('pq|subject|year|kind') and topic quizzes ('qz|topic id')
@@ -3316,7 +3321,7 @@ function qFinish(){
   $('#qz').querySelectorAll('[data-qflag]').forEach(b=>b.onclick=()=>{const it=Z.items[+b.dataset.qflag];openFlag(flagTarget(t,it.f,it.q),()=>{b.textContent=FLAGS.has(flagTarget(t,it.f,it.q).item)?'Flagged':'Flag a problem'})});
   const back=()=>t.sub?renderSubj(t.sub.id):goHome();
   if(passed)$('#qagain').onclick=back;else{$('#qagain').onclick=()=>renderQuizIntro(id);$('#qdone').onclick=back;
-    $('#qreview').onclick=()=>{const fs=allFacts(t).filter(f=>wrongFacts.includes(f.id));fs.length?begin(fs.map(f=>({t,f})),[],t.id):renderQuizIntro(id)}}
+    $('#qreview').onclick=()=>{const fs=allFacts(t).filter(f=>wrongFacts.includes(f.id));fs.length?begin(fs.map(f=>({t,f})),[],redoKey(t)):renderQuizIntro(id)}}
 }
 
 /* ---------- categories and course registration ---------- */
