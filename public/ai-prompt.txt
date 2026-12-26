@@ -141,6 +141,28 @@ RULES
    - Keep facts short and focused on one idea. Put the supporting points, lists of properties, comparisons and exam tips for the level into its study notes (rule 13).
    - Recount "sessions" after adding content (rule 9).
 
+22. Teaching difficult ideas (the app shows each part on its own screen, in this order). All the keys below are optional; leave them out where they would not help. Simple facts keep only "t", "why", "ex" and "q".
+   - A difficult fact (an idea students usually find hard, or a formula they need to understand rather than just remember) also has:
+     - "situation": a short everyday situation from the student's own life and surroundings that the idea explains, told before the idea is named.
+     - "guess": one "mc" or "tf" question about the situation, asked before any explanation (not marked). Give "sol", and for "mc" give "why" (see below) so every wrong option is explained.
+     - "reveal": the explanation as short lines or a bulleted list ("- "), with the working shown step by step. Give "img" when a picture helps; the app shows it first.
+     - "t" is then the name of the idea: the term or formula, shown after the reveal.
+     - "symbols": what each symbol in the formula means, with its unit, as a bulleted list.
+     - "limit": where the everyday comparison stops working, in 1 to 3 sentences.
+     - "mistakes": a list of 2 to 3 common mistakes with this idea.
+     - "tryit": { "p": a quick question to try in your head, "ans": its answer with brief working }. Not marked; the student taps "Show answer".
+     - The fact's two questions in "q" come after all this, as usual.
+   - "demo" (on any fact or worked example): a short animated demonstration. { "ask": the question to think about first, "frames": [ { "label": a short title, "n": a list of x positions, "v": a list of heights at those positions (same length as "n"), "caption": one sentence on what changed } ], "after": the question to answer once it has played, "text": [the same steps in words] }. Use 3 to 8 frames; the app plays them as stem plots over about 17 seconds. Use "text" with no "frames" when the idea cannot be drawn as heights.
+   - Worked examples may also have:
+     - "recognise": how to recognise from the question that this method is needed (1 to 2 sentences), shown before the problem.
+     - "steps" written as objects: { "work": the line of working, "note": in plain words, what changed and why }. Plain strings still work.
+     - "check": a quick way to check the answer (a substitution, unit or size check), shown after the answer. If it is left out, "why" is shown instead.
+     - The practice questions in "q" are asked one at a time; after a wrong answer the app explains that option and asks another, so write their "why" lists.
+   - "why" on a multiple-choice question (lesson, practice, quiz, past or practice-paper questions): a list with one entry per option, in the same order as "o", with null for the correct option. Each wrong option's entry says in one sentence the exact mistake that leads to that option (for example "You forgot to halve the distance."). The list must have exactly as many entries as "o".
+   - "ctx" on a past or practice question of any kind: the shared introduction several parts depend on, copied exactly; the app shows it above each part.
+   - "prereq" on a topic: a short Markdown refresher of what the topic builds on from earlier classes or topics (definitions, formulas, skills), 50 to 300 words. The app shows it before the topic's first lesson and from a "What you need first" button.
+   - Every one of these fields may use Markdown (line breaks, "- " bullets, **bold**, tables) and LaTeX in \( \). A "|" inside \( \) is safe in a table.
+
 OUTPUT
 
 - Reply with only the JSON, inside one code block, in exactly this format:
@@ -151,6 +173,7 @@ OUTPUT
   "topics": [
     {
       "name": "Topic name",
+      "prereq": "## What you need first\n- A formula or skill from an earlier topic",
       "objectives": ["up to 6 objectives or sub-topics, close to the syllabus wording"],
       "calc": true,
       "sessions": 6,
@@ -158,6 +181,25 @@ OUTPUT
         {
           "level": 1,
           "facts": [
+            {
+              "t": "Echo distance: \\(d = \\dfrac{vt}{2}\\)",
+              "why": "The sound travels to the wall and back, so the distance there and back is \\(vt\\).",
+              "ex": "",
+              "source": "ai",
+              "img": null,
+              "situation": "You clap once in an empty school hall and hear the clap again a moment later.",
+              "guess": { "k": "mc", "d": "easy", "p": "Why do you hear the clap twice?", "o": ["It bounced off the far wall", "Your ears rang", "Someone clapped back", "The floor shook"], "a": 0, "sol": "Sound reflects off hard surfaces.", "why": [null, "Ringing would not sound like a clap.", "Nobody else clapped.", "The floor does not repeat a clap."], "t": 0 },
+              "reveal": "- Sound moves at about 340 m/s\n- The wall is 170 m away\n- There and back is 340 m, which takes 1 s",
+              "symbols": "- \\(d\\): distance to the wall, in m\n- \\(v\\): speed of sound, in m/s\n- \\(t\\): time until the echo, in s",
+              "limit": "It only works when the wall is far enough for the two sounds to be heard separately.",
+              "mistakes": ["Forgetting to halve the distance", "Using the speed of light"],
+              "tryit": { "p": "An echo returns after 2 s at 340 m/s. How far away is the wall?", "ans": "\\(d = \\dfrac{340 \\times 2}{2} = 340\\) m" },
+              "demo": { "ask": "What happens to the echo as you walk away from the wall?", "frames": [ { "label": "Near the wall", "n": [0, 1, 2], "v": [1, 0, 0.6], "caption": "The echo comes back soon." }, { "label": "Far from the wall", "n": [0, 1, 2, 3, 4], "v": [1, 0, 0, 0, 0.4], "caption": "The echo comes later and is quieter." } ], "after": "Why does the echo arrive later?", "text": ["Near the wall the echo returns quickly.", "Further away it takes longer and is quieter."] },
+              "q": [
+                { "k": "mc", "d": "easy", "p": "An echo returns after 1 s at 340 m/s. How far away is the wall?", "o": ["170 m", "340 m", "680 m", "85 m"], "a": 0, "sol": "\\(d = \\dfrac{340 \\times 1}{2} = 170\\) m", "why": [null, "You forgot to halve: that is the distance there and back.", "You doubled instead of halving.", "You halved twice."], "t": 0 },
+                { "k": "tf", "d": "easy", "p": "An echo is a reflected sound.", "a": true, "sol": "It is sound bouncing back off a surface.", "t": 0 }
+              ]
+            },
             {
               "t": "The fact.",
               "why": "Why it is true.",
@@ -173,10 +215,12 @@ OUTPUT
           "worked": [
             {
               "after": 1,
+              "recognise": "How to tell from the question that this method is needed.",
               "p": "The problem with all data given.",
-              "steps": ["Formula", "Substitution", "Arithmetic"],
+              "steps": [ { "work": "Formula", "note": "Why this formula" }, { "work": "Substitution", "note": "What was put in" }, { "work": "Arithmetic", "note": "What was worked out" } ],
               "ans": "The answer with units",
-              "why": "Sense check or unit check.",
+              "why": "Why the answer is correct.",
+              "check": "Sense check or unit check.",
               "mistakes": ["Common mistake 1", "Common mistake 2"],
               "source": "ai",
               "img": null,
@@ -228,3 +272,5 @@ OUTPUT
   - Every past question's idea or method is taught by a fact or worked example in its topic (rule 21).
   - No past question is included twice, no lesson question repeats another anywhere in the course, and no quiz question is used in two topics (rule 18).
   - No problem is used twice in a topic, apart from a lesson example reused once (rule 18).
+  - Every "why" list on a multiple-choice question has exactly as many entries as "o", with null for the correct option (rule 22).
+  - Every "demo" frame has "n" and "v" lists of numbers of the same length, and every "tryit" has "p" and "ans" (rule 22).

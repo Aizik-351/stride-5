@@ -182,9 +182,41 @@ Admin → subject → **Past questions** → choose files (PDF, photos or JSON) 
 
 **Topic quiz questions.** Each topic in a course file can have a `"quiz_questions"` list of 20 to 25 new questions, in the lesson question format (`"mc"`, `"tf"`, and `"in"` typed answers for hard ones), used only in that topic's quiz. A topic with quiz questions is quizzed on 15 questions: up to 5 of the topic's past multiple-choice questions (chosen at random; theory past questions stay in the past-questions section), the rest from its quiz questions, and more past questions if the quiz questions run out; a pool of 15 or fewer is used whole. Retakes prefer questions the student didn't get in their last attempt, and the order is shuffled. Past questions show a **Past question · year** badge and their picture, and the results show their explanation and steps, with "Answer worked out, not from the paper's key." when the answer wasn't on the paper. Questions are tracked by a stable id (topic, year and question text), so this survives a re-import. Without quiz questions, the quiz mixes lesson questions and past questions as before. Quiz questions never appear in past- or practice-question practice. Importing leaves out any quiz question that repeats one of the topic's lesson questions, examples or worked problems, and says so. Admins see them under **Past questions**, labelled **Topic quiz**. (An older `"quiz"` list is read the same way.)
 
-**Formulas.** Each level in a course file can have an optional `"formulas"` list: `[{ "name": "Number of moles", "formula": "n = \\dfrac{m}{M}", "where": "\\(m\\) mass in g, \\(M\\) molar mass in g/mol" }]` (LaTeX without `\( \)` around the formula; double the backslashes in JSON). Students download a topic's formulas from **Formulas (PDF)** on its card, or a whole subject's from **Download formulas (PDF)** on the course page (one section per topic). The PDF has the Stride logo and name watermarked on every page. For a topic without a formulas list, Claude writes one from its lessons when AI is on (saved per student, and rewritten if the lessons change); otherwise the equations are picked out of its facts, worked examples and extra notes (worked-out numbers and chemical reactions are left out). Importing a level with only `"formulas"` (no facts) updates the formulas of a level already there. Formula lists need the `formulas` column, so run the latest `supabase/schema.sql` once.
+**Formulas.** Each level in a course file can have an optional `"formulas"` list: `[{ "name": "Number of moles", "formula": "n = \\dfrac{m}{M}", "where": "\\(m\\) mass in g, \\(M\\) molar mass in g/mol" }]` (LaTeX without `\( \)` around the formula; double the backslashes in JSON). Students download a topic's formulas from **Formulas (PDF)** on its card, or a whole subject's from **Download formulas (PDF)** on the course page (one section per topic). The PDF opens first in a **preview** that shows every page exactly as it will be saved, with **Download PDF** and **Back**. It has the Stride logo and name watermarked on every page. For a topic without a formulas list, Claude writes one from its lessons when AI is on (saved per student, and rewritten if the lessons change); otherwise the equations are picked out of its facts, worked examples and extra notes (worked-out numbers and chemical reactions are left out). Importing a level with only `"formulas"` (no facts) updates the formulas of a level already there. Formula lists need the `formulas` column, so run the latest `supabase/schema.sql` once.
 
-**Extra notes.** Each level in a course file can have an optional `"extra_notes"` string: longer Markdown notes (derivations, why methods work, background maths) with `##`/`###` headings, paragraphs, bullet and numbered lists, tables, **bold** and *italic*, and maths in LaTeX (`\( \)` inline, `\[ \]` displayed, `\ce{}` for chemistry; double the backslashes in JSON). When a student finishes a level that has notes, the results screen says so, and Continue (or Keep going) opens an **Extra notes — Level N: topic** screen with **Continue** and **Skip**. Each level's notes are offered this way once, and reading them is never needed to unlock anything. Students can also open them any time from the **Extra notes: Level 1 · Level 2 …** links on the topic card. Admins see them under **Review lessons**, below each level's heading. Re-importing a course updates the notes of matching levels without touching progress; a level with only `"level"` and `"extra_notes"` updates just its notes, and a file without `extra_notes` leaves existing notes as they are. Opening, finishing and skipping are recorded in each student's saved progress (`xn`) for stats only. Notes are stored in the `notes` column of the `lessons` table, so run the latest `supabase/schema.sql` before importing them.
+**Extra notes.** Each level in a course file can have an optional `"extra_notes"` string: longer Markdown notes (derivations, why methods work, background maths) with `##`/`###` headings, paragraphs, bullet and numbered lists, tables, **bold** and *italic*, and maths in LaTeX (`\( \)` inline, `\[ \]` displayed, `\ce{}` for chemistry; double the backslashes in JSON). When a student finishes a level that has notes, the results screen says so, and Continue (or Keep going) opens an **Extra notes (optional) — Level N: topic** screen with **Continue** and **Skip**. Each level's notes are offered this way once, and reading them is never needed to unlock anything. Students can also open them any time from the **Extra notes (optional): Level 1 · Level 2 …** links on the topic card. **Download as PDF** on the notes screen saves that level's notes as an A4 PDF with the Stride logo and name watermarked on every page, maths and tables included. Admins see them under **Review lessons**, below each level's heading. Re-importing a course updates the notes of matching levels without touching progress; a level with only `"level"` and `"extra_notes"` updates just its notes, and a file without `extra_notes` leaves existing notes as they are. Opening, finishing and skipping are recorded in each student's saved progress (`xn`) for stats only. Notes are stored in the `notes` column of the `lessons` table, so run the latest `supabase/schema.sql` before importing them.
+
+**Past lessons.** Once a student has finished a lesson in a topic, its card shows **Past lessons**. This opens a list of each lesson they've done, newest first, with its date, level and items. Below that, **Everything learned in level N** covers all the items learned so far in a level. Students can go over any of them at any time, even before the topic is finished. Going back doesn't change where they are in the topic, and only questions they haven't answered correctly before earn XP. Lessons are remembered from this version on (in the student's saved progress, `ls`, the last 60 per topic). Lessons from before it are covered by the "by level" option.
+
+**Teaching difficult ideas (new lesson parts).** All of these keys are optional. A course file without them looks exactly as before, and the app ignores keys it doesn't know.
+
+- **Difficult facts.** A fact with `"situation"` or `"guess"` is taught one screen at a time, each screen labelled with its part, its number (for example *Guess · 2 of 6*) and the level:
+  1. **Situation**: `"situation"`, an everyday situation the idea explains.
+  2. **Guess**: `"guess"`, an `"mc"` or `"tf"` question asked before any explanation. It isn't marked and gives no XP. After the pick the app shows the right option, `"sol"`, and why each wrong option is wrong (from the guess's `"why"` list). Next stays locked until the student picks.
+  3. **Demo**: `"demo"`, if the fact has one (see below).
+  4. **Reveal**: `"img"` first, then `"reveal"`, the working as lines or bullets.
+  5. **Name it**: `"t"` (the term or formula), `"why"` and `"ex"`, then **What each symbol means** (`"symbols"`), **Where the comparison stops** (`"limit"`) and **Common mistakes** (`"mistakes"`, a list).
+  6. **Try it**: `"tryit": {"p", "ans"}`. The answer stays hidden until **Show answer**.
+
+  Then come the fact's normal check questions. A part the fact doesn't have is skipped. The whole fact still counts as one item in a session. Looking back at the fact (the back arrow, or admin **Review lessons**) shows every part on one page. Facts without `"situation"` or `"guess"` keep the usual layout; `"symbols"`, `"limit"`, `"mistakes"` and `"demo"` are shown under them if present.
+- **Worked examples** with `"recognise"`, `"check"` or steps written as `{"work", "note"}` use this order:
+  1. **How to recognise this method** (`"recognise"`)
+  2. the problem
+  3. numbered steps: the working in bold and the note in plain text under it
+  4. the picture
+  5. **Answer**
+  6. **Quick check** (`"check"`, or `"why"` if there is no check)
+  7. **Common mistakes**
+
+  Each worked example is still one item. Its practice questions are asked one at a time. After a wrong answer the student sees the explanation for the option they picked, and then a spare question from the same list comes straight away. The questions not used stay for reviews. Older worked examples keep their current layout. In the admin editor, a step's note is written after ` || ` on the same line.
+- **Option explanations.** Any multiple-choice question (lesson, practice, quiz, past or practice paper) can have `"why"`: a list the same length as `"o"`, with `null` for the correct option. When a student picks a wrong option, the explanation for that option is shown above the solution: in lessons, in the topic quiz review and in games. It stays attached to its option however the options are shuffled. If the list has the wrong length, the import summary says so and leaves it out.
+- **Demos.** `"demo": {"ask", "frames": [{"label", "n": [...], "v": [...], "caption"}], "after", "text": [...]}` on a fact or worked example. The app shows **Ask first**, then **Play the demo**. This plays each frame as a stem plot (heights `v` at positions `n`), with its label above and caption below, over about 17 seconds in all (between 1.2 and 4 seconds per frame). After the frames it shows **Ask after** and a **Replay** button. A demo with no `"frames"` shows `"text"` as numbered steps. A frame whose `n` and `v` aren't number lists of the same length is reported and left out.
+- **What you need first.** A topic's `"prereq"` (Markdown) is shown once before the student's next lesson in the topic, with **Start the lesson**. It shows again only if the refresher changes (for example after a re-import with new text), so students who started the topic before it had a refresher still see it once. It's also on a **What you need first** button on the topic card.
+- **Import summary.** After an import, a line lists the new lesson parts that were kept, for example *New lesson parts kept: 1 "What you need first" refresher, 3 difficult ideas taught step by step, 12 questions with option explanations*. If a part you expected is missing from that line, the file didn't contain it under the expected key name.
+- **Shared introductions.** `"ctx"` on a past or practice question of any kind (it was already supported on theory questions) is shown in a box above the question in lessons, quizzes and games.
+- **Formatting.** All of these fields may use Markdown (line breaks, `- ` bullets, numbered lists, **bold**, headings, tables) and LaTeX. A `|` inside `\( \)` never splits a table cell. One-line plain text in the older fields (`"why"`, `"ex"`, `"sol"`) is shown exactly as before.
+- **Import summary.** Problems with the new keys are listed with the other import problems. Examples: a `"why"` list of the wrong length, a `"guess"` that isn't multiple choice or true/false, a `"tryit"` without `"p"` or `"ans"`, or a bad demo frame. The rest of the item is still imported.
+- Facts that gain any of these parts count as **updated** for students who have already studied them. Facts without them keep their old fingerprint, so re-importing an old file doesn't mark anything as changed.
 
 ## One device per account
 
@@ -251,20 +283,51 @@ select created, status_code, content::text from net._http_response order by crea
 
 ---
 
-## 8b. How students study: goals, levels and exam dates
+## 8b. How students study: goals, levels, lesson styles and exam dates
 
-New students answer a few questions after picking a nickname (existing students see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
+New students answer a few questions after picking a nickname, **one question per page**, with a progress bar and a back button (existing students who haven't answered see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
 
-- **Are you in senior secondary school?** If yes, they're also asked their class (SS 1, SS 2 or SS 3).
-- **Why are you studying?**
-  - **For UTME or WAEC** (secondary) or **for an exam** (others): then *which exam*: UTME, WAEC or both. Daily targets finish every course before that exam; with both, before whichever comes first.
-  - **For school:** the student gives their school exam date, or types how many weeks they have left (for example 11). For each course they then tick the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
-  - **Just for fun:** no deadline and no daily targets (they can still set their own date).
-- **Extra game features:** on or off. It's off by default for UTME/WAEC students and on for everyone else. It will control the new game-style extras (such as weekly quests and the on-fire meter) as they're added. Nothing that's already in the app changes.
+1. **Are you in senior secondary school?** (SS 1, SS 2 or SS 3)
+2. **Which class are you in?** SS 1, SS 2 or SS 3 (secondary students only).
+3. **What are you studying for?**
+   - Secondary students: **My school exams**, **UTME**, **WAEC**, **UTME and WAEC** or **Just for fun**.
+   - Others: **An exam**, **School** or **Just for fun**.
+4. **The exam date.**
+   - **School:** the student picks the date, or types how many weeks they have left (for example 11).
+   - **UTME/WAEC:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
+   - **Fun:** no date page.
 
-When registering courses, each course also has:
-- **Your level:** beginner, intermediate or expert. Intermediate and expert students get the offer of a short check when they start a topic they haven't studied (3 questions per level). If they get every question in a level right, they skip it: level 1 for intermediate, levels 1 and 2 for expert. The skipped facts still come up in reviews.
-- **Studying it for:** the same choices, so a student can take one course for UTME and another for fun.
+What the answers set:
+- **UTME/WAEC:** daily targets finish every course before that exam (with both, before whichever comes first).
+- **School:** for each course the student ticks the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
+- **Just for fun:** no deadline and no daily targets (they can still set their own date).
+- **Game extras:** off for UTME/WAEC students and on for everyone else (it can be changed in How I study).
+
+**Category picked for them.** After the questions, secondary students are put in the course category that matches their answers, if you have one. Matching ignores capital letters, spaces and "&" versus "and":
+
+| Answer | Category |
+|---|---|
+| UTME | `UTME` |
+| WAEC | `WAEC` |
+| UTME and WAEC | `UTME & WAEC` or `UTME and WAEC` |
+| School exams or fun | their class (`SS 1`, `SS1` …), otherwise `Senior Secondary` (or `Secondary`, `SSS`) |
+
+If no category matches, they pick one themselves on the next screen, as before.
+
+**Then courses, then level.** The student registers their courses. For each course, a page then asks **"How do you feel about [course]?"**:
+- **New to it** → Beginner
+- **Getting there** → Intermediate
+- **Confident** → Expert
+
+They can change it any time in **My courses**, along with **Studying it for** (so one course can be for UTME and another for fun).
+
+**What the level changes.**
+- **Quick check:** Intermediate and Expert students are offered a short check when they start a topic they haven't studied (3 questions per level). Getting every question in a level right skips it: level 1 for Intermediate, levels 1 and 2 for Expert. The skipped facts still come up in reviews.
+- **Lesson style** (secondary students; others choose **Lessons that match my level** in How I study, and otherwise keep full lessons):
+  - **Beginner:** full, interactive lessons. Every part of a difficult idea is on its own screen (Situation, Guess, Demo, Reveal, Name it, Try it). Demos are open, and worked examples are revealed one step at a time.
+  - **Intermediate:** exam style. A difficult idea is on one screen: the idea, picture, working, symbols, where the comparison stops and common mistakes. Its **Real-life example**, **Watch the demo** and **Try it yourself** are folded away to open if wanted. The first difficult idea in each level, and every 4th after it, is still taught in full. Worked examples show the whole solution at once, with the demo folded.
+  - **Expert:** straight to the point. The idea, picture, working, symbols and common mistakes, with no situation, guess, demo, try-it or "where the comparison stops". Worked examples are shown in full, and diagrams are always kept.
+  - All three styles use the same course file and count the same items per session. The check questions, practice questions, XP and reviews are the same.
 
 A date the student picks under **Exam time** in their study plan still overrides all of this.
 
