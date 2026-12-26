@@ -282,20 +282,51 @@ select created, status_code, content::text from net._http_response order by crea
 
 ---
 
-## 8b. How students study: goals, levels and exam dates
+## 8b. How students study: goals, levels, lesson styles and exam dates
 
-New students answer a few questions after picking a nickname (existing students see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
+New students answer a few questions after picking a nickname, **one question per page**, with a progress bar and a back button (existing students who haven't answered see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
 
-- **Are you in senior secondary school?** If yes, they're also asked their class (SS 1, SS 2 or SS 3).
-- **Why are you studying?**
-  - **For UTME or WAEC** (secondary) or **for an exam** (others): then *which exam*: UTME, WAEC or both. Daily targets finish every course before that exam; with both, before whichever comes first.
-  - **For school:** the student gives their school exam date, or types how many weeks they have left (for example 11). For each course they then tick the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
-  - **Just for fun:** no deadline and no daily targets (they can still set their own date).
-- **Extra game features:** on or off. It's off by default for UTME/WAEC students and on for everyone else. It will control the new game-style extras (such as weekly quests and the on-fire meter) as they're added. Nothing that's already in the app changes.
+1. **Are you in senior secondary school?** (SS 1, SS 2 or SS 3)
+2. **Which class are you in?** SS 1, SS 2 or SS 3 (secondary students only).
+3. **What are you studying for?**
+   - Secondary students: **My school exams**, **UTME**, **WAEC**, **UTME and WAEC** or **Just for fun**.
+   - Others: **An exam**, **School** or **Just for fun**.
+4. **The exam date.**
+   - **School:** the student picks the date, or types how many weeks they have left (for example 11).
+   - **UTME/WAEC:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
+   - **Fun:** no date page.
 
-When registering courses, each course also has:
-- **Your level:** beginner, intermediate or expert. Intermediate and expert students get the offer of a short check when they start a topic they haven't studied (3 questions per level). If they get every question in a level right, they skip it: level 1 for intermediate, levels 1 and 2 for expert. The skipped facts still come up in reviews.
-- **Studying it for:** the same choices, so a student can take one course for UTME and another for fun.
+What the answers set:
+- **UTME/WAEC:** daily targets finish every course before that exam (with both, before whichever comes first).
+- **School:** for each course the student ticks the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
+- **Just for fun:** no deadline and no daily targets (they can still set their own date).
+- **Game extras:** off for UTME/WAEC students and on for everyone else (it can be changed in How I study).
+
+**Category picked for them.** After the questions, secondary students are put in the course category that matches their answers, if you have one. Matching ignores capital letters, spaces and "&" versus "and":
+
+| Answer | Category |
+|---|---|
+| UTME | `UTME` |
+| WAEC | `WAEC` |
+| UTME and WAEC | `UTME & WAEC` or `UTME and WAEC` |
+| School exams or fun | their class (`SS 1`, `SS1` …), otherwise `Senior Secondary` (or `Secondary`, `SSS`) |
+
+If no category matches, they pick one themselves on the next screen, as before.
+
+**Then courses, then level.** The student registers their courses. For each course, a page then asks **"How do you feel about [course]?"**:
+- **New to it** → Beginner
+- **Getting there** → Intermediate
+- **Confident** → Expert
+
+They can change it any time in **My courses**, along with **Studying it for** (so one course can be for UTME and another for fun).
+
+**What the level changes.**
+- **Quick check:** Intermediate and Expert students are offered a short check when they start a topic they haven't studied (3 questions per level). Getting every question in a level right skips it: level 1 for Intermediate, levels 1 and 2 for Expert. The skipped facts still come up in reviews.
+- **Lesson style** (secondary students; others choose **Lessons that match my level** in How I study, and otherwise keep full lessons):
+  - **Beginner:** full, interactive lessons. Every part of a difficult idea is on its own screen (Situation, Guess, Demo, Reveal, Name it, Try it). Demos are open, and worked examples are revealed one step at a time.
+  - **Intermediate:** exam style. A difficult idea is on one screen: the idea, picture, working, symbols, where the comparison stops and common mistakes. Its **Real-life example**, **Watch the demo** and **Try it yourself** are folded away to open if wanted. The first difficult idea in each level, and every 4th after it, is still taught in full. Worked examples show the whole solution at once, with the demo folded.
+  - **Expert:** straight to the point. The idea, picture, working, symbols and common mistakes, with no situation, guess, demo, try-it or "where the comparison stops". Worked examples are shown in full, and diagrams are always kept.
+  - All three styles use the same course file and count the same items per session. The check questions, practice questions, XP and reviews are the same.
 
 A date the student picks under **Exam time** in their study plan still overrides all of this.
 

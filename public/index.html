@@ -101,7 +101,12 @@ input.ans{background:var(--card);font-size:19px}
 .sec{margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
 .sec h4{font:600 16px Fredoka,sans-serif;margin:0 0 4px;color:var(--blue2)}.sec p{margin:0}
 .sec.ex h4{color:var(--ok)}.sec.mis h4{color:var(--bad)}
-.pastbox{max-height:86vh;overflow-y:auto}.pastb{text-align:left;display:grid;gap:3px}.pastb small{font-weight:600;font-size:13.5px;opacity:.85;line-height:1.35}.psh{margin:6px 0 0;font:600 15px Fredoka,sans-serif;color:var(--mute)}
+.fold{margin-top:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}.fold>summary{cursor:pointer;padding:11px 14px;font:600 16px Fredoka,sans-serif;color:var(--blue2);list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before{content:'▸ ';}.fold[open]>summary::before{content:'▾ '}.foldb{padding:0 14px 12px}.fold .demo{margin-top:0}.fold.in{background:var(--card);margin-top:8px}
+.pastbox{max-height:86vh;overflow-y:auto}
+.oprog{height:8px;border-radius:99px;background:var(--line);margin:0 18px 4px;overflow:hidden}.oprog i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .3s}
+.onbq{padding:8px 18px 30px;max-width:560px;margin:0 auto}.onbq h2{font:600 26px/1.2 Fredoka,sans-serif;margin:14px 0 6px}.onbs{color:var(--mute);margin:0 0 18px;line-height:1.45}
+.oopts{display:grid;gap:12px;margin-top:14px}.oopt{display:grid;gap:4px;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:16px 18px;font:600 20px Fredoka,sans-serif;color:var(--ink);cursor:pointer;min-height:60px}
+.oopt small{font:600 15px/1.35 Nunito,sans-serif;color:var(--mute)}.oopt.on{border-color:var(--blue)}.oopt:active{transform:translateY(2px);border-bottom-width:3px}.pastb{text-align:left;display:grid;gap:3px}.pastb small{font-weight:600;font-size:13.5px;opacity:.85;line-height:1.35}.psh{margin:6px 0 0;font:600 15px Fredoka,sans-serif;color:var(--mute)}
 .mdx p{margin:0 0 8px}.mdx>:last-child{margin-bottom:0}.mdx ul,.mdx ol{margin:4px 0 8px;padding-left:22px}.mdx li{margin:0 0 4px}.mdx h3,.mdx h4,.mdx h5{font:600 17px Fredoka,sans-serif;margin:10px 0 4px}
 .mdx .tbl{overflow-x:auto;margin:6px 0 10px}.mdx table{border-collapse:collapse;font-size:15px}.mdx th,.mdx td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}.mdx th{background:var(--bg)}
 .wsteps li{margin-bottom:10px}.wsteps li b{display:block}.wnote{display:block;color:var(--mute);font-size:15px;margin-top:2px}.qctx{white-space:normal}
@@ -1986,17 +1991,33 @@ function isFresh(s){if(!s||!s.f)return false;if(s.pq){const o=S.pqs[s.f.id.slice
   if(!s.t)return false;const r=P(s.t.id).f[s.f.id];return !r||!(r.b>=1)}
 function runSteps(steps,key,meta){if(key&&S.runs&&S.runs[key])dropRun(key);R={steps,key:key||null,meta:meta||null,figs:new Map(),i:0,combo:0,best:0,ok:0,n:0,xp:0,late:0,wrong:new Set(),seen:new Set(),tops:new Set(),times:[],tm:{},lt:null,pi:0,v:null,closed:false,fresh:steps.some(isFresh)};show('lesson');step()}
 function bar(n){$('#lbar').style.width=Math.round(100*n/R.steps.length)+'%';$('#combo').textContent=R.meta&&R.meta.boss?`👾 Boss HP ${Math.max(0,R.meta.max-(R.bhit?R.bhit.size:0))}/${R.meta.max}`:R.combo>=2?R.combo+'× combo':''}
-function factBody(f){
+function factBody(f,st){
   if(f.w)return '';
-  return `${f.why?`<div class="sec"><h4>Why</h4>${rich(f.why)}</div>`:''}${f.ex?`<div class="sec ex"><h4>Example</h4>${rich(f.ex)}</div>`:''}${nameParts(f)}${f.demo?demoBox(f.demo):''}`;
+  return `${f.why?`<div class="sec"><h4>Why</h4>${rich(f.why)}</div>`:''}${f.ex?`<div class="sec ex"><h4>Example</h4>${rich(f.ex)}</div>`:''}${nameParts(f,st==='exp')}${demoFor(f,st)}`;
 }
+/* ---------- lesson styles ----------
+   beg (Beginner): every part, one screen at a time, demos open, worked examples revealed step by step (the full lessons).
+   int (Intermediate): exam style. A difficult idea fits on one screen, with its real-life situation, demo and try-it folded
+     away to open if wanted; one difficult idea in every 4 is still taught in full with its Guess and Try it. Worked examples
+     show the whole solution at once. The quick check can skip level 1.
+   exp (Expert): direct. The idea, its picture, working, symbols and common mistakes; no situation, guess, demo or try-it.
+     The quick check can skip levels 1 and 2.
+   Secondary students get the style of their level in each course; other students keep full lessons unless they turn styles on. */
+const lstyle=t=>{if(!t||!t.unit||!t.sub||t.sub.builtin)return 'beg';const p=prof()||{};return p.sec||p.sty?cLv(t.sub):'beg'};
+const fold=(l,h)=>`<details class="fold"><summary>${l}</summary><div class="foldb">${h}</div></details>`;
+const demoFor=(f,st)=>!f.demo||st==='exp'?'':st==='int'?fold('Watch the demo',demoBox(f.demo)):demoBox(f.demo);
+// Intermediate: the first difficult idea in a level, and every 4th after it, is taught in full.
+const inFull=(t,f)=>{const rl=facts(t,f.L).filter(richF);return rl.findIndex(x=>x.id===f.id)%4===0};
+function compactFact(f,st){const ex=st==='exp';
+  return `<p class="big">${esc(f.t)}</p>${figR(f.img)}${f.why?`<div class="sec"><h4>Why</h4>${rich(f.why)}</div>`:''}${f.reveal?`<div class="sec"><h4>Working</h4>${rich(f.reveal)}</div>`:''}${f.ex?`<div class="sec ex"><h4>Example</h4>${rich(f.ex)}</div>`:''}${nameParts(f,ex)}
+  ${ex?'':[f.situation?fold('Real-life example',rich(f.situation)):'',demoFor(f,st),f.tryit&&f.tryit.p?fold('Try it yourself',`<p class="qp" style="font-size:18px">${esc(f.tryit.p)}</p><details class="fold in"><summary>Show answer</summary><div class="foldb">${rich(f.tryit.ans)}</div></details>`):''].join('')}`}
 /* ---------- the new lesson style ----------
    Text that may hold Markdown: one-line plain text renders exactly as before; text with line breaks, bullets, bold, headings
    or a table goes through mdHtml (maths inside \( \) and \[ \] is left for KaTeX, so a "|" in it never splits a table cell). */
 const isMd=s=>/\n|\*\*|^\s*([-*+]|\d+[.)]|#{1,6})\s|^\s*\|?\s*:?-{2,}:?\s*\|/m.test(String(s||''));
 const rich=s=>isMd(s)?`<div class="mdx">${mdHtml(s)}</div>`:`<p>${esc(s)}</p>`;
 // "What each symbol means", "Where the comparison stops" and "Common mistakes" (any that the fact has)
-const nameParts=f=>`${f.symbols?`<div class="sec"><h4>What each symbol means</h4>${rich(f.symbols)}</div>`:''}${f.limit?`<div class="sec"><h4>Where the comparison stops</h4>${rich(f.limit)}</div>`:''}${f.mistakes&&f.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${f.mistakes.map(m=>`<li>${isMd(m)?mdHtml(m).replace(/^<p>|<\/p>$/g,''):esc(m)}</li>`).join('')}</ul></div>`:''}`;
+const nameParts=(f,noLimit)=>`${f.symbols?`<div class="sec"><h4>What each symbol means</h4>${rich(f.symbols)}</div>`:''}${f.limit&&!noLimit?`<div class="sec"><h4>Where the comparison stops</h4>${rich(f.limit)}</div>`:''}${f.mistakes&&f.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${f.mistakes.map(m=>`<li>${isMd(m)?mdHtml(m).replace(/^<p>|<\/p>$/g,''):esc(m)}</li>`).join('')}</ul></div>`:''}`;
 // A difficult idea is taught one screen at a time: Situation, Guess, (Demo), Reveal, Name it, Try it; then the fact's own question.
 const richF=f=>!!f&&!f.w&&!!(f.situation||f.guess);
 const PH_L={sit:'Situation',guess:'Guess',demo:'Demo',reveal:'Reveal',name:'Name it',try:'Try it'};
@@ -2040,9 +2061,9 @@ function bindDemo(root,d){const box=root&&root.querySelector('[data-demo]');stop
   btn.onclick=()=>{stopDemo();af.hidden=true;btn.disabled=true;btn.textContent='Playing…';show(0)}}
 // worked examples in the new order (when they have "recognise" or "check", or steps written as working + note)
 const wNew=f=>!!f.w&&!!(f.w.recog||f.w.check||f.w.steps.some(x=>x.includes('\n')));
-function wkBlock(f,n,fig,intro){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${f.demo?demoBox(f.demo):''}`;
+function wkBlock(f,n,fig,intro,st){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${demoFor(f,st)}`;
   const w=f.w,all=n>=w.steps.length;
-  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
+  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${st==='int'||st==='exp'?demoFor(f,st):f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
   <ol class="steps wsteps">${w.steps.slice(0,n).map(x=>{const [a,...r]=x.split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol>
   ${all?`${fig(f.img)}<p class="ansline">Answer: ${esc(w.ans)}</p>${w.check||w.why?`<div class="sec"><h4>Quick check</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 // the explanation for the wrong option a student picked (when the question has one)
@@ -2054,14 +2075,16 @@ function step(){
   accrue();stopTimer();stopDemo();R.v=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
   const a=$('#act');a.className='act';
   if(s.k==='learn'){
+    const st=lstyle(s.t);
     if(s.f.w){
+      if(st!=='beg'&&!s.full){s.full=1;s.shown=s.f.w.steps.length}   // intermediate and expert: the whole solution at once
       const n=s.shown||0,tot=s.f.w.steps.length;
-      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(s.f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>')}</div>`;
+      $('#stage').innerHTML=`<div class="fact${n&&st==='beg'?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(s.f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
       math($('#stage'));bindDemo($('#stage'),s.f.demo);a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
       $('#nx').onclick=()=>{if(n<tot){s.shown=n+1;step()}else{R.i++;step()}};return;
     }
-    if(richF(s.f))return richStep(s);
-    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(s.f.t)}</p>${figR(s.f.img)}${factBody(s.f)}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));bindDemo($('#stage'),s.f.demo);
+    if(richF(s.f)&&(st==='beg'||(st==='int'&&inFull(s.t,s.f))))return richStep(s);
+    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span>${richF(s.f)?compactFact(s.f,st):`<p class="big">${esc(s.f.t)}</p>${figR(s.f.img)}${factBody(s.f,st)}`}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));bindDemo($('#stage'),s.f.demo);
     a.innerHTML='<button class="btn blue" id="nx">Got it</button>';$('#nx').onclick=()=>{R.i++;step()};return;
   }
   pick=null;const q=s.q,d=diffOf(q,s.f,s.t);s.d=d;
@@ -3288,7 +3311,7 @@ function renderReg(onb){
   ${cats.length?`<h2 style="margin-top:4px">Your category</h2><p class="sync" style="margin:-4px 18px 10px">You'll see courses for this category, and you're ranked against other students in it on the leaderboard.</p>
   <div class="panel"><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${cats.map(c=>`<button class="chip${c===my?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
   ${my?`<h2>Courses in ${esc(my)}</h2><p class="sync" style="margin:-4px 18px 10px">Register as many as you need. Only registered courses appear in your lessons, timetable and targets.</p>
-  <div class="panel">${list.length?list.map(s=>{const est=s.exam_date&&activeS(s)?'':'';return `<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?cSetHtml(s):''}`}).join(''):'<p class="help" style="margin:0">No courses in this category yet.</p>'}</div>`:'<p class="sync">Pick your category to see its courses.</p>'}`
+  <div class="panel">${list.length?list.map(s=>{const est=s.exam_date&&activeS(s)?'':'';return `<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?cSetHtml(s,onb):''}`}).join(''):'<p class="help" style="margin:0">No courses in this category yet.</p>'}</div>`:'<p class="sync">Pick your category to see its courses.</p>'}`
   :'<p class="sync">No courses have been added yet. Check back soon.</p>'}
   ${my&&planSubs().some(s=>cWhy(s)==='school')?`<h2>Your school exam</h2><div class="panel">${schPick(schDate(),'rgsch')}</div>`:''}
   <div style="margin:18px 14px;display:grid;gap:10px"><button class="btn blue" id="regdone">${onb?(S.plan.subs.length?'Continue':'Skip for now'):'Done'}</button></div>`;
@@ -3297,7 +3320,7 @@ function renderReg(onb){
   $('#reg').querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const id=c.dataset.rc;S.plan.subs=c.checked?[...new Set([...S.plan.subs,id])]:S.plan.subs.filter(x=>x!==id);
     if(c.checked&&!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save();keepScroll(()=>renderReg(onb))});
   bindCSet($('#reg'),()=>keepScroll(()=>renderReg(onb)));bindSch($('#reg'),'rgsch',d=>{S.plan.prof=Object.assign({},prof(),{sch:d});save();keepScroll(()=>renderReg(onb))});
-  $('#regdone').onclick=()=>{if(onb&&S.plan.subs.length)renderPlan(true);else goHome()};
+  $('#regdone').onclick=()=>{if(onb&&S.plan.subs.length)renderLvl(0);else goHome()};
   show('reg');
 }
 /* ---------- how I study: the student's goal, class and level, which set how the app plans their study ---------- */
@@ -3331,6 +3354,7 @@ function renderAbout(onb){
     ${A.why==='exam'&&A.sec?`<span class="lbl">Which exam?</span>${rad('ex',[['utme','UTME'],['waec','WAEC'],['both','Both']],A.ex)}<p class="help">${['utme','waec'].map(k=>`${EXN[k]}: ${EXAMS[k]&&EXAMS[k]>today()?fmtDate(EXAMS[k]):'date not set yet'}`).join(' · ')}. Stride sets these dates for you, so your targets finish in time.</p>`:''}
     ${A.why==='school'?`<span class="lbl">When is your school exam?</span>${schPick(A.sch,'absch')}`:''}
     ${A.sec&&A.why?`<label class="lbl" for="abcls">What class are you in?</label><select class="txt" id="abcls"><option value="">Choose your class</option>${CLASSES.map(c=>`<option${A.cls===c?' selected':''}>${c}</option>`).join('')}</select>`:''}
+    ${A.sec===false&&A.why?`<span class="lbl">Lessons</span>${rad('sty',[[false,'Full lessons for every course'],[true,'Lessons that match my level in each course']],!!A.sty)}<p class="help">Full lessons show every part step by step. Matching your level makes them exam-style if you're Intermediate, and straight to the point if you're an Expert. Set your level for each course in My courses.</p>`:''}
     ${A.why?`<span class="lbl">Extra game features</span>${rad('extras',[[true,'On'],[false,'Off']],ex)}<p class="help">New game-style extras, such as weekly quests and the on-fire meter in lessons. Lessons, XP, streaks and the Play section stay the same either way.</p>`:''}
     ${A.why==='school'?'<p class="help">Next, you\'ll pick the topics you\'re doing this term for each course.</p>':''}
     </div>
@@ -3346,18 +3370,65 @@ function renderAbout(onb){
     $('#absave').onclick=()=>{
       const miss=A.sec==null?'Say whether you\'re in senior secondary school.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&A.sec&&!A.ex?'Choose UTME, WAEC or both.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':A.sec&&!A.cls?'Choose your class.':'';
       if(miss){toast(miss);return}
-      A.extras=ex;if(!A.sec){delete A.cls;delete A.ex}if(A.why!=='exam')delete A.ex;
+      A.extras=ex;if(!A.sec){delete A.cls;delete A.ex}else delete A.sty;if(A.why!=='exam')delete A.ex;
       S.plan.prof=A;save();
       if(onb)return SUBS.length?renderReg(true):goHome();
       renderPlan();toast('Saved. Your targets now follow your answers.')}};
   draw();show('about');
 }
+/* ---------- onboarding: one question per page ----------
+   1 senior secondary? 2 class (SS 1 to 3) 3 what for (school exams, UTME, WAEC, both, fun) 4 the exam date (school: their own date
+   or weeks left; UTME/WAEC: the dates set in Admin). Then the category that matches is picked for them, they register courses,
+   and for each course: "How do you feel about it?", which sets their level (and so their lesson style). */
+const onbPages=A=>['sec'].concat(A.sec?['cls']:[],['why'],A.why==='school'||(A.why==='exam'&&A.sec)?['date']:[]);
+const oOpt=(v,l,s,on)=>`<button type="button" class="oopt${on?' on':''}" data-o="${esc(String(v))}" aria-pressed="${!!on}">${l}${s?`<small>${s}</small>`:''}</button>`;
+function onbShell(root,{back,step,of,q,sub,body,foot}){root.innerHTML=`<div class="subhead">${back?`<button class="back" id="oback" aria-label="Back">${BACK}</button>`:''}<h1>${step?`Question ${step} of ${of}`:'Your level'}</h1></div>
+  <div class="oprog" aria-hidden="true"><i style="width:${Math.round(100*(step||of)/of)}%"></i></div>
+  <div class="onbq"><h2 id="oq">${q}</h2>${sub?`<p class="onbs">${sub}</p>`:''}<div class="oopts" role="group" aria-labelledby="oq">${body}</div>${foot||''}</div>`}
+function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=>{const ps=onbPages(A),j=i+d;if(j<0)return;if(j>=ps.length)return onbDone(A);renderOnb(A,j)};
+  const pick=(key,map)=>R0.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{map(b.dataset.o);go(1)});
+  // the total counts the pages still likely to come, so it doesn't grow as answers are given
+  const est=Object.assign({},A);if(est.sec==null)est.sec=true;if(!est.why)est.why='school';
+  const base={back:i>0,step:i+1,of:Math.max(i+1,onbPages(est).length)};
+  if(pg==='sec'){onbShell(R0,Object.assign(base,{q:'Are you in senior secondary school?',sub:'SS 1, SS 2 or SS 3. Your answers set how Stride plans your study and teaches your lessons. You can change them later in My study plan.',
+      body:oOpt('true','Yes','I\'m in SS 1, SS 2 or SS 3',A.sec===true)+oOpt('false','No','University, polytechnic, or another programme',A.sec===false),foot:'<button class="linkb" id="oskip" style="margin:18px auto 0;display:block">Skip for now</button>'}));
+    pick('sec',v=>{A.sec=v==='true';if(!A.sec){delete A.cls;if(A.ex){delete A.ex;delete A.why}}else delete A.sty});
+    $('#oskip').onclick=()=>{S.plan.prof={skip:1};save();nextStep()}}
+  else if(pg==='cls'){onbShell(R0,Object.assign(base,{q:'Which class are you in?',body:CLASSES.map(c=>oOpt(c,c,'',A.cls===c)).join('')}));pick('cls',v=>{A.cls=v})}
+  else if(pg==='why'){const cur=A.why==='exam'&&A.sec?A.ex:A.why;
+    const opts=A.sec?[['school','My school exams','Just this term\'s topics, finished before your school exam.'],['utme','UTME',''],['waec','WAEC',''],['both','UTME and WAEC',''],['fun','Just for fun','Learn at your own pace, with no deadline.']]
+      :[['exam','An exam','Daily targets that finish each course before its exam.'],['school','School','Just this term\'s topics, finished before your exam.'],['fun','Just for fun','Learn at your own pace, with no deadline.']];
+    onbShell(R0,Object.assign(base,{q:'What are you studying for?',body:opts.map(([v,l,s])=>oOpt(v,l,s,cur===v)).join('')}));
+    pick('why',v=>{if(['utme','waec','both'].includes(v)){A.why='exam';A.ex=v}else{A.why=v;delete A.ex}})}
+  else if(pg==='date'){
+    if(A.why==='school'){onbShell(R0,Object.assign(base,{q:'When is your school exam?',sub:'Stride spreads your topics over the time you have, so you finish before it.',body:`<div class="panel" style="margin:0">${schPick(A.sch,'obsch')}</div>`,foot:'<button class="btn blue" id="onext" style="width:100%;margin-top:18px">Next</button>'}));
+      bindSch(R0,'obsch',d=>{A.sch=d;renderOnb(A,i)});$('#onext').onclick=()=>{if(!(A.sch>today())){toast('Choose your school exam date, or type how many weeks you have left.');return}go(1)}}
+    else{const ks=A.ex==='both'?['utme','waec']:[A.ex];
+      onbShell(R0,Object.assign(base,{q:`Your ${exName(A)} date`,sub:'Stride sets this for you, so your daily targets finish every topic in time.',
+        body:`<div class="panel" style="margin:0">${ks.map(k=>`<p style="margin:4px 0"><b>${EXN[k]}:</b> ${EXAMS[k]&&EXAMS[k]>today()?`${fmtDate(EXAMS[k])} · ${wksTo(EXAMS[k])} from now`:'not announced yet. Your targets will follow it once it is.'}</p>`).join('')}</div>`,foot:'<button class="btn blue" id="onext" style="width:100%;margin-top:18px">Next</button>'}));
+      $('#onext').onclick=()=>go(1)}}
+  const bk=$('#oback');if(bk)bk.onclick=()=>go(-1);show('about');const f=R0.querySelector('.oopt.on,.oopt,#onext');if(f)f.focus({preventScroll:true})}
+// The course category that matches the answers, if the admin has one: "UTME", "WAEC", "UTME & WAEC", "Senior Secondary" (or the class).
+function onbCat(A){const norm=c=>String(c).toLowerCase().replace(/&|\+|\//g,' and ').replace(/\s+/g,'');const cats=catList(),find=ws=>cats.find(c=>ws.includes(norm(c)));
+  if(!A.sec)return null;
+  if(A.why==='exam')return find({utme:['utme'],waec:['waec'],both:['utmeandwaec','waecandutme']}[A.ex]||[]);
+  return find(A.cls?[norm(A.cls),norm(A.cls.replace(' ',''))]:[])||find(['seniorsecondary','seniorsecondaryschool','secondary','sss'])}
+async function onbDone(A){A.extras=A.why!=='exam';S.plan.prof=A;save();
+  const c=onbCat(A);if(c&&c!==PROFILE.category){try{await setCategory(c)}catch(e){}}
+  SUBS.length?renderReg(true):goHome()}
+// After registering: "How do you feel about [course]?" for each course, which sets the level (and lesson style) in it.
+const LVQ=[['beg','New to it','I\'ve hardly done this, or I find it hard. Teach me from the start, step by step.'],['int','Getting there','I know the basics but still make mistakes. Let me skip what I already know.'],['exp','Confident','I know most of it. Get straight to the point and give me exam practice.']];
+function renderLvl(i){const subs=planSubs(),s=subs[i],R0=$('#about');if(!s)return renderPlan(true);
+  onbShell(R0,{back:true,step:0,of:1,q:`How do you feel about ${esc(s.title)}?`,sub:subs.length>1?`Course ${i+1} of ${subs.length}. You can change this later in My courses.`:'You can change this later in My courses.',body:LVQ.map(([v,l,d])=>oOpt(v,l,d,cset(s).lv===v)).join('')});
+  R0.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{setC(s.id,{lv:b.dataset.o});renderLvl(i+1)});
+  $('#oback').onclick=()=>i?renderLvl(i-1):renderReg(true);show('about');const f=R0.querySelector('.oopt.on,.oopt');if(f)f.focus({preventScroll:true})}
 // A registered course's own settings: the student's level, why they take it, and (for school) this term's topics.
-function cSetHtml(s){const c=cset(s),w=cWhy(s),lv=cLv(s),p=prof()||{},tu=new Set(c.topics||[]);
+const lvHelp=(lv,sty)=>(sty?{beg:'Full, step-by-step lessons: real-life situations, demos and diagrams, and worked examples one step at a time.',int:'Exam-style lessons: real-life examples and demos are folded away for when you want them, and worked examples are shown in full.',exp:'Straight to the point: the idea, its diagram and working, then practice.'}[lv]+' ':'')+(lv==='beg'?'You start every topic from the basics.':`Each new topic starts with the option of a short check: pass it to skip ${lv==='exp'?'the first two levels':'level 1'}.`);
+function cSetHtml(s,onb){const c=cset(s),w=cWhy(s),lv=cLv(s),p=prof()||{},tu=new Set(c.topics||[]);
   const ch=(attr,v,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${attr}="${s.id}|${v}" aria-pressed="${on}">${l}</button>`;
   const n=s.units.filter(u=>tu.has(u.id)).length;
-  return `<div class="cset"><span class="lbl">Your level in ${esc(s.title)}</span><div class="chips">${Object.entries(LVN).map(([v,l])=>ch('clv',v,l,lv===v)).join('')}</div>
-  <p class="help">${lv==='beg'?'You start every topic from the basics.':`Each new topic starts with the option of a short check: pass it to skip ${lv==='exp'?'the first two levels':'level 1'}.`}</p>
+  return `<div class="cset">${onb?'':`<span class="lbl">Your level in ${esc(s.title)}</span><div class="chips">${Object.entries(LVN).map(([v,l])=>ch('clv',v,l,lv===v)).join('')}</div>
+  <p class="help">${lvHelp(lv,!!(p.sec||p.sty))}</p>`}
   <span class="lbl">Studying it for</span><div class="chips">${[['exam',p.sec?'UTME/WAEC':'An exam'],['school','School'],['fun','Fun']].map(([v,l])=>ch('cwhy',v,l,w===v)).join('')}</div>
   ${w==='school'?`<details class="tdet"${n?'':' open'}><summary data-tsum="${s.id}">${n?`${n} of ${s.units.length} topics this term`:'Pick the topics you\'re doing this term'}</summary>
   <p class="help">Daily targets cover only these. You can still open any topic. Tick none to cover the whole course.</p>
@@ -3399,7 +3470,7 @@ function checkDone(t,items,res){const p=P(t.id),ok={};res.ans.forEach(a=>{ok[a.r
     <p>${skipped?`You've skipped ${skipped>1?`levels 1 to ${skipped}`:'level 1'} of ${esc(t.title)}. Those facts will come up in your reviews to check they stick.`:`No levels skipped this time. You'll start ${esc(t.title)} from the basics, which should go quickly.`}</p>
     <button class="btn blue" id="qcstart" style="width:100%;margin-top:8px">Start the lesson</button></div>`);
   $('#qcstart').onclick=()=>startTopic(t.id)}
-function nextStep(){if(!PROFILE.nickname)return renderNick(false);if(!S.plan.prof)return renderAbout(true);if(!PROFILE.category&&SUBS.length)return renderReg(true);goHome()}
+function nextStep(){if(!PROFILE.nickname)return renderNick(false);if(!S.plan.prof)return renderOnb({},0);if(!PROFILE.category&&SUBS.length)return renderReg(true);goHome()}
 // Days until a course is finished if the student meets every daily target from today.
 function finishIn(s){if(!activeS(s))return null;let rem=sRemain(s,false),k=today();if(rem<.01)return 0;
   for(let i=0;i<1500;i++){rem-=sTarget(s,k,rem);if(rem<=1e-6)return i+1;k=addDays(k,1)}return null}
