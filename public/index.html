@@ -2284,7 +2284,7 @@ $('#quit').onclick=()=>{if(ARC){arcEnd(true);return}if(QZ){if(!QZ.quitArm){QZ.qu
    there later (on any device). Opening one again offers Continue or Start fresh.
    Start fresh first records what was answered (XP, facts learned or missed, pace, study time) and the new session leaves
    those parts out, so nothing is counted twice. A saved session is also recorded and dropped if its content changed. */
-const RUNF=['k','again','shown','practice','rev','retry','alt','ans','ord','el','txt','d'];
+const RUNF=['k','again','shown','practice','rev','retry','alt','ans','ord','el','txt','d','ph','gpick','gord','tshow','full'];
 const pqRow=(sid,fid)=>(PQ[sid]||[]).find(r=>'pq:'+r.id===fid);
 function snapRun(){if(!R||!R.key||R.closed)return;
   const steps=R.steps.map(s=>{const o={t:s.t.id,f:s.f.id};if(s.pq)o.pq=1;else if(s.q)o.qi=s.f.q.indexOf(s.q);RUNF.forEach(k=>{if(s[k]!=null&&s[k]!==false)o[k]=s[k]});return o});
@@ -2298,7 +2298,7 @@ function getRun(key){const r=S.runs&&S.runs[key];if(!r)return null;
       else{const t=byId(o.t),ps=String(o.f).split(':'),f=t&&facts(t,+ps[ps.length-2]).find(x=>x.id===o.f);if(!f)throw 0;s={t,f};if(o.qi!=null){s.q=f.q&&f.q[o.qi];if(!s.q)throw 0}}
       RUNF.forEach(k=>{if(k in o)s[k]=o[k]});return s});
     const i=r.i+(steps[r.i]&&steps[r.i].ans?1:0);
-    if(i>0&&i<steps.length)return{steps,i,c:r.c||{},meta:r.meta}}catch(e){}
+    if((i>0||(steps[0]&&steps[0].ph>0))&&i<steps.length)return{steps,i,c:r.c||{},meta:r.meta}}catch(e){}
   dropRun(key);return null}   // nothing done yet, already over, or its content changed: record what was answered and drop it
 const runPct=run=>Math.max(1,Math.min(99,Math.round(100*run.i/run.steps.length)));
 // Records the answered part of an unfinished session, then drops it. Returns the ids answered (for leaving them out next time).
