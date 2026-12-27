@@ -335,7 +335,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .game b{font:600 18px/1.15 Fredoka,sans-serif}.game small{font-weight:700;font-size:13px;opacity:.9}
 .game .gi{font-size:30px;line-height:1;margin-bottom:6px}
 .game::after{content:"";position:absolute;right:-26px;bottom:-26px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.13)}
-.g1{background:linear-gradient(135deg,#2446f5,#5b6cff)}.g2{background:linear-gradient(135deg,#f08c00,#ffc531);color:#231a00}.g3{background:linear-gradient(135deg,#6d3bd6,#a35cff)}.g4{background:linear-gradient(135deg,#0f9d6b,#34c98e)}.g5{background:linear-gradient(135deg,#d6457a,#ff7a9c)}.g6{background:linear-gradient(135deg,#0b7fa8,#3cc3e8)}
+.g1{background:linear-gradient(135deg,#2446f5,#5b6cff)}.g2{background:linear-gradient(135deg,#f08c00,#ffc531);color:#231a00}.g3{background:linear-gradient(135deg,#6d3bd6,#a35cff)}.g4{background:linear-gradient(135deg,#0f9d6b,#34c98e)}.g6{background:linear-gradient(135deg,#0b7fa8,#3cc3e8);grid-column:1/-1;min-height:96px}
 .slots{display:grid;gap:8px;margin:4px 0 12px}.slot{min-height:54px;border:2px dashed var(--line);border-radius:14px;display:flex;align-items:center;gap:10px;padding:6px 10px}
 .sn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sel);color:var(--blue);display:grid;place-items:center;font:600 14px Fredoka,sans-serif}
 .slot .opt{margin:0;flex:1;min-height:0;padding:8px 12px}.opt.ostep{font-size:15px;text-align:left}.spool{margin-top:0}
@@ -401,7 +401,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .bdg .bi{font-size:30px;filter:grayscale(1);opacity:.35}.bdg b{font:600 14px/1.15 Fredoka,sans-serif;color:var(--mute)}.bdg small{font-size:11px;color:var(--mute);line-height:1.25}
 .bdg.on{border:2px solid var(--sun);background:linear-gradient(180deg,color-mix(in srgb,var(--sun) 16%,var(--card)),var(--card))}.bdg.on .bi{filter:none;opacity:1}.bdg.on b{color:var(--ink)}
 .fxset{display:grid;gap:10px}.fxset label{display:flex;gap:10px;align-items:center;font-weight:700}.fxset input{width:22px;height:22px;accent-color:var(--blue)}.fxset .help{margin:0}
-@media(min-width:700px){.mstiles{grid-template-columns:repeat(4,minmax(0,1fr))}.bdgs{grid-template-columns:repeat(5,minmax(0,1fr))}.games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:700px){.mstiles{grid-template-columns:repeat(4,minmax(0,1fr))}.bdgs{grid-template-columns:repeat(5,minmax(0,1fr))}.games{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:380px){.mspill small{font-size:10px}.bdgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .livejoin{margin:0 18px 14px;padding:14px 16px;background:var(--card);border:2px solid var(--line);border-radius:18px}
 .livejoin b{display:block;margin-bottom:8px}.ljrow{display:flex;gap:8px}.ljrow .txt{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.18em;font-family:Fredoka,sans-serif}.ljrow .btn{width:auto;margin:0;padding:0 22px}
@@ -937,7 +937,8 @@ function speedDone(res){const d=today(),prev=(S.spd&&S.spd.best)||0,isBest=res.s
     <button class="btn sun" id="again">Play again</button><button class="btn ghost" id="phome">Home</button></div>`);
   $('#again').onclick=playSpeed;$('#phome').onclick=goHome;if(isBest||nb.length)celebrate(isBest)}
 
-// Match up: boards of question–answer pairs from facts already learned. Tap a question, then its answer (or the other way
+// Match up (in Question mix): boards of pairs from what the student has learned: formulas and their names (from the
+// formula lists of levels they've studied) mixed with short questions and their answers. Tap a question, then its answer (or the other way
 // round). Each right pair gets its own colour; a wrong pair shakes and counts as a mistake. The time is the score.
 const MT_PER=5,MT_BOARDS=3,MT_XP_DAY=10;
 const fmtSecs=s=>s>=60?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:`${Math.round(s)}s`;
@@ -947,7 +948,10 @@ function matchPairs(pool){const seenP=new Set(),seenA=new Set(),out=[];
     if(!a||!pr||a.length>48||pr.length>110||/\b(all|none|both|neither) of (the|these)|^(all|none|both) (the )?above/i.test(a))return;
     const ka=a.toLowerCase(),kp=pr.toLowerCase();if(seenA.has(ka)||seenP.has(kp))return;seenA.add(ka);seenP.add(kp);out.push({ref,p:pr,a})});return out}
 let MT=null;
-async function playMatch(){await loadPlanLessons();const pairs=matchPairs(metPool());
+function fxPairs(){const out=[],seen=new Set();planSubs().filter(s=>s.builtin||LOADED.has(s.id)).flatMap(s=>s.units.map(u=>unitT(s,u))).forEach(t=>{const p=S.tp[t.id];if(!p)return;
+  [...new Set(allFacts(t).filter(f=>p.f[f.id]).map(f=>f.L))].forEach(L=>fxList(t,L).forEach(x=>{const k=fxNorm(x.formula);if(!k||seen.has(k))return;seen.add(k);out.push({ref:null,p:String(x.name),a:String(x.formula),tex:true})}))});return out}
+const allPairs=()=>{const fx=fxPairs(),names=new Set(fx.map(x=>x.p.toLowerCase()));return shuffle(fx.concat(matchPairs(metPool()).filter(x=>!names.has(x.p.toLowerCase()))))};
+async function playMatch(){await loadPlanLessons();const pairs=allPairs();
   if(pairs.length<4){toast('Learn a few more facts first: Match up uses questions from lessons you\'ve done.');return}
   const n=Math.min(MT_BOARDS,Math.max(1,Math.floor(pairs.length/MT_PER)))||1,per=Math.min(MT_PER,pairs.length);
   const boards=[...Array(n)].map((_,i)=>pairs.slice(i*per,i*per+per));
@@ -955,10 +959,10 @@ async function playMatch(){await loadPlanLessons();const pairs=matchPairs(metPoo
   $('#lback').hidden=true;$('#tmr').hidden=false;$('#cd').hidden=true;show('lesson');matchBoard();clearInterval(MT.tick);MT.tick=setInterval(matchTick,250)}
 function matchTick(){if(!MT)return;$('#tmr').className='tmr';$('#tmr').textContent=fmtSecs((Date.now()-MT.start)/1000)}
 function matchBoard(){const M=MT,bd=M.boards[M.bi];M.left=shuffle(bd.map((_,i)=>i));M.right=shuffle(bd.map((_,i)=>i));M.got={};M.sel=null;
-  const cell=(side,i,txt)=>`<button class="mtc" data-side="${side}" data-i="${i}">${esc(txt)}</button>`;
+  const cell=(side,i,txt,tex)=>`<button class="mtc${tex?' mtf':''}" data-side="${side}" data-i="${i}">${tex?fxTex({formula:txt}):esc(txt)}</button>`;
   $('#stage').innerHTML=`<div class="pop mtwrap"><span class="kind">Match up${M.boards.length>1?` · Board ${M.bi+1} of ${M.boards.length}`:''}</span>
-    <p class="mthelp">Tap a question, then the answer that goes with it.</p>
-    <div class="mtgrid"><div class="mtcol">${M.left.map(i=>cell('p',i,bd[i].p)).join('')}</div><div class="mtcol">${M.right.map(i=>cell('a',i,bd[i].a)).join('')}</div></div></div>`;math($('#stage'));
+    <p class="mthelp">Tap a question or name, then the answer or formula that goes with it.</p>
+    <div class="mtgrid"><div class="mtcol">${M.left.map(i=>cell('p',i,bd[i].p)).join('')}</div><div class="mtcol">${M.right.map(i=>cell('a',i,bd[i].a,bd[i].tex)).join('')}</div></div></div>`;math($('#stage'));
   $('#lbar').style.width=Math.round(100*M.bi/M.boards.length)+'%';matchStatus();
   $('#stage').querySelectorAll('.mtc').forEach(c=>c.onclick=()=>matchTap(c))}
 function matchStatus(){const M=MT;$('#act').className='act';$('#act').innerHTML=`<p class="arcsc"><b>${Object.keys(M.got).length}</b> of ${M.boards[M.bi].length} matched · ${M.miss?`<span class="no">${M.miss} mistake${M.miss>1?'s':''}</span>`:'no mistakes'}</p>`;$('#combo').textContent=''}
@@ -979,19 +983,19 @@ function matchEnd(quit){const M=MT;if(!M)return;clearInterval(M.tick);MT=null;$(
     <div class="tiles"><div><b>${pairs}</b><span>Pairs</span></div><div><b>${M.miss}</b><span>Mistakes</span></div><div><b>${pairs?Math.round(100*pairs/(pairs+M.miss)):0}%</b><span>Accuracy</span></div><div><b>+${xp}</b><span>XP</span></div></div>
     ${xp<pairs?`<p class="help">Match up gives up to ${MT_XP_DAY} XP a day.</p>`:''}${badgeMsg(nb)}
     <button class="btn sun" id="again">Play again</button><button class="btn ghost" id="phome">Home</button></div>`);
-  $('#again').onclick=playMatch;$('#phome').onclick=goHome;if(isBest||!M.miss||nb.length)celebrate(isBest||!M.miss)}
+  $('#again').onclick=playMatch;$('#phome').onclick=goHome;$('#pback').onclick=renderMix;if(isBest||!M.miss||nb.length)celebrate(isBest||!M.miss)}
 
 // Question mix: a round of one of the other ways to answer, on facts the student has learned (scored like a review).
-const MIX=[['ord','🪜','Put the steps in order','Worked examples: tap the steps in order'],['gap','✏️','Tap the missing word','Facts with a word missing'],['card','🃏','Flashcards','Flip, then say if you knew it'],['fx','🧮','Formula match','Match formulas to their names']],MIX_N=8;
+const MIX=[['ord','🪜','Put the steps in order','Worked examples: tap the steps in order'],['gap','✏️','Tap the missing word','Facts with a word missing'],['card','🃏','Flashcards','Flip, then say if you knew it'],['match','🧩','Match up','Formulas and answers: connect each pair against the clock']],MIX_N=8;
 function mixPool(ty){const ts=planSubs().filter(s=>s.builtin||LOADED.has(s.id)).flatMap(s=>s.units.map(u=>unitT(s,u))),out=[];
   ts.forEach(t=>{const p=S.tp[t.id];if(!p)return;const fs=allFacts(t).filter(f=>p.f[f.id]&&f.q&&f.q.length);
     if(ty==='fx'){const seen=new Set();fs.forEach(f=>{if(seen.has(f.L))return;seen.add(f.L);if(fxList(t,f.L).length>=3)out.push({t,f,q:f.q[0]})});return}
     fs.forEach(f=>{const c=shuffle(f.q).map(q=>({k:'ask',t,f,q})).filter(s=>usableQ(s.q)&&(ty==='ord'?ordOK(s):ty==='gap'?gapOK(s):cardOK(s)));if(c.length)out.push(c[0])})});return out}
-async function renderMix(){await loadPlanLessons();const c={};MIX.forEach(([k])=>c[k]=mixPool(k).length);
+async function renderMix(){await loadPlanLessons();const c={};MIX.forEach(([k])=>c[k]=k==='match'?allPairs().length:mixPool(k).length);
   playShell('Question mix',`<p class="sync" style="margin:0 18px 10px">Pick a way to answer. Each round uses facts you've learned and works like a review: right answers earn XP (more from the third in a row) and move facts further out in your reviews.</p>
-    <div class="tgrid">${MIX.map(([k,ic,nm,ds])=>`<button class="tcard gcard mixc" data-mix="${k}"${c[k]?'':' disabled'}><span class="badge mixi">${ic}</span><span><b>${nm}</b><small>${c[k]?`${ds} · ${(n=>`${n} ${k==='fx'?'board':'question'}${n>1?'s':''}`)(Math.min(c[k],k==='fx'?3:MIX_N))}`:'Learn more facts to unlock this'}</small></span></button>`).join('')}</div>`);
-  document.querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>startMix(b.dataset.mix))}
-function startMix(ty){const pool=shuffle(mixPool(ty)).slice(0,ty==='fx'?3:MIX_N);if(!pool.length){toast('Learn more facts first.');return}
+    <div class="tgrid">${MIX.map(([k,ic,nm,ds])=>`<button class="tcard gcard mixc" data-mix="${k}"${(k==='match'?c[k]>=4:c[k])?'':' disabled'}><span class="badge mixi">${ic}</span><span><b>${nm}</b><small>${k==='match'?(c[k]>=4?`${ds} · ${(n=>`${n} board${n>1?'s':''}`)(Math.min(MT_BOARDS,Math.max(1,Math.floor(c[k]/MT_PER))))}${S.mt&&S.mt.best?` · best ${fmtSecs(S.mt.best)}`:''}`:'Learn more facts to unlock this'):c[k]?`${ds} · ${(n=>`${n} question${n>1?'s':''}`)(Math.min(c[k],MIX_N))}`:'Learn more facts to unlock this'}</small></span></button>`).join('')}</div>`);
+  document.querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>b.dataset.mix==='match'?playMatch():startMix(b.dataset.mix))}
+function startMix(ty){const pool=shuffle(mixPool(ty)).slice(0,MIX_N);if(!pool.length){toast('Learn more facts first.');return}
   runSteps(pool.map(x=>Object.assign({k:'ask',rev:true},x,{ty})),null,{mix:ty})}
 
 // Daily challenge: the same 5 questions from a course for everyone today (picked with today's date as the seed).
@@ -1284,10 +1288,9 @@ function playCard(){const d=today(),subs=planSubs();if(!subs.length)return '';
     <button class="game g2" data-game="speed"><span class="gi">⚡</span><b>Speed round</b><small>${(S.spd&&S.spd.best)?`Best: ${S.spd.best}`:'60 seconds. Go!'}</small></button>
     <button class="game g3${boss?' hot':''}" data-game="boss"><span class="gi">👾</span><b>Mistake boss</b><small>${boss?`${Math.min(mw,BOSS_MAX)} mistakes to beat`:`${mw} of ${BOSS_MIN} mistakes this week`}</small></button>
     <button class="game g4" data-game="chal"><span class="gi">🤝</span><b>Challenge a friend</b><small>Who knows more?</small></button>
-    <button class="game g6" data-game="mix"><span class="gi">🎯</span><b>Question mix</b><small>Steps, gaps, flashcards, formulas</small></button>
-    <button class="game g5" data-game="match"><span class="gi">🧩</span><b>Match up</b><small>${(S.mt&&S.mt.best)?`Best: ${fmtSecs(S.mt.best)}`:'Connect each question to its answer'}</small></button></div>`}
+    <button class="game g6" data-game="mix"><span class="gi">🎯</span><b>Question mix</b><small>Steps, gaps, flashcards, formulas</small></button></div>`}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-game]');if(!g)return;const k=g.dataset.game;
-  if(k==='daily')renderDaily();else if(k==='speed')playSpeed();else if(k==='boss')startBoss();else if(k==='chal')renderChallengePick();else if(k==='match')playMatch();else if(k==='mix')renderMix()});
+  if(k==='daily')renderDaily();else if(k==='speed')playSpeed();else if(k==='boss')startBoss();else if(k==='chal')renderChallengePick();else if(k==='mix')renderMix()});
 
 // Leagues: the weekly leaderboard is split into groups of up to 20 in each league; the top few move up and the bottom
 // few move down every Monday (supabase/fun.sql). Before that is set up, the leaderboard works as before.
@@ -2233,7 +2236,8 @@ function step(){
    Each counts as one answer: right earns the usual XP (more from the third in a row) and moves the fact further out
    in reviews; wrong brings it back before the lesson ends as an ordinary question (a formula match as a new one).
    A flashcard is marked by the student: "I knew it" counts as right, "Still learning" as wrong.
-   Play › Question mix plays a round of one type on facts already learned. */
+   Play › Question mix plays a round of steps, gaps or flashcards on facts already learned; its Match up covers
+   formulas (with question–answer pairs) as a timed game. */
 let ALT_P=.4,altChk=null;
 const ALT_NAME={ord:'Put the steps in order',gap:'Tap the missing word',card:'Flashcard',fx:'Formula match'};
 const wSteps=f=>f.w&&Array.isArray(f.w.steps)?f.w.steps.map(x=>String(x).split('\n')[0].trim()):[];
