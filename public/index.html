@@ -1802,8 +1802,8 @@ async function startTopic(id,again,practice){
   const p=P(t.id);S.cur=t.id;advance(t);
   // "What you need first": shown once before the next lesson whenever the topic's refresher is new or has changed, so a
   // student who started the topic before it was added (or before it was re-imported) still sees it once
-  if(!again&&!practice&&!PRESEEN.has(id)&&t.unit&&t.unit.prereq&&p.pre!==fxHash(t.unit.prereq)){p.pre=fxHash(t.unit.prereq);PRESEEN.add(id);save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
   if(!again&&!practice&&offerCheck(t))return;
+  if(!again&&!practice&&!PRESEEN.has(id)&&t.unit&&t.unit.prereq&&p.pre!==fxHash(t.unit.prereq)){p.pre=fxHash(t.unit.prereq);PRESEEN.add(id);save();return openPrereq(t,{auto:true,next:()=>startTopic(id)})}
   if(t.custom&&!t.levels[p.lvl-1]&&!again&&!AION()){if(p.lvl>1&&askRedo(t,`Level ${p.lvl} isn't ready yet. Check back soon. Meanwhile, you can go over what you've done.`))return;
     toast(p.lvl>1?`Level ${p.lvl} of ${t.title} isn't ready yet. Keep revising, and check back soon.`:`${t.title} isn't ready yet. Check back soon.`);return}
   if(t.custom&&!t.levels[p.lvl-1]&&!again){try{const k=t.id+'-L'+p.lvl;let lv=t.unit?await fetchGen(k):null;
@@ -2010,21 +2010,23 @@ function factBody(f,st){
   return `${f.why?`<div class="sec"><h4>Why</h4>${rich(f.why)}</div>`:''}${f.ex?`<div class="sec ex"><h4>Example</h4>${rich(f.ex)}</div>`:''}${nameParts(f,st==='exp')}${demoFor(f,st)}`;
 }
 /* ---------- lesson styles ----------
-   beg (Beginner): every part, one screen at a time, demos open, worked examples revealed step by step (the full lessons).
-   int (Intermediate): exam style. A difficult idea fits on one screen, with its real-life situation, demo and try-it folded
-     away to open if wanted; one difficult idea in every 4 is still taught in full with its Guess and Try it. Worked examples
-     show the whole solution at once. The quick check can skip level 1.
-   exp (Expert): direct. The idea, its picture, working, symbols and common mistakes; no situation, guess, demo or try-it.
-     The quick check can skip levels 1 and 2.
+   beg (Beginner) and int (Intermediate): the full, simplified lessons. A difficult idea is taught one screen at a time
+     (Situation, Guess, Demo, Reveal, Name it, Try it) and worked examples are revealed step by step. Intermediate students
+     are first asked whether they already understand a new topic: "I know it" gives a short check, and passing it skips
+     the topic (see offerCheck).
+   exp (Expert): the original lesson format. Each fact is shown as it was before the new lesson style (the fact, its picture,
+     Why and Example, then its questions) and worked examples as numbered steps, revealed one at a time. The parts added for
+     beginners (situation, guess, demo, reveal, symbols, limit, mistakes, try it, recognise, check) are left out. The quick
+     check can skip levels 1 and 2.
    Secondary students get the style of their level in each course; other students keep full lessons unless they turn styles on. */
-const lstyle=t=>{if(!t||!t.unit||!t.sub||t.sub.builtin)return 'beg';const p=prof()||{};return p.sec||p.sty?cLv(t.sub):'beg'};
+const lstyle=t=>{if(!t||!t.unit||!t.sub||t.sub.builtin)return 'beg';const p=prof()||{};return (p.sec||p.sty)&&cLv(t.sub)==='exp'?'exp':'beg'};
+// A fact as the original lesson format had it (for experts)
+function oldF(f){if(!f)return f;const o=Object.assign({},f);['situation','guess','reveal','symbols','limit','mistakes','tryit','demo'].forEach(k=>delete o[k]);
+  if(f.w){const w=Object.assign({},f.w);w.steps=(w.steps||[]).map(x=>String(x).split('\n').map(s=>s.trim()).filter(Boolean).join(' — '));if(!w.why&&w.check)w.why=w.check;delete w.recog;delete w.check;o.w=w}
+  return o}
+const forStyle=(f,t)=>lstyle(t)==='exp'?oldF(f):f;
 const fold=(l,h)=>`<details class="fold"><summary>${l}</summary><div class="foldb">${h}</div></details>`;
-const demoFor=(f,st)=>!f.demo||st==='exp'?'':st==='int'?fold('Watch the demo',demoBox(f.demo)):demoBox(f.demo);
-// Intermediate: the first difficult idea in a level, and every 4th after it, is taught in full.
-const inFull=(t,f)=>{const rl=facts(t,f.L).filter(richF);return rl.findIndex(x=>x.id===f.id)%4===0};
-function compactFact(f,st){const ex=st==='exp';
-  return `<p class="big">${esc(f.t)}</p>${figR(f.img)}${f.why?`<div class="sec"><h4>Why</h4>${rich(f.why)}</div>`:''}${f.reveal?`<div class="sec"><h4>Working</h4>${rich(f.reveal)}</div>`:''}${f.ex?`<div class="sec ex"><h4>Example</h4>${rich(f.ex)}</div>`:''}${nameParts(f,ex)}
-  ${ex?'':[f.situation?fold('Real-life example',rich(f.situation)):'',demoFor(f,st),f.tryit&&f.tryit.p?fold('Try it yourself',`<p class="qp" style="font-size:18px">${esc(f.tryit.p)}</p><details class="fold in"><summary>Show answer</summary><div class="foldb">${rich(f.tryit.ans)}</div></details>`):''].join('')}`}
+const demoFor=(f,st)=>!f.demo||st==='exp'?'':demoBox(f.demo);
 /* ---------- the new lesson style ----------
    Text that may hold Markdown: one-line plain text renders exactly as before; text with line breaks, bullets, bold, headings
    or a table goes through mdHtml (maths inside \( \) and \[ \] is left for KaTeX, so a "|" in it never splits a table cell). */
@@ -2096,7 +2098,7 @@ function bindDemo(root,d){const box=root&&root.querySelector('[data-demo]');stop
 const wNew=f=>!!f.w&&!!(f.w.recog||f.w.check||f.w.steps.some(x=>x.includes('\n')));
 function wkBlock(f,n,fig,intro,st){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${demoFor(f,st)}`;
   const w=f.w,all=n>=w.steps.length;
-  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${st==='int'||st==='exp'?demoFor(f,st):f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
+  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
   <ol class="steps wsteps">${w.steps.slice(0,n).map(x=>{const [a,...r]=x.split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol>
   ${all?`${fig(f.img)}<p class="ansline">Answer: ${esc(w.ans)}</p>${w.check||w.why?`<div class="sec"><h4>Quick check</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 // the explanation for the wrong option a student picked (when the question has one)
@@ -2108,16 +2110,15 @@ function step(){
   accrue();stopTimer();stopDemo();R.v=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
   const a=$('#act');a.className='act';
   if(s.k==='learn'){
-    const st=lstyle(s.t);
-    if(s.f.w){
-      if(st!=='beg'&&!s.full){s.full=1;s.shown=s.f.w.steps.length}   // intermediate and expert: the whole solution at once
-      const n=s.shown||0,tot=s.f.w.steps.length;
-      $('#stage').innerHTML=`<div class="fact${n&&st==='beg'?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(s.f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
-      math($('#stage'));bindDemo($('#stage'),s.f.demo);a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
+    const st=lstyle(s.t),f=st==='exp'?oldF(s.f):s.f;
+    if(f.w){
+      const n=s.shown||0,tot=f.w.steps.length;
+      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
+      math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
       $('#nx').onclick=()=>{if(n<tot){s.shown=n+1;step()}else{R.i++;step()}};return;
     }
-    if(richF(s.f)&&(st==='beg'||(st==='int'&&inFull(s.t,s.f))))return richStep(s);
-    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${s.f.L}</span><span class="ttl">${esc(s.t.title)}</span>${richF(s.f)?compactFact(s.f,st):`<p class="big">${esc(s.f.t)}</p>${figR(s.f.img)}${factBody(s.f,st)}`}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));bindDemo($('#stage'),s.f.demo);
+    if(richF(f))return richStep(s);
+    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(f.t)}</p>${figR(f.img)}${factBody(f,st)}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));bindDemo($('#stage'),f.demo);
     a.innerHTML='<button class="btn blue" id="nx">Got it</button>';$('#nx').onclick=()=>{R.i++;step()};return;
   }
   pick=null;const q=s.q,d=diffOf(q,s.f,s.t);s.d=d;
@@ -2208,7 +2209,7 @@ function viewStep(idx){
   const a=$('#act');a.className='act';
   const nav=()=>{$('#vn').onclick=()=>last?backToLive():viewStep(idx+1)};
   if(s.k==='learn'){
-    const f=s.f,tag=`Looking back · ${f.w?'Worked example':'Fact'} · Level ${f.L}`;
+    const f=forStyle(s.f,s.t),tag=`Looking back · ${f.w?'Worked example':'Fact'} · Level ${f.L}`;
     $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${tag}</span><span class="ttl">${esc(s.t.title)}</span>${f.w?wkBlock(f,f.w.steps.length,figR):richF(f)?richAll(f):`<p class="big">${esc(f.t)}</p>${figR(f.img)}${factBody(f)}`}</div>`;
     math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return;
   }
@@ -3497,7 +3498,7 @@ function renderLvl(i){const subs=planSubs(),s=subs[i],R0=$('#about');if(!s)retur
   R0.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{setC(s.id,{lv:b.dataset.o});renderLvl(i+1)});
   $('#oback').onclick=()=>i?renderLvl(i-1):renderReg(true);show('about');const f=R0.querySelector('.oopt.on,.oopt');if(f)f.focus({preventScroll:true})}
 // A registered course's own settings: the student's level, why they take it, and (for school) this term's topics.
-const lvHelp=(lv,sty)=>(sty?{beg:'Full, step-by-step lessons: real-life situations, demos and diagrams, and worked examples one step at a time.',int:'Exam-style lessons: real-life examples and demos are folded away for when you want them, and worked examples are shown in full.',exp:'Straight to the point: the idea, its diagram and working, then practice.'}[lv]+' ':'')+(lv==='beg'?'You start every topic from the basics.':`Each new topic starts with the option of a short check: pass it to skip ${lv==='exp'?'the first two levels':'level 1'}.`);
+const lvHelp=(lv,sty)=>(sty?{beg:'Full, step-by-step lessons: real-life situations, demos and diagrams, and worked examples one step at a time.',int:'The same step-by-step lessons as beginners.',exp:'Straight to the point: each fact with its reason and example, then questions, and worked examples as numbered steps.'}[lv]+' ':'')+(lv==='beg'?'You start every topic from the basics.':lv==='int'?'Before each new topic you\'re asked if you already understand it: pass a short check to skip it.':'Each new topic starts with the option of a short check: pass it to skip the first two levels.');
 function cSetHtml(s,onb){const c=cset(s),w=cWhy(s),lv=cLv(s),p=prof()||{},tu=new Set(c.topics||[]);
   const ch=(attr,v,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${attr}="${s.id}|${v}" aria-pressed="${on}">${l}</button>`;
   const n=s.units.filter(u=>tu.has(u.id)).length;
@@ -3519,27 +3520,45 @@ function unitGrid(s){const tu=tUnits(s),g=us=>`<div class="tgrid">${us.map(u=>tc
 async function saveExams(e){e.preventDefault();const u=$('#exu').value||null,w=$('#exw').value||null;
   try{chk(await SB.from('exams').upsert([{id:'utme',date:u},{id:'waec',date:w}]));EXAMS={};if(u)EXAMS.utme=u;if(w)EXAMS.waec=w;toast('Exam dates saved. Students\' targets now follow them.')}
   catch(err){toast(/exams/.test(err&&err.message||'')?'Run the latest supabase/schema.sql in Supabase first, then try again.':errMsg(err))}}
-/* ---------- quick check: intermediate and expert students can skip levels of a new topic they already know ---------- */
-const skipTo=t=>t.unit&&!t.sub.builtin?({int:1,exp:2}[cLv(t.sub)]||0):0;
-// Up to 3 questions from each level that can be skipped, one per fact.
-function checkItems(t){const out=[];for(let L=1;L<=skipTo(t);L++){if(!t.levels[L-1])break;
-  const its=shuffle(facts(t,L).filter(f=>!f.w)).map(f=>{const qs=(f.q||[]).map((q,i)=>({q,i})).filter(x=>usableQ(x.q));if(!qs.length)return null;const x=qs[Math.floor(Math.random()*qs.length)];return{ref:{f:f.id,i:x.i},q:x.q,d:diffOf(x.q,f,t),L}}).filter(Boolean).slice(0,3);
+/* ---------- quick check: skipping what a student already knows ----------
+   Intermediate: before a new topic, "Do you already understand it?" Teach me starts the lessons; I know it gives a short
+   check of 2 questions from each level (one per fact). Getting at least 80% right skips the whole topic (its facts count as
+   learned and come up in reviews); otherwise the student can learn it now or go back.
+   Expert: a check of up to 3 questions per level; every question in a level right skips that level (levels 1 and 2). */
+const skipTo=t=>t.unit&&!t.sub.builtin?({int:3,exp:2}[cLv(t.sub)]||0):0;
+const CHECK_PASS=.8;
+function checkItems(t){const per=cLv(t.sub)==='int'?2:3,out=[];for(let L=1;L<=skipTo(t);L++){if(!t.levels[L-1])break;
+  const its=shuffle(facts(t,L).filter(f=>!f.w)).map(f=>{const qs=(f.q||[]).map((q,i)=>({q,i})).filter(x=>usableQ(x.q));if(!qs.length)return null;const x=qs[Math.floor(Math.random()*qs.length)];return{ref:{f:f.id,i:x.i},q:x.q,d:diffOf(x.q,f,t),L}}).filter(Boolean).slice(0,per);
   if(its.length<2)break;out.push(...its)}return out}
-function offerCheck(t){const p=P(t.id);if(!skipTo(t)||p.to||p.lvl>1||Object.keys(p.f).length)return false;
-  const items=checkItems(t);if(!items.length)return false;const top=Math.max(...items.map(x=>x.L));
-  const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','qch');
-  m.innerHTML=`<div class="mbox pop"><h3 id="qch">Already know some of ${esc(t.title)}?</h3><p>You said you're ${cLv(t.sub)==='exp'?'an expert':'at intermediate level'} in ${esc(t.sub.title)}. Answer ${items.length} quick questions: get every question in a level right and you skip ${top>1?`that level (up to level ${top})`:'level 1'}. Skipped facts still come up in your reviews.</p><div class="two"><button class="btn ghost" id="qcno">Start from the basics</button><button class="btn blue" id="qcgo">Take the check</button></div></div>`;
+function chkModal(id,title,body,no,go){const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby',id);
+  m.innerHTML=`<div class="mbox pop"><h3 id="${id}">${title}</h3><p>${body}</p><div class="two"><button class="btn ghost" id="qcno">${no}</button><button class="btn blue" id="qcgo">${go}</button></div></div>`;
   const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
-  document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};
+  document.body.append(m);document.addEventListener('keydown',esc_);m.onclick=e=>{if(e.target===m)close()};$('#qcgo').focus();return close}
+function offerCheck(t){const p=P(t.id);if(!skipTo(t)||p.to||p.lvl>1||Object.keys(p.f).length)return false;
+  const items=checkItems(t);if(!items.length)return false;
+  if(cLv(t.sub)==='int'){
+    const close=chkModal('qch',`Do you already understand ${esc(t.title)}?`,`If you do, answer ${items.length} quick questions. Get at least ${Math.ceil(items.length*CHECK_PASS)} right and you skip this topic. Otherwise you'll be taught it step by step.`,'Teach me this topic','I know it, skip it');
+    $('#qcno').onclick=()=>{close();p.to=1;save();startTopic(t.id)};
+    $('#qcgo').onclick=()=>{close();arcStart({title:'Quick check',items,onDone:res=>checkDone(t,items,res)})};return true}
+  const top=Math.max(...items.map(x=>x.L));
+  const close=chkModal('qch',`Already know some of ${esc(t.title)}?`,`You said you're an expert in ${esc(t.sub.title)}. Answer ${items.length} quick questions: get every question in a level right and you skip ${top>1?`that level (up to level ${top})`:'level 1'}. Skipped facts still come up in your reviews.`,'Start from the basics','Quick check');
   $('#qcno').onclick=()=>{close();p.to=1;save();startTopic(t.id)};
-  $('#qcgo').onclick=()=>{close();arcStart({title:'Quick check',items,onDone:res=>checkDone(t,items,res)})};
-  $('#qcgo').focus();return true}
+  $('#qcgo').onclick=()=>{close();arcStart({title:'Quick check',items,onDone:res=>checkDone(t,items,res)})};return true}
+const learnAll=(t,L)=>{const p=P(t.id);facts(t,L).forEach(f=>{if(!p.f[f.id])p.f[f.id]={b:1,due:addDays(today(),INT[1]),e:1}})};
 function checkDone(t,items,res){const p=P(t.id),ok={};res.ans.forEach(a=>{ok[a.ref.f]=a.ok});
   if(res.quit&&res.ans.length<items.length){goHome();return}
-  p.to=1;let skipped=0;
-  for(let L=1;L<=skipTo(t);L++){const its=items.filter(x=>x.L===L);if(!its.length||!its.every(x=>ok[x.ref.f]))break;
-    facts(t,L).forEach(f=>{if(!p.f[f.id])p.f[f.id]={b:1,due:addDays(today(),INT[1]),e:1}});skipped=L}
-  advance(t);save();const n=res.ans.filter(a=>a.ok).length;
+  p.to=1;const n=res.ans.filter(a=>a.ok).length;
+  if(cLv(t.sub)==='int'){const pass=n>=Math.ceil(items.length*CHECK_PASS);
+    if(pass){for(let L=1;L<=maxL(t);L++)if(t.levels[L-1])learnAll(t,L);p.skip=1}
+    advance(t);save();
+    playShell('Quick check',`<div class="panel" style="margin:0 14px"><p style="font-size:20px;margin:0 0 8px"><b>${n} of ${items.length} right</b></p>
+      <p>${pass?`Well done. You've skipped ${esc(t.title)}. Its facts will come up in your reviews to check they stick, and you can still learn it any time with <b>Past lessons</b> or the topic quiz.`:`Not quite enough to skip ${esc(t.title)}. Learning it step by step should go quickly, since you know some of it already.`}</p>
+      ${pass?`<button class="btn blue" id="qcback" style="width:100%;margin-top:8px">Back to ${esc(t.sub.title)}</button>`
+        :`<button class="btn blue" id="qcstart" style="width:100%;margin-top:8px">Learn this topic</button><button class="btn ghost" id="qcback" style="width:100%;margin-top:10px">Not now</button>`}</div>`);
+    const st=$('#qcstart');if(st)st.onclick=()=>startTopic(t.id);$('#qcback').onclick=()=>renderSubj(t.sub.id);return}
+  let skipped=0;
+  for(let L=1;L<=skipTo(t);L++){const its=items.filter(x=>x.L===L);if(!its.length||!its.every(x=>ok[x.ref.f]))break;learnAll(t,L);skipped=L}
+  advance(t);save();
   playShell('Quick check',`<div class="panel" style="margin:0 14px"><p style="font-size:20px;margin:0 0 8px"><b>${n} of ${items.length} right</b></p>
     <p>${skipped?`You've skipped ${skipped>1?`levels 1 to ${skipped}`:'level 1'} of ${esc(t.title)}. Those facts will come up in your reviews to check they stick.`:`No levels skipped this time. You'll start ${esc(t.title)} from the basics, which should go quickly.`}</p>
     <button class="btn blue" id="qcstart" style="width:100%;margin-top:8px">Start the lesson</button></div>`);
