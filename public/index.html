@@ -335,7 +335,20 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .game b{font:600 18px/1.15 Fredoka,sans-serif}.game small{font-weight:700;font-size:13px;opacity:.9}
 .game .gi{font-size:30px;line-height:1;margin-bottom:6px}
 .game::after{content:"";position:absolute;right:-26px;bottom:-26px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.13)}
-.g1{background:linear-gradient(135deg,#2446f5,#5b6cff)}.g2{background:linear-gradient(135deg,#f08c00,#ffc531);color:#231a00}.g3{background:linear-gradient(135deg,#6d3bd6,#a35cff)}.g4{background:linear-gradient(135deg,#0f9d6b,#34c98e)}.g5{background:linear-gradient(135deg,#d6457a,#ff7a9c);grid-column:1/-1;min-height:96px}
+.g1{background:linear-gradient(135deg,#2446f5,#5b6cff)}.g2{background:linear-gradient(135deg,#f08c00,#ffc531);color:#231a00}.g3{background:linear-gradient(135deg,#6d3bd6,#a35cff)}.g4{background:linear-gradient(135deg,#0f9d6b,#34c98e)}.g5{background:linear-gradient(135deg,#d6457a,#ff7a9c)}.g6{background:linear-gradient(135deg,#0b7fa8,#3cc3e8)}
+.slots{display:grid;gap:8px;margin:4px 0 12px}.slot{min-height:54px;border:2px dashed var(--line);border-radius:14px;display:flex;align-items:center;gap:10px;padding:6px 10px}
+.sn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--sel);color:var(--blue);display:grid;place-items:center;font:600 14px Fredoka,sans-serif}
+.slot .opt{margin:0;flex:1;min-height:0;padding:8px 12px}.opt.ostep{font-size:15px;text-align:left}.spool{margin-top:0}
+.gapq{line-height:1.7}.blank{display:inline-block;min-width:84px;border-bottom:3px solid var(--blue);text-align:center;color:var(--blue);font-weight:800;padding:0 4px}.blank.right{color:var(--ok,#12a160);border-color:var(--ok,#12a160)}.blank.wrong{color:var(--coral);border-color:var(--coral)}
+.gapopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gapopts .opt{margin:0;text-align:center}
+.deck{position:relative;min-height:240px;touch-action:pan-y;margin:6px 0 4px}
+.fcard{position:absolute;inset:0;border-radius:22px;padding:22px 18px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:var(--sel);border:2px solid var(--line);box-shadow:0 5px 0 var(--line);cursor:pointer;user-select:none;text-align:center;transition:transform .25s}
+.fcard:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.ffront{font:600 21px/1.25 Fredoka,sans-serif}.fans{display:none;font-size:16px}.fans b{display:block;font:700 20px Fredoka,sans-serif;color:var(--blue)}.fsol{color:var(--mute);font-size:14px;margin-top:6px}
+.fcard.open .fans{display:block}.fhint{font-size:13px;color:var(--mute);font-weight:800}.fcard.gk{border-color:#12a160}.fcard.gs{border-color:var(--coral)}
+.stamp{position:absolute;top:12px;font:700 14px Fredoka,sans-serif;padding:4px 10px;border-radius:10px;opacity:0;transition:opacity .15s}.stamp.k{right:12px;background:#12a160;color:#fff}.stamp.s{left:12px;background:var(--coral);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row2 .btn{margin:0}
+.fxgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mtc.mtf{text-align:center}.fxpairs{display:grid;gap:8px;margin-top:8px}.fxpairs div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
+.mixc:disabled{opacity:.55;cursor:default}.mixi{font-size:22px;background:var(--sel)!important}
 .mthelp{color:var(--mute);font-size:14px;margin:2px 0 12px}.mtgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}.mtcol{display:grid;gap:10px;align-content:start}
 .mtc{position:relative;min-height:62px;text-align:left;font:600 14px/1.3 Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 var(--line);cursor:pointer;transition:transform .08s,background .15s,border-color .15s;overflow-wrap:anywhere}
 .mtc.sel{border-color:var(--blue);background:var(--sel);transform:translateY(-2px)}
@@ -388,7 +401,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .bdg .bi{font-size:30px;filter:grayscale(1);opacity:.35}.bdg b{font:600 14px/1.15 Fredoka,sans-serif;color:var(--mute)}.bdg small{font-size:11px;color:var(--mute);line-height:1.25}
 .bdg.on{border:2px solid var(--sun);background:linear-gradient(180deg,color-mix(in srgb,var(--sun) 16%,var(--card)),var(--card))}.bdg.on .bi{filter:none;opacity:1}.bdg.on b{color:var(--ink)}
 .fxset{display:grid;gap:10px}.fxset label{display:flex;gap:10px;align-items:center;font-weight:700}.fxset input{width:22px;height:22px;accent-color:var(--blue)}.fxset .help{margin:0}
-@media(min-width:700px){.mstiles{grid-template-columns:repeat(4,minmax(0,1fr))}.bdgs{grid-template-columns:repeat(5,minmax(0,1fr))}.games{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:700px){.mstiles{grid-template-columns:repeat(4,minmax(0,1fr))}.bdgs{grid-template-columns:repeat(5,minmax(0,1fr))}.games{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){.mspill small{font-size:10px}.bdgs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .livejoin{margin:0 18px 14px;padding:14px 16px;background:var(--card);border:2px solid var(--line);border-radius:18px}
 .livejoin b{display:block;margin-bottom:8px}.ljrow{display:flex;gap:8px}.ljrow .txt{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.18em;font-family:Fredoka,sans-serif}.ljrow .btn{width:auto;margin:0;padding:0 22px}
@@ -968,6 +981,19 @@ function matchEnd(quit){const M=MT;if(!M)return;clearInterval(M.tick);MT=null;$(
     <button class="btn sun" id="again">Play again</button><button class="btn ghost" id="phome">Home</button></div>`);
   $('#again').onclick=playMatch;$('#phome').onclick=goHome;if(isBest||!M.miss||nb.length)celebrate(isBest||!M.miss)}
 
+// Question mix: a round of one of the other ways to answer, on facts the student has learned (scored like a review).
+const MIX=[['ord','🪜','Put the steps in order','Worked examples: tap the steps in order'],['gap','✏️','Tap the missing word','Facts with a word missing'],['card','🃏','Flashcards','Flip, then say if you knew it'],['fx','🧮','Formula match','Match formulas to their names']],MIX_N=8;
+function mixPool(ty){const ts=planSubs().filter(s=>s.builtin||LOADED.has(s.id)).flatMap(s=>s.units.map(u=>unitT(s,u))),out=[];
+  ts.forEach(t=>{const p=S.tp[t.id];if(!p)return;const fs=allFacts(t).filter(f=>p.f[f.id]&&f.q&&f.q.length);
+    if(ty==='fx'){const seen=new Set();fs.forEach(f=>{if(seen.has(f.L))return;seen.add(f.L);if(fxList(t,f.L).length>=3)out.push({t,f,q:f.q[0]})});return}
+    fs.forEach(f=>{const c=shuffle(f.q).map(q=>({k:'ask',t,f,q})).filter(s=>usableQ(s.q)&&(ty==='ord'?ordOK(s):ty==='gap'?gapOK(s):cardOK(s)));if(c.length)out.push(c[0])})});return out}
+async function renderMix(){await loadPlanLessons();const c={};MIX.forEach(([k])=>c[k]=mixPool(k).length);
+  playShell('Question mix',`<p class="sync" style="margin:0 18px 10px">Pick a way to answer. Each round uses facts you've learned and works like a review: right answers earn XP (more from the third in a row) and move facts further out in your reviews.</p>
+    <div class="tgrid">${MIX.map(([k,ic,nm,ds])=>`<button class="tcard gcard mixc" data-mix="${k}"${c[k]?'':' disabled'}><span class="badge mixi">${ic}</span><span><b>${nm}</b><small>${c[k]?`${ds} · ${(n=>`${n} ${k==='fx'?'board':'question'}${n>1?'s':''}`)(Math.min(c[k],k==='fx'?3:MIX_N))}`:'Learn more facts to unlock this'}</small></span></button>`).join('')}</div>`);
+  document.querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>startMix(b.dataset.mix))}
+function startMix(ty){const pool=shuffle(mixPool(ty)).slice(0,ty==='fx'?3:MIX_N);if(!pool.length){toast('Learn more facts first.');return}
+  runSteps(pool.map(x=>Object.assign({k:'ask',rev:true},x,{ty})),null,{mix:ty})}
+
 // Daily challenge: the same 5 questions from a course for everyone today (picked with today's date as the seed).
 const DCH_N=5;
 async function dailyItems(s){await Promise.all([loadLessons(s.id).catch(()=>{}),loadPQ(s.id).catch(()=>{})]);
@@ -1258,9 +1284,10 @@ function playCard(){const d=today(),subs=planSubs();if(!subs.length)return '';
     <button class="game g2" data-game="speed"><span class="gi">⚡</span><b>Speed round</b><small>${(S.spd&&S.spd.best)?`Best: ${S.spd.best}`:'60 seconds. Go!'}</small></button>
     <button class="game g3${boss?' hot':''}" data-game="boss"><span class="gi">👾</span><b>Mistake boss</b><small>${boss?`${Math.min(mw,BOSS_MAX)} mistakes to beat`:`${mw} of ${BOSS_MIN} mistakes this week`}</small></button>
     <button class="game g4" data-game="chal"><span class="gi">🤝</span><b>Challenge a friend</b><small>Who knows more?</small></button>
+    <button class="game g6" data-game="mix"><span class="gi">🎯</span><b>Question mix</b><small>Steps, gaps, flashcards, formulas</small></button>
     <button class="game g5" data-game="match"><span class="gi">🧩</span><b>Match up</b><small>${(S.mt&&S.mt.best)?`Best: ${fmtSecs(S.mt.best)}`:'Connect each question to its answer'}</small></button></div>`}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-game]');if(!g)return;const k=g.dataset.game;
-  if(k==='daily')renderDaily();else if(k==='speed')playSpeed();else if(k==='boss')startBoss();else if(k==='chal')renderChallengePick();else if(k==='match')playMatch()});
+  if(k==='daily')renderDaily();else if(k==='speed')playSpeed();else if(k==='boss')startBoss();else if(k==='chal')renderChallengePick();else if(k==='match')playMatch();else if(k==='mix')renderMix()});
 
 // Leagues: the weekly leaderboard is split into groups of up to 20 in each league; the top few move up and the bottom
 // few move down every Monday (supabase/fun.sql). Before that is set up, the leaderboard works as before.
@@ -1946,6 +1973,8 @@ function begin(learn,rev,key,meta){
   for(const x of wk){if(x.f.af==null)continue;const i=steps.findIndex(s=>s.k==='ask'&&s.f.id===factId(x));if(i>=0){let j=i+1;while(steps[j]&&(steps[j].practice||(steps[j].k==='learn'&&steps[j].f.w)))j++;steps.splice(j,0,...wkSteps(x));x.placed=1}}
   wk.forEach(x=>{if(!x.placed)steps.push(...wkSteps(x));delete x.placed});
   rev.forEach(x=>pool.push(ask(x,x.f.q[Math.random()*x.f.q.length|0],{rev:true})));
+  if(!(meta&&meta.boss)){pool.forEach(s=>{if(Math.random()>=ALT_P)return;const ok=altTypes(s);if(ok.length)s.ty=ok[Math.random()*ok.length|0]});
+    const fx=learn.concat(rev).filter(x=>x.f.q&&x.f.q.length&&fxList(x.t,x.f.L).length>=3);if(fx.length&&Math.random()<ALT_P){const x=fx[Math.random()*fx.length|0];pool.push(ask(x,x.f.q[0],{ty:'fx'}))}}
   steps.push(...shuffle(pool));
   runSteps(steps,key,meta);
 }
@@ -2167,7 +2196,7 @@ const ctxBox=q=>q&&q.ctx&&q.k!=='th'?`<div class="thctx qctx">${rich(q.ctx)}</di
 function workedHtml(f,n){const w=f.w,all=n>=w.steps.length;
   return `<ol class="steps">${w.steps.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${all?`<p class="ansline">Answer: ${esc(w.ans)}</p>${w.why?`<div class="sec"><h4>Why this is correct</h4><p>${esc(w.why)}</p></div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 function step(){
-  accrue();stopTimer();stopDemo();R.v=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
+  accrue();stopTimer();stopDemo();R.v=null;altChk=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
   const a=$('#act');a.className='act';
   if(s.k==='learn'){
     const st=lstyle(s.t),f=st==='exp'?oldF(s.f):s.f;
@@ -2181,6 +2210,7 @@ function step(){
     $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${s.again?'Refresher':'New fact'} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span><p class="big">${esc(f.t)}</p>${figR(f.img)}${factBody(f,st)}</div><p class="hint">Read it, then we'll check it stuck.</p>`;math($('#stage'));bindDemo($('#stage'),f.demo);
     a.innerHTML='<button class="btn blue" id="nx">Got it</button>';$('#nx').onclick=()=>{R.i++;step()};return;
   }
+  if(s.ty&&s.q)return altStep(s);
   pick=null;const q=s.q,d=diffOf(q,s.f,s.t);s.d=d;
   if(q.k==='th')return thRender(s,null);
   if(q.k==='mc'&&!s.ord)s.ord=shuffle(q.o.map((_,i)=>i));
@@ -2194,6 +2224,101 @@ function step(){
   const inp=$('#ans');if(inp){inp.oninput=()=>{$('#chk').disabled=!inp.value.trim();if(T)T.pk=inp.value.trim()?elapsed():null};inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())check()};inp.focus()}
   startTimer(qLim(q,d),s.el||0);
 }
+/* ---------- other ways to answer ----------
+   Besides choosing an answer, a question in a lesson or review can come as one of four types, built from what the course
+   already has: put a worked example's steps in order (ord), tap the missing word in a fact (gap), a flashcard the
+   student flips and marks (card), and match a level's formulas to their names (fx). About 2 in 5 of the questions mixed
+   into a lesson (reviews and second questions, not the first check after a new fact, not boss fights) become one of
+   the types the question suits, and a lesson whose levels have 3 or more named formulas may add one formula match.
+   Each counts as one answer: right earns the usual XP (more from the third in a row) and moves the fact further out
+   in reviews; wrong brings it back before the lesson ends as an ordinary question (a formula match as a new one).
+   A flashcard is marked by the student: "I knew it" counts as right, "Still learning" as wrong.
+   Play › Question mix plays a round of one type on facts already learned. */
+let ALT_P=.4,altChk=null;
+const ALT_NAME={ord:'Put the steps in order',gap:'Tap the missing word',card:'Flashcard',fx:'Formula match'};
+const wSteps=f=>f.w&&Array.isArray(f.w.steps)?f.w.steps.map(x=>String(x).split('\n')[0].trim()):[];
+function ordOK(s){if(!s.f||!s.f.w)return false;const st=wSteps(s.f);return st.length>=3&&st.length<=7&&st.every(x=>x&&x.length<=170)&&new Set(st).size===st.length}
+// where the answer of a question appears in its fact, as a whole word and outside any maths: {i, len} or null
+function gapAt(t,a){const re=new RegExp('(^|[^\\p{L}\\p{N}])('+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?=$|[^\\p{L}\\p{N}])','giu');let m;
+  while((m=re.exec(t))){const i=m.index+m[1].length,pre=t.slice(0,i);if((pre.split('\\(').length-pre.split('\\)').length)===0&&(pre.split('\\[').length-pre.split('\\]').length)===0)return{i,len:m[2].length};if(re.lastIndex===m.index)re.lastIndex++}return null}
+function gapOK(s){const q=s.q,f=s.f;if(!q||q.k!=='mc'||!f||f.w||!f.t||f.t.length>280||q.img||q.ctx||!Array.isArray(q.o))return false;
+  const o=q.o.map(x=>String(x).trim()),a=o[q.a];if(!a||a.length>30||a.split(/\s+/).length>3||o.some(x=>!x||x.length>30||/\\[(\[]/.test(x)))return false;
+  return new Set(o.map(x=>x.toLowerCase())).size===o.length&&!!gapAt(f.t,a)}
+function cardOK(s){const q=s.q;return !!q&&(q.k==='mc'&&Array.isArray(q.o)||q.k==='in'&&Array.isArray(q.a))&&!q.img&&!q.ctx&&String(q.p||'').length<=220}
+const altTypes=s=>s.k==='ask'&&!s.pq&&!s.practice?[ordOK(s)&&'ord',gapOK(s)&&'gap',cardOK(s)&&'card'].filter(Boolean):[];
+function fxList(t,L){return (FORMS[t.id+'-L'+L]||[]).filter(x=>x&&x.name&&x.formula&&String(x.name).length<=60&&String(x.formula).length<=90)}
+const fxTex=x=>`\\(${esc(x.formula)}\\)`;
+function altSummary(s){const q=s.q,f=s.f;
+  if(s.ty==='ord')return `<p class="big">${esc(f.t)}</p><ol class="steps wsteps">${f.w.steps.map(x=>{const [a,...r]=String(x).split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol><p class="ansline">Answer: ${esc(f.w.ans)}</p>`;
+  if(s.ty==='gap'){const a=String(q.o[q.a]).trim(),m=gapAt(f.t,a)||{i:0,len:0};return `<p class="big">${esc(f.t.slice(0,m.i))}<span class="blank right">${esc(f.t.substr(m.i,m.len))}</span>${esc(f.t.slice(m.i+m.len))}</p>`}
+  if(s.ty==='card')return `<p class="big">${esc(q.p)}</p><p class="ansline">Answer: ${esc(q.k==='mc'?q.o[q.a]:q.a[0])}</p>${q.sol?`<div class="sec">${rich(q.sol)}</div>`:''}`;
+  const list=fxList(s.t,f.L);return `<div class="fxpairs">${(s.fxi||list.map((_,i)=>i)).filter(i=>list[i]).map(i=>`<div><b>${esc(list[i].name)}</b><span>${fxTex(list[i])}</span></div>`).join('')}</div>`}
+function altStep(s){
+  const q=s.q,d=diffOf(q,s.f,s.t),a=$('#act'),st0=$('#stage');s.d=d;pick=null;a.className='act';
+  const head=(lim,nolim)=>`<span class="kind">${s.retry?'Second try · ':R.meta&&R.meta.mix?'':s.rev?'Review · ':''}${ALT_NAME[s.ty]}<em>${d}</em>${nolim?'':`<em class="tlim">${limTxt(lim)}</em>`}</span>`;
+  if(s.ty==='fx'&&fxList(s.t,s.f.L).length<3){delete s.ty;return step()}   // the formulas were taken away: an ordinary question
+  if(s.ty==='ord'){const st=wSteps(s.f),lim=Math.max(30,st.length*15);
+    if(!s.sord||s.sord.length!==st.length){let o;do o=shuffle(st.map((_,i)=>i));while(o.every((v,i)=>v===i));s.sord=o;s.pl=[]}s.pl=s.pl||[];
+    a.innerHTML='<button class="btn blue" id="chk" disabled>Check</button>';
+    const draw=()=>{st0.innerHTML=`<div class="${s.pl.length?'':'pop'}">${head(lim)}<p class="qp">${esc(s.f.t)}</p><p class="mthelp">Tap the steps in the order you'd write them. Tap a placed step to send it back.</p>
+      <div class="slots">${st.map((_,i)=>`<div class="slot"><span class="sn">${i+1}</span>${s.pl[i]!=null?`<button class="opt ostep" data-back="${i}">${esc(st[s.pl[i]])}</button>`:''}</div>`).join('')}</div>
+      <div class="opts spool">${s.sord.filter(k=>!s.pl.includes(k)).map(k=>`<button class="opt ostep" data-take="${k}">${esc(st[k])}</button>`).join('')}</div></div>`;math(st0);
+      const full=st.every((_,i)=>s.pl[i]!=null);$('#chk').disabled=!full;if(T&&T.id)T.pk=full?elapsed():null;
+      st0.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{let i=s.pl.findIndex(v=>v==null);if(i<0)i=s.pl.length;s.pl[i]=+x.dataset.take;draw()});
+      st0.querySelectorAll('[data-back]').forEach(x=>x.onclick=()=>{s.pl[+x.dataset.back]=null;draw()})};
+    altChk=auto=>{const e=auto===true&&T.lim!=null?T.lim:elapsed();stopTimer();const right=st.map((_,i)=>s.pl[i]===i),ok=right.every(Boolean);
+      st0.querySelectorAll('.slot .opt').forEach((x,i)=>{x.disabled=true;x.classList.add(right[i]?'right':'wrong')});st0.querySelectorAll('.spool .opt').forEach(x=>x.disabled=true);
+      settle(s,ok,e,ok?(s.f.w.why||s.f.w.check?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4>${rich(s.f.w.check||s.f.w.why)}</div>`:''):`<div class="sec" style="border:0;margin:0;padding:0"><h4>The right order</h4>${altSummary(s).replace(/^<p class="big">.*?<\/p>/,'')}</div>`,{bad:'Not quite. Red steps are in the wrong place.'})};
+    $('#chk').onclick=()=>altChk(false);draw();startTimer(lim,s.el||0);return}
+  if(s.ty==='gap'){const lim=qLim(q,d),ans=String(q.o[q.a]).trim(),m=gapAt(s.f.t,ans);if(!m){delete s.ty;return step()}if(!s.ord)s.ord=shuffle(q.o.map((_,i)=>i));
+    st0.innerHTML=`<div class="pop">${head(lim)}<p class="qp gapq">${esc(s.f.t.slice(0,m.i))}<span class="blank" id="gap">?</span>${esc(s.f.t.slice(m.i+m.len))}</p><div class="opts gapopts">${s.ord.map(i=>`<button class="opt" data-v="${i}">${esc(q.o[i])}</button>`).join('')}</div></div>`;math(st0);a.innerHTML='';
+    altChk=auto=>{if(pick==null)return;const e=auto===true&&T.lim!=null?T.lim:elapsed();stopTimer();const ok=+pick===q.a;
+      st0.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.v===q.a)x.classList.add('right');else if(x.dataset.v===pick)x.classList.add('wrong')});
+      const g=$('#gap');g.textContent=s.f.t.substr(m.i,m.len);g.classList.add(ok?'right':'wrong');
+      settle(s,ok,e,ok?(q.sol?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4>${rich(q.sol)}</div>`:''):`<p class="ansline" style="margin-top:0">The missing word is “${esc(ans)}”.</p>${optWhy(q,pick)}${q.sol?`<div class="sec"><h4>Why</h4>${rich(q.sol)}</div>`:''}`,{bad:'Not quite. See the missing word above.'})};
+    st0.querySelectorAll('.opt').forEach(x=>x.onclick=()=>{if(x.disabled)return;pick=x.dataset.v;altChk(false)});startTimer(lim,s.el||0);return}
+  if(s.ty==='card'){const ans=q.k==='mc'?q.o[q.a]:q.a[0];
+    st0.innerHTML=`<div class="pop">${head(null,true)}<p class="mthelp">Think of the answer, then tap the card. Swipe right if you knew it, left if you're still learning (or use the buttons).</p>
+      <div class="deck"><div class="fcard${s.open?' open':''}" id="fcard" tabindex="0" role="button" aria-label="Flip the card"><span class="stamp s">Still learning</span><span class="stamp k">Knew it</span>
+      <div class="ffront">${esc(q.p)}</div><div class="fans"><b>${esc(ans)}</b>${q.sol?`<div class="fsol">${rich(q.sol)}</div>`:''}</div><div class="fhint">${s.open?'Did you know it?':'Tap to see the answer'}</div></div></div></div>`;math(st0);
+    a.innerHTML=`<div class="row2"><button class="btn ghost" id="cno"${s.open?'':' disabled'}>Still learning</button><button class="btn ok" id="cyes"${s.open?'':' disabled'}>I knew it</button></div>`;
+    const c=$('#fcard'),flip=()=>{if(s.open||s.ans)return;s.open=true;c.classList.add('open');c.querySelector('.fhint').textContent='Did you know it?';$('#cno').disabled=$('#cyes').disabled=false;if(R.key){snapRun();save()}};
+    const grade=k=>{if(!s.open||s.ans)return;const e=elapsed();stopTimer();c.classList.add(k?'gk':'gs');c.querySelector(k?'.k':'.s').style.opacity=1;c.style.transform='';
+      settle(s,k,e,`<p class="meta" style="margin:0">${k?'Nice, it moves further out in your reviews.':'No problem. It comes back as a question before this lesson ends.'}</p>`,{bad:'Still learning'})};
+    let x0=null,dx=0,moved=false;
+    c.onpointerdown=e=>{if(s.ans)return;x0=e.clientX;dx=0;moved=false;try{c.setPointerCapture(e.pointerId)}catch(_){}c.style.transition='none'};
+    c.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;if(Math.abs(dx)>6)moved=true;if(!s.open)return;c.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;c.querySelector('.k').style.opacity=Math.max(0,dx/90);c.querySelector('.s').style.opacity=Math.max(0,-dx/90)};
+    c.onpointerup=()=>{if(x0==null)return;c.style.transition='';const d0=dx;x0=null;if(s.open&&Math.abs(d0)>90)return grade(d0>0);c.style.transform='';c.querySelectorAll('.stamp').forEach(x=>x.style.opacity=0);if(!moved)flip()};
+    c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}else if(e.key==='ArrowRight')grade(true);else if(e.key==='ArrowLeft')grade(false)};
+    $('#cyes').onclick=()=>grade(true);$('#cno').onclick=()=>grade(false);startTimer(null,s.el||0);return}
+  // formula match
+  const list=fxList(s.t,s.f.L);if(!s.fxi||s.fxi.some(i=>!list[i]))s.fxi=shuffle(list.map((_,i)=>i)).slice(0,4);
+  const ids=s.fxi,n=ids.length,lim=10+n*8,L=shuffle(ids),Rr=shuffle(ids),M={sel:null,got:0,miss:0};
+  st0.innerHTML=`<div class="pop">${head(lim)}<p class="qp">Match each formula to its name</p><p class="mthelp">Tap a name, then its formula (or the other way round).</p>
+    <div class="mtgrid fxgrid"><div class="mtcol">${L.map(i=>`<button class="mtc" data-side="n" data-i="${i}">${esc(list[i].name)}</button>`).join('')}</div><div class="mtcol">${Rr.map(i=>`<button class="mtc mtf" data-side="f" data-i="${i}">${fxTex(list[i])}</button>`).join('')}</div></div></div>`;math(st0);
+  a.innerHTML=`<p class="arcsc" id="fxst">0 of ${n} matched</p>`;
+  st0.querySelectorAll('.mtc').forEach(c=>c.onclick=()=>{if(c.disabled||s.ans)return;
+    if(M.sel===c){c.classList.remove('sel');M.sel=null;return}
+    if(!M.sel||M.sel.dataset.side===c.dataset.side){if(M.sel)M.sel.classList.remove('sel');M.sel=c;c.classList.add('sel');return}
+    const o=M.sel;M.sel=null;o.classList.remove('sel');
+    if(o.dataset.i===c.dataset.i){const col=MT_COL[M.got%MT_COL.length];M.got++;[o,c].forEach(x=>{x.disabled=true;x.classList.add('got');x.style.setProperty('--mc',col);x.dataset.n=M.got});SFX.ok();buzz(18)}
+    else{M.miss++;SFX.bad();buzz([35,50,35]);[o,c].forEach(x=>{x.classList.add('bad');setTimeout(()=>x.classList.remove('bad'),450)})}
+    const fs=$('#fxst');if(fs)fs.innerHTML=`${M.got} of ${n} matched${M.miss?` · <span class="no">${M.miss} wrong</span>`:''}`;
+    if(M.got===n){const e=elapsed();stopTimer();const ok=M.miss<=1;
+      settle(s,ok,e,`<p class="meta" style="margin:0 0 8px">${M.miss?`${M.miss} wrong ${M.miss>1?'tries':'try'}. ${ok?'One slip is fine.':'Right means at most one wrong try.'}`:'No wrong tries.'}</p>`,{bad:'Matched, with too many wrong tries'})}});
+  startTimer(lim,s.el||0)}
+// The end of any other way to answer: score it like an ordinary question.
+function settle(s,ok,e,html,o){o=o||{};altChk=null;const inTime=T.lim==null||e<=T.lim;
+  record(s,ok,e);s.ans=true;setBack();let gain=0;
+  if(ok){R.combo++;R.best=Math.max(R.best,R.combo);if(!s.retry)R.ok++;if(!noXP(s)){if(inTime){gain=(s.retry?XP_RETRY:XP_OK)+(R.combo>=3?XP_COMBO:0);R.xp+=gain}else R.late++}}
+  fxAnswer(ok,R.combo);if(ok)countRight(1);
+  bar(R.i+1);if(T.lim!=null){$('#tmr').hidden=false;$('#tmr').className='tmr'+(inTime?'':' over');$('#tmr').textContent=fmtS(e)}
+  const meta=T.lim!=null?`<p class="meta${inTime?'':' no'}">${ok&&!inTime?'Correct, but the timer ran out, so no XP. ':''}Answered in ${fmtS(e)} (limit ${T.lim}s).</p>`:'';
+  $('#stage').insertAdjacentHTML('beforeend',`<div class="explain pop">${meta}${html||''}</div>`);math($('#stage .explain'));
+  const praise=['Nice!','Correct!','Spot on!','Great job!','You got it!'][Math.random()*5|0],a=$('#act');a.className='act '+(ok?(inTime?'ok':'late'):'bad');
+  a.innerHTML=`<div class="fb"><h3>${ok?(inTime?praise+`${gain?`<span class="gain">+${gain} XP</span>`:''}${R.combo>=3?`<span class="gain">${R.combo} in a row</span>`:''}`:'Correct, but too slow'):esc(o.bad||'Not quite.')}</h3></div><button class="btn ${ok?(inTime?'ok':'sun'):'bad'}" id="nx">Continue</button>`;
+  $('#nx').onclick=()=>{R.i++;step()};if(!ok)$('#stage .explain').scrollIntoView({behavior:'smooth',block:'start'})}
+
 /* timer: limit → 5s big countdown → 30s grace (no XP) → "taking a while" popup */
 function startTimer(lim,off){off=off||0;T={t0:Date.now()-off*1000,lim,popped:lim==null||off>=lim+30,pk:null,id:setInterval(tick,200)};tick()}   // lim null: no time limit
 function stopTimer(){if(T&&T.id){clearInterval(T.id);T.id=null}$('#cd').hidden=true;$('#modal').hidden=true}
@@ -2205,9 +2330,9 @@ function tick(){
   if(left>0){tm.className='tmr'+(left<=10?' low':'');tm.textContent=Math.ceil(left)+'s';if(left<=5)big(Math.ceil(left));else{cd.hidden=true;cd.dataset.n=''}}
   else{
     // An answer chosen (or typed) before the limit is submitted by itself, timed at the limit exactly.
-    if(T.pk!=null&&T.pk<=T.lim&&R&&R.v==null){const ch=$('#chk');if(ch&&!ch.disabled){cd.hidden=true;check(true);return}}
+    if(T.pk!=null&&T.pk<=T.lim&&R&&R.v==null){const ch=$('#chk');if(ch&&!ch.disabled){cd.hidden=true;(altChk||check)(true);return}}
     if(left>-1)big(0);else cd.hidden=true;const g=Math.ceil(30+left);tm.className='tmr over';tm.textContent=g>0?`No XP · ${g}s`:'No XP';
-    if(left<=-30&&!T.popped){T.popped=true;$('#modal').hidden=false;$('#myes').focus()}}
+    if(left<=-30&&!T.popped){T.popped=true;if(!(R&&R.steps[R.i]&&R.steps[R.i].ty)){$('#modal').hidden=false;$('#myes').focus()}}}
 }
 $('#stopgen').onclick=()=>{STOP=true;$('#loadtxt').textContent='Stopping after this level…'};
 $('#mno').onclick=()=>{$('#modal').hidden=true};
@@ -2215,6 +2340,7 @@ $('#myes').onclick=()=>{$('#modal').hidden=true;showSolution()};
 function solHtml(s){const q=s.q,f=s.f,right=q.k==='mc'?q.o[q.a]:q.k==='tf'?(q.a?'True':'False'):q.a[0];
   return `<p class="ansline" style="margin-top:0">Answer: ${esc(right)}</p>${q.steps&&q.steps.length?`<div class="sec"><h4>Step by step</h4><ol class="steps">${q.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}<div class="sec"><h4>Why this is correct</h4>${rich(q.sol||f.why||f.t)}</div>${f.ex&&!q.sol?`<div class="sec ex"><h4>Example</h4><p>${esc(f.ex)}</p></div>`:''}${f.w&&f.w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${f.w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`}
 function record(s,ok,e){const th=s.q&&s.q.k==='th';R.seen.add(s.f.id);R.tops.add(s.t.id);if(!s.retry)R.n++;if(!th)R.times.push(ownT(s.q)?[e,s.d||'medium',1]:[e,s.d||'medium']);if(!ok){R.combo=0;R.wrong.add(s.f.id);noteMistake(s);if(!th){const alt=s.practice&&s.f.q.length>1,nx=Object.assign({},s,{retry:true,el:0,ans:false,ord:null},alt?{q:nextPractice(s.f),alt:true}:{});
+    ['sord','pl','open','fxi'].forEach(k=>delete nx[k]);if(nx.ty!=='fx')delete nx.ty;
     // a missed practice question on a worked example: its explanation, then straight away a spare one like it
     if(alt&&!s.retry)R.steps.splice(R.i+1,0,nx);else R.steps.push(nx)}}}
 function showSolution(){
@@ -2273,6 +2399,7 @@ function viewStep(idx){
     $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${tag}</span><span class="ttl">${esc(s.t.title)}</span>${f.w?wkBlock(f,f.w.steps.length,figR):richF(f)?richAll(f):`<p class="big">${esc(f.t)}</p>${figR(f.img)}${factBody(f)}`}</div>`;
     math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return;
   }
+  if(s.ty&&s.q){$('#stage').innerHTML=`<div class="fact pop"><span class="tag">Looking back · ${esc(ALT_NAME[s.ty])}</span><span class="ttl">${esc(s.t.title)}</span>${altSummary(s)}</div>`;math($('#stage'));a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return}
   if(s.q.k==='th')return thRender(s,{nextTxt,go:()=>last?backToLive():viewStep(idx+1)});
   pick=null;const q=s.q,ord=s.ord||q.o&&q.o.map((_,i)=>i)||[];
   const body=q.k==='mc'?`<div class="opts">${ord.map(i=>`<button class="opt" data-v="${i}">${esc(q.o[i])}</button>`).join('')}</div>`
@@ -2360,7 +2487,7 @@ $('#quit').onclick=()=>{if(MT){matchEnd(true);return}if(ARC){arcEnd(true);return
    there later (on any device). Opening one again offers Continue or Start fresh.
    Start fresh first records what was answered (XP, facts learned or missed, pace, study time) and the new session leaves
    those parts out, so nothing is counted twice. A saved session is also recorded and dropped if its content changed. */
-const RUNF=['k','again','shown','practice','rev','retry','alt','ans','ord','el','txt','d','ph','gpick','gord','tshow','full'];
+const RUNF=['k','again','shown','practice','rev','retry','alt','ans','ord','el','txt','d','ph','gpick','gord','tshow','full','ty','sord','pl','open','fxi'];
 const pqRow=(sid,fid)=>(PQ[sid]||[]).find(r=>'pq:'+r.id===fid);
 function snapRun(){if(!R||!R.key||R.closed)return;
   const steps=R.steps.map(s=>{const o={t:s.t.id,f:s.f.id};if(s.pq)o.pq=1;else if(s.q)o.qi=s.f.q.indexOf(s.q);RUNF.forEach(k=>{if(s[k]!=null&&s[k]!==false)o[k]=s[k]});return o});
