@@ -335,11 +335,20 @@ If no category matches, they pick one themselves on the next screen, as before.
 They can change it any time in **My courses**, along with **Studying it for** (so one course can be for UTME and another for fun).
 
 **What the level changes.**
-- **Quick check:** Intermediate and Expert students are offered a short check when they start a topic they haven't studied (3 questions per level). Getting every question in a level right skips it: level 1 for Intermediate, levels 1 and 2 for Expert. The skipped facts still come up in reviews.
+- **Skipping what they know:**
+  - **Intermediate:** before their first lesson in a topic, they're asked **Do you already understand [topic]?**
+    - **Teach me this topic** starts the lessons.
+    - **I know it, skip it** gives a short quick check: 2 questions from each level, one per fact (6 for a 3-level topic). At least 80% right (5 of 6) skips the whole topic. Its facts count as learned and still come up in reviews, and the student can still go over it with Past lessons or the topic quiz.
+    - Fewer right shows **Learn this topic** (starts the lessons) and **Not now**.
+    - Either way they're asked only once per topic.
+  - **Expert:** offered a quick check when starting a topic they haven't studied (3 questions per level). Every question in a level right skips that level, up to levels 1 and 2.
+  - **Beginner:** no check; every topic starts from the basics.
 - **Lesson style** (secondary students; others choose **Lessons that match my level** in How I study, and otherwise keep full lessons):
-  - **Beginner:** full, interactive lessons. Every part of a difficult idea is on its own screen (Situation, Guess, Demo, Reveal, Name it, Try it). Demos are open, and worked examples are revealed one step at a time.
-  - **Intermediate:** exam style. A difficult idea is on one screen: the idea, picture, working, symbols, where the comparison stops and common mistakes. Its **Real-life example**, **Watch the demo** and **Try it yourself** are folded away to open if wanted. The first difficult idea in each level, and every 4th after it, is still taught in full. Worked examples show the whole solution at once, with the demo folded.
-  - **Expert:** straight to the point. The idea, picture, working, symbols and common mistakes, with no situation, guess, demo, try-it or "where the comparison stops". Worked examples are shown in full, and diagrams are always kept.
+  - **Beginner and Intermediate:** the full, simplified lessons. Every part of a difficult idea is on its own screen (Situation, Guess, Demo, Reveal, Name it, Try it). Demos are open, and worked examples are revealed one step at a time, with **How to recognise this method** and **Quick check**.
+  - **Expert:** the original lesson format, from before the simplified lessons.
+    - Each fact is one screen with the fact, its picture, **Why** and **Example**, then its questions.
+    - Worked examples are numbered steps revealed one at a time, then the answer, **Why this is correct** and common mistakes. A step written as working + note shows as one line ("working — note").
+    - The parts added for beginners (situation, guess, demo, reveal, symbols, where the comparison stops, a fact's common mistakes, try it, recognise, check) aren't shown.
   - All three styles use the same course file and count the same items per session. The check questions, practice questions, XP and reviews are the same.
 
 A date the student picks under **Exam time** in their study plan still overrides all of this.
