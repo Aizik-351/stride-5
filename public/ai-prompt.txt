@@ -56,6 +56,8 @@ RULES
 
 9. "sessions": how many 15-minute study sessions a typical student needs to learn and practise the topic to exam standard: roughly one session for every 3 facts and worked examples in the topic (count all three levels, then round up), from 1 to 12. The app works out how much to teach per session from this number, so it must match the amount of content.
 
+9b. "term" (only when the category is SS 1, SS 2 or SS 3): 1, 2 or 3, the term in which the topic is taught in that class, from the scheme of work or syllabus I give you (if it doesn't say, follow the usual Nigerian senior secondary scheme of work for {{CATEGORY}}). Students' daily targets cover only their term's topics, so every topic needs one. Leave "term" out for every other category.
+
 10. Past questions (only if I gave you past question papers). Copy every multiple-choice question exactly as written, without rewording. Put the options in "o" without their letter labels.
    - "a": the 0-based index of the correct option. Take it from the paper's answer key and set "answer_source": "paper". If no answer key covers the question, work it out carefully and set "answer_source": "ai".
    - "sol": copy the paper's explanation if it has one and set "explanation_source": "paper"; otherwise write 2 to 4 sentences on why the answer is right and set "explanation_source": "ai". For calculations also give "steps".
@@ -178,6 +180,7 @@ OUTPUT
       "objectives": ["up to 6 objectives or sub-topics, close to the syllabus wording"],
       "calc": true,
       "sessions": 6,
+      "term": 1,
       "levels": [
         {
           "level": 1,
@@ -262,6 +265,7 @@ OUTPUT
   - JSON is valid, backslashes are doubled and every \( has a matching \).
   - Each level has 4 to 9 facts, each fact has exactly 2 questions, and each worked example has an "after" that points to an existing fact in its level and 4 to 5 practice questions.
   - "sessions" matches the amount of content (rule 9).
+  - For SS 1, SS 2 and SS 3 courses, every topic has "term" 1, 2 or 3 (rule 9b); for other categories, no topic has it.
   - Topic names match the app exactly.
   - No question or worked example comes before the fact it depends on.
   - Every item that needs a picture has one, or is listed as a new diagram needed.
