@@ -72,6 +72,7 @@ create table if not exists public.subjects (
 );
 alter table public.subjects add column if not exists exam_date date;           -- deadline set by an admin
 alter table public.subjects add column if not exists session_min integer not null default 15;
+alter table public.subjects add column if not exists facs jsonb not null default '[]'::jsonb;   -- tertiary faculties (none: every faculty)
 
 -- UTME and WAEC dates, set by an admin. Secondary students preparing for these exams get targets that finish by them.
 create table if not exists public.exams (
@@ -280,7 +281,7 @@ returns table (
   id uuid, nickname text, category text, xp integer, wxp integer, wk text,
   joined timestamptz, last_sign_in timestamptz, last_study text, streak integer, best integer,
   tdays integer, lessons integer, courses jsonb, quiz jsonb, tmet jsonb, reminders integer,
-  sched jsonb, today jsonb, study jsonb
+  sched jsonb, today jsonb, study jsonb, prof jsonb
 )
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
@@ -300,7 +301,7 @@ begin
          coalesce(p.state->'quiz', '{}'::jsonb),
          coalesce(p.state->'tmet', '{}'::jsonb),
          (select count(*)::int from public.push_subs s where s.user_id = p.id),
-         p.sched, p.today, p.state->'st'
+         p.sched, p.today, p.state->'st', p.state->'plan'->'prof'
   from public.profiles p
   join auth.users u on u.id = p.id;
 end; $$;

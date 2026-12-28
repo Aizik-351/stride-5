@@ -91,8 +91,14 @@ After 5 wrong passcode attempts, that account is locked out of trying again for 
 
 ## 6. Add your first course
 
-1. In Admin, add the course, its **category** (e.g. "JAMB & O'level", "100 Level") and the syllabus, plus any materials. Students pick one category and only see its courses, so spell each category the same way every time. Claude splits the syllabus into units and estimates how many study sessions each unit needs.
+1. In Admin, add the course, its **category** and the syllabus, plus any materials. Students pick one category and only see its courses, so pick the category from the list to keep the spelling the same every time:
+   - **SS 1**, **SS 2**, **SS 3**: a class's courses for its three terms (see *Courses for SS 1 to SS 3* below).
+   - **UTME**, **O' Level**, **UTME & O' Level**: exam preparation. Daily targets finish these courses before the exam date you set in Admin (a UTME & O' Level course: whichever comes first). SS students can take them as well as their class's courses.
+   - **100 Level** to **600 Level**, or anything else you type, for university and other programmes.
+
+   For example, Mathematics, Further Mathematics, Chemistry, Physics and Biology each in SS 1, SS 2, SS 3, UTME, O' Level and UTME & O' Level. Every course has one set of lessons; each student's level (Beginner, Intermediate or Expert) decides how it's taught. Claude splits the syllabus into units and estimates how many study sessions each unit needs.
 2. Under the course, set the **finish-by date**: the deadline to finish the syllabus, such as the exam date. Students never see this date; they see how long the course will take them, e.g. "Meeting your targets every day, you'll finish this course in about 6 weeks". Open **Units and sessions** to adjust how many sessions each unit has (Claude estimates them from the syllabus), then tap **Save exam date and units**. Students' daily targets are worked out from these. The **typical session length** (15 minutes by default) is only used for the time estimates students see.
+   **Courses for SS 1 to SS 3.** Open **Units, terms and sessions** and choose each unit's term: **1st term**, **2nd term** or **3rd term**. Above it, the course shows how many units each term has, and how many have no term yet. A student in that class studying for school gets their term's units ticked for them: daily targets cover only those, and the course page lists the units by term with theirs first. A unit with no term is left out of every term's targets (students can still open it). Until a course has any terms set, its targets cover the whole course. Terms can also come from the course file (`"term": 1`, `2` or `3` on each topic; "Download for AI" asks for them in SS courses).
 3. Tap **Prepare level 1** so lessons are ready for students. Preparing is done once with your account, so it doesn't count toward students' daily limits.
 
 ### Without the Claude API: importing course files
@@ -245,7 +251,7 @@ Send students the Vercel link. An **Install Stride** card on the home screen hel
 - **Android (Chrome):** menu (three dots) → **Add to Home screen** or **Install app**.
 - **iPhone (Safari):** Share button → **Add to Home Screen**. On iPhone, reminders only work when Stride is opened from the home screen icon (iOS 16.4 or newer).
 
-When students first sign in, they pick a nickname, then their **category**, then **register** the courses they're taking (as many as they need). Only registered courses appear in their lessons, timetable, targets and reminders. They can change their category or register and drop courses any time from the home screen.
+When students first sign in, they pick a nickname, answer a few questions (section 8b; SS students are put in their class's category), then their **category**, then **register** the courses they're taking (as many as they need). Only registered courses appear in their lessons, timetable, targets and reminders. They can change their category or register and drop courses any time from the home screen. SS students also see the UTME, O' Level and UTME & O' Level courses below their class's (the exam they said they're preparing for first) and can register those too; their leaderboard stays their class's.
 
 Next, in **My study plan**, they either tap **Create my timetable for me** (pick study days and a time, and the app spreads their courses across those days, giving busier courses more days) or set the timetable up themselves. Then they tap **Turn on reminders**.
 
@@ -302,39 +308,48 @@ select created, status_code, content::text from net._http_response order by crea
 
 New students answer a few questions after picking a nickname, **one question per page**, with a progress bar and a back button (existing students who haven't answered see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
 
-1. **Are you in senior secondary school?** (SS 1, SS 2 or SS 3)
-2. **Which class are you in?** SS 1, SS 2 or SS 3 (secondary students only).
-3. **What are you studying for?**
-   - Secondary students: **My school exams**, **UTME**, **WAEC**, **UTME and WAEC** or **Just for fun**.
-   - Others: **An exam**, **School** or **Just for fun**.
-4. **The exam date.**
-   - **School:** the student picks the date, or types how many weeks they have left (for example 11).
-   - **UTME/WAEC:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
-   - **Fun:** no date page.
+1. **Which educational institution are you in?** **Secondary** or **Tertiary** (university, polytechnic or college of education).
+2. **What class are you in?** Secondary: SS 1, SS 2, SS 3 or **None** (finished secondary school). Tertiary (**What level are you in?**): 100, 200 or 300 Level for now.
+3. Tertiary: **What faculty are you in?** Engineering, Physical and Earth Sciences, Life Sciences, Health Professions, Medical Sciences, Clinical Sciences, or Computing and Informatics.
+4. **What are you studying for?**
+   - SS students: **School exams**, **Just for fun** or **None**. None means only UTME or O' Level, and takes them straight to *Are you preparing for UTME or O' Level?*
+   - Finished secondary school (None on the class page): this page is skipped; they go straight to *Are you preparing for UTME or O' Level?*
+   - Tertiary: **School exams** (this semester's topics) or **Just for fun**. Tertiary students see "semester" wherever secondary students see "term".
+5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin.
+
+   **Just for fun: questions as games.** In a course studied just for fun, a lesson's questions (and its reviews) come in game modes, in turn so the same one doesn't come twice in a row: **True or false** (is this the right answer?), **Tap the missing word**, **Put the steps in order** (worked examples), **Flashcards** (reviews), **Formula match** (when the level has formulas) and some ordinary questions. Every lesson ends with **Match the pairs**: 4 of its questions to match with their answers. Exam and school courses keep ordinary questions, with an occasional game mode as before. Right answers earn XP and move facts on in reviews the same way.
+
+   **Exam time, 1 to 2 weeks early.** In My study plan → Your daily targets, each course has **Exam time**: the admin's or school date, or **Set my own exam time**. Students are advised to set it 1 to 2 weeks before the real exam so they finish with time to practise, and **1 week before** / **2 weeks before** buttons set it for them. The school-date and exam-date onboarding pages point them there.
+
+   **Topics are always ticked for them.** When a student registers a course for school, its topics are already ticked: this term's topics for SS courses split by term, otherwise all of them (tertiary students always get all of them). They can untick any they're not doing, but must keep at least 1. Changing to a new term puts each course back to that term's topics.
+6. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
+7. SS students studying for school or fun: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level, or UTME and O' Level. Those who picked None: **Are you preparing for UTME or O' Level?** (UTME, O' Level, or UTME and O' Level).
+
+   SS students who picked None go into their exam's category (for example `UTME & O' Level`), not their class's.
+
+   On the courses page, only one registered course shows its options at a time: the last one ticked. The others fold to one line ("For School · 2nd term: 2 of 5 topics · Edit"); tapping it opens that course's options and folds the rest. On the courses page, secondary students only see the exam courses for what they picked. Students preparing for both see only the `UTME & O' Level` courses (one set that covers both, so they don't study a subject twice), as long as that category has courses. Tertiary students don't see the SS, UTME or O' Level categories.
+8. **Your UTME / O' Level date:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
+
+Students only see the pages that apply to them (an SS 2 student studying for school and also for UTME sees 7; a tertiary student studying for fun sees 4).
 
 What the answers set:
-- **UTME/WAEC:** daily targets finish every course before that exam (with both, before whichever comes first).
-- **School:** for each course the student ticks the topics they're doing this term. Daily targets cover only those topics, and those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date and pick next term's topics.
+- **School:** daily targets cover the topics of the student's term (from the terms set in Admin) and finish them before their school exam. A course with no terms set covers all its topics. Students outside SS tick the topics they're doing this term for each course. Those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date. When a new term starts, they change their term in **My courses** (or How I study) and set the new exam date.
+- **UTME / O' Level:** courses in the UTME, O' Level and UTME & O' Level categories always finish before that exam's date (with both, whichever comes first). With **Only UTME or O' Level**, the student's other courses follow it too.
 - **Just for fun:** no deadline and no daily targets (they can still set their own date).
-- **Game extras:** off for UTME/WAEC students and on for everyone else (it can be changed in How I study).
+- **Game extras:** off for students studying only for an exam and on for everyone else (it can be changed in How I study).
 
-**Category picked for them.** After the questions, secondary students are put in the course category that matches their answers, if you have one. Matching ignores capital letters, spaces and "&" versus "and":
+**Category picked for them.** After the questions, tertiary students are put in their level's category (`100 Level`; also `100L`), and see that level's courses for their faculty (see *Faculties* below). SS students are put in their class's category (`SS 1`, `SS1`, `SSS 1` …) if you have one. If not, a student studying only for UTME or O' Level goes into that exam's category (`UTME`, `O' Level` / `WAEC` / `NECO`, `UTME & O' Level`), otherwise a general `Senior Secondary` one if you have it. Capital letters, spaces and "&" versus "and" don't matter.
 
-| Answer | Category |
-|---|---|
-| UTME | `UTME` |
-| WAEC | `WAEC` |
-| UTME and WAEC | `UTME & WAEC` or `UTME and WAEC` |
-| School exams or fun | their class (`SS 1`, `SS1` …), otherwise `Senior Secondary` (or `Secondary`, `SSS`) |
+A tertiary or SS student is put in their level or class even before it has any courses, so they're ready when you add them. As soon as a tertiary student has picked both their level and faculty (whichever they pick second), onboarding tells them right there if there are no courses for that pair yet, and they can pick again or carry on. The courses page also tells them: "There are no courses for 300 Level Life Sciences yet. New courses are being added, so check back soon." Students who finished secondary school go into the category of the exam they chose. If no category matches, they pick one themselves on the next screen.
 
-If no category matches, they pick one themselves on the next screen, as before.
+**Faculties (admin).** University courses (any category that isn't SS or an exam) have **Faculties** boxes in Admin. Tick the faculties a course is for; tick none for a course every faculty takes (such as Use of English). A 100 Level Engineering student sees the 100 Level courses ticked for Engineering and those with no faculty ticked. Leaderboards stay per level. Faculties need the `facs` column, so run `supabase/schema.sql` again (it's safe to re-run); until then, saving a course with faculties ticked asks you to. Admin → Students shows each student's faculty (and SS term) once the file has been run.
 
 **Then courses, then level.** The student registers their courses. For each course, a page then asks **"How do you feel about [course]?"**:
 - **New to it** → Beginner
 - **Getting there** → Intermediate
 - **Confident** → Expert
 
-They can change it any time in **My courses**, along with **Studying it for** (so one course can be for UTME and another for fun).
+They can change it any time in **My courses**, along with **Studying it for** (so one course can be for UTME and another for fun) and, for SS students, their term.
 
 **What the level changes.**
 - **Skipping what they know:**
@@ -355,7 +370,7 @@ They can change it any time in **My courses**, along with **Studying it for** (s
 
 A date the student picks under **Exam time** in their study plan still overrides all of this.
 
-**UTME and WAEC dates (admin):** set them in **Admin → UTME and WAEC dates**. They need the `exams` table, so run `supabase/schema.sql` again first (it's safe to re-run). Until a date is set, UTME/WAEC students follow each course's own recommended exam time.
+**UTME and O' Level dates (admin):** set them in **Admin → UTME and O' Level dates** (the O' Level date is the WAEC or NECO date). They need the `exams` table, so run `supabase/schema.sql` again first (it's safe to re-run). Until a date is set, UTME and O' Level courses follow each course's own finish-by date.
 
 ---
 
@@ -393,7 +408,7 @@ Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it
   - **Formula match** (in lessons; in Play it's part of Match up): up to 4 of a level's formulas (from its "formulas" list) and their names. Tap one, then its partner. It counts as right with at most one wrong try.
 
   In lessons, about 2 in 5 of the mixed-in questions (reviews and second questions on a fact, never the first check right after a new fact, and never in a boss fight) use a type the question suits. A lesson whose levels have 3 or more named formulas may also add one formula match. Each one counts as a normal answer: 4 XP (6 from the third right in a row), within the time limit, and it updates review timing. A wrong one comes back before the lesson ends as an ordinary question, except a formula match, which comes back as a new formula match. Going back shows a "Looking back" summary, and Continue keeps the type and the progress so far.
-- **Quote of the day:** a motivational quote and the person who said it, on the home screen under the streak card. Everyone sees the same quote on a given day, and all 147 are shown before any repeats. Admins can tap the card to share the quote as a picture (like the weekly recap), as text, or copy it; students just see the card. The list (`public/quotes.js`, also used by the morning reminder) only has quotes whose wording and speaker are well documented, because many popular study quotes are credited to the wrong person. Check the source of any you add.
+- **Quote of the day:** a motivational quote and the person who said it, on the home screen under the streak card. Everyone sees the same quote on a given day, and all 147 are shown before any repeats. Tap the card to share the quote as a picture (like the weekly recap). Admins can also share it as text or copy it. The list (`public/quotes.js`, also used by the morning reminder) only has quotes whose wording and speaker are well documented, because many popular study quotes are credited to the wrong person. Check the source of any you add.
 - **Course map:** on a course page, **Map** shows the topics as a path of stepping stones (done, in progress, next, locked); tap a stone to open that topic. The path zig-zags less on narrow phones so no stone or topic name is cut off at the edge. **List** (the default) shows the usual topic cards. The choice is remembered on the device.
 - **My stats:** level ring, league, streak, freezes and badges at the top, then this week's numbers, the last 7 days, an 18-week activity map, totals and personal bests. **Share my week** makes an image of the week's study (time, questions right, XP, streak, league) to post or send; on a laptop it downloads.
 
