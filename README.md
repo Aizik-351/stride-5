@@ -319,6 +319,8 @@ New students answer a few questions after picking a nickname, **one question per
 
    **Home page numbers.** The **Study time** card shows minutes studied today and this week, **Sessions today** (with how many today's plan has) and **Sessions this week**. **Your progress** shows **Sessions done** (all time), best streak, target days and topics mastered. Best day, best week, the XP level and **Your pace** (answer speed for easy, medium and hard questions) are on **My stats**. The **My study plan and reminders** button sits right under today's target card (which no longer has its own Edit plan link). A session counts when a student finishes a session's worth of a course's content; the first count includes the sessions they had already done.
 
+   **Compact home sections.** The **Play** games are one row of small tiles that scrolls sideways (all five fit in one row on a laptop). **Your progress** is one row of 4. The review card is one line ("24 items due for review" and Review). **Updated lessons** is one line ("Updated lessons · 4 levels changed"); tapping it shows the levels to study.
+
    **Back to where you started.** Finishing or quitting a lesson, review, Question mix round or game takes the student back to the page they started it from: the home page, the course page or the Play page (for example the Question mix page, so they can pick another round). A next lesson started from a results page keeps the original page.
 
    **Daily quests and the on-fire meter (Extra game features).** Students with **Extra game features** on (My study plan → How I study; on by default unless they study only for an exam) get:

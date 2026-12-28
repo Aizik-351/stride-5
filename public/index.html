@@ -96,7 +96,15 @@ input.ans{background:var(--card);font-size:19px}
 .firepop{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;font:700 26px Fredoka,sans-serif;color:#fff;background:linear-gradient(135deg,#ffb020,#ff5b4a);padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(255,91,74,.4);pointer-events:none;animation:fpop 1.5s ease forwards;white-space:nowrap}
 @keyframes fpop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 @media(prefers-reduced-motion:reduce){.fire.on{animation:none}.firepop{animation:none;opacity:1}}
-.qcard{margin-top:12px;margin-bottom:12px}.qhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.qhd b{font:600 19px Fredoka,sans-serif}.qhd span{font-size:14px;color:var(--mute)}
+.qcard{margin-top:12px;margin-bottom:12px}
+details.updcard{display:block}.updcard summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.updcard summary::-webkit-details-marker{display:none}.updcard summary p{margin:0}.updcard summary b{color:var(--ink)}
+.qmore{font-size:20px;color:var(--mute);transition:transform .2s}.updcard[open] .qmore{transform:rotate(90deg)}
+.gstrip{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:2px 14px 8px!important;margin:0!important;scroll-padding:0 14px;scrollbar-width:none}
+.gstrip::-webkit-scrollbar{display:none}
+.gstrip .game{flex:0 0 132px;min-height:96px;padding:11px 12px 10px;scroll-snap-align:start}
+.gstrip .game b{font-size:15px}.gstrip .game small{font-size:11.5px}.gstrip .game .gi{font-size:22px}
+@media(min-width:900px){.gstrip{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}.gstrip .game{flex:none}}
+.stats.srow{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}.srow div{padding:12px 4px}.srow b{font-size:20px}.srow span{font-size:12px;line-height:1.25;display:block}.qhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.qhd b{font:600 19px Fredoka,sans-serif}.qhd span{font-size:14px;color:var(--mute)}
 .qrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.qrow:first-of-type{border-top:0}
 .qic{font-size:20px;text-align:center}.qtx b{display:block;font-weight:600;font-size:15px;margin-bottom:5px}.qtx .prog{display:block;height:8px}.qn{font:600 14px Fredoka,sans-serif;color:var(--mute)}.qrow.ok .qtx b{color:var(--ok)}
 .bossbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#6a2ee8,#9b4dff);color:#fff;box-shadow:0 4px 0 #4b1fb0}
@@ -1443,7 +1451,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 // Home: the games
 function playCard(){const d=today(),subs=planSubs();if(!subs.length)return '';
   const dLeft=subs.filter(s=>!(S.dch||{})[d+'|'+s.id]).length,mw=mwWeek().length,boss=mw>=BOSS_MIN;
-  return `<h2>Play</h2><div class="games">
+  return `<h2>Play</h2><div class="games gstrip">
     <button class="game g1" data-game="daily"><span class="gi">🎲</span><b>Daily challenge</b><small>${dLeft?`${dLeft} to play today`:'All done today ✓'}</small></button>
     <button class="game g2" data-game="speed"><span class="gi">⚡</span><b>Speed round</b><small>${(S.spd&&S.spd.best)?`Best: ${S.spd.best}`:'60 seconds. Go!'}</small></button>
     <button class="game g3${boss?' hot':''}" data-game="boss"><span class="gi">👾</span><b>Mistake boss</b><small>${boss?`${Math.min(mw,BOSS_MAX)} mistakes to beat`:`${mw} of ${BOSS_MIN} mistakes this week`}</small></button>
@@ -1547,18 +1555,18 @@ function renderHome(){
   ${targetBanner(tp)}
   <button class="btn ghost wide" data-plan="1" style="margin:12px 14px">My study plan and reminders</button>
   ${planSubs().some(s=>cWhy(s)==='school'&&!ownEx(s)&&schDate()&&schDate()<=d)?`<div class="rev"><p><b>Your school exam date has passed.</b> Set the date of your next one and pick the topics for next ${PER()}.</p><button class="btn sun" data-reg="1">Next ${PER()}</button></div>`:''}
-  ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
+  ${(()=>{const u=updList();if(!u.length)return '';return `<details class="rev updcard"><summary><p><b>Updated lessons</b> · ${u.length} level${u.length>1?'s':''} changed</p><span class="qmore" aria-hidden="true">›</span></summary><p class="help" style="margin:8px 0">Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></details>`})()}
   ${installCard()}
   ${S.plan.subs.length&&!Object.values(S.plan.tt).some(r=>r&&r.on)?`<div class="rev"><p><b>Set up your timetable.</b> Choose your study days, or let the app create a timetable for you.</p><button class="btn sun" data-plan="1">Set up</button></div>`:''}
   ${st&&!(S.day&&S.day.d===d)&&!xpT?`<div class="warn">${FLAME}<p>Your ${st}-day streak ends at midnight. One new lesson keeps it alive.${fzLeft()?` (You have ${fzLeft()} streak freeze${fzLeft()>1?'s':''} ❄️ if you miss today.)`:''}</p></div>`:''}
-  ${due?`<div class="rev"><p><b>${due} item${due>1?'s':''} due for review.</b> Reviewing at the right time is what makes it stick.</p><button class="btn sun" id="review">Review</button></div>`:''}
+  ${due?`<div class="rev"><p><b>${due} item${due>1?'s':''} due for review</b></p><button class="btn sun" id="review">Review</button></div>`:''}
   ${playCard()}
   <h2>Your courses${PROFILE&&PROFILE.category?` <span class="flag">${esc(PROFILE.category)}</span>`:''}</h2>${subjHtml?`<div class="tgrid">${subjHtml}</div>`:'<p class="sync" style="margin:0 18px 10px">No courses registered yet.</p>'}
   <button class="btn ghost wide" data-reg="1">Register or drop courses</button>
   ${ADMIN?'<button class="btn ghost wide" id="adBtn">Admin: add and manage subjects</button>':''}
   </div><aside class="hside">
   <h2>Your progress</h2>
-  <div class="stats"><div><b>${sesInit().t}</b><span>Sessions done</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
+  <div class="stats srow"><div><b>${sesInit().t}</b><span>Sessions done</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
