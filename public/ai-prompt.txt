@@ -21,6 +21,8 @@ RULES
    - Verify every number by calculation (run it, don't estimate): every answer, every step, every option marked correct and every distractor that must be wrong.
    - Use the units the course textbook uses (for example US customary units where the textbook uses them, SI where the notes use SI). Do not convert unless the question does.
 
+4b. Examples students know. The students are in Nigeria. Where an everyday example genuinely fits, use situations from Nigerian students' lives: generators and NEPA light, phone networks and data, danfo buses and okadas, markets and buying in bulk, sharing a hostel room, Naira prices. Never force one in where a plain example is clearer, and keep exam questions and past questions as they are.
+
 5. Every topic has exactly 3 levels, each clearly harder than the one before, never repeating earlier facts:
    - Level 1, easy: core definitions and basic ideas.
    - Level 2, medium: applying ideas and connecting concepts.
@@ -53,7 +55,17 @@ RULES
      - "mistakes": 2 to 3 common mistakes students make on this kind of problem.
      - "q": 4 to 5 practice questions, all "mc", all on the same method as the example but with different numbers or situations, so a student who gets one wrong is given a different one next time, not the same one again. Each has "d", "p", "o", "a", "steps" (its worked solution), "sol" and, where the working takes longer than the default, "t" (rule 20).
      - "source" and "img" as for facts.
-   For other topics set "calc": false and "worked": [].
+   For other topics set "calc": false and give them worked answers in "worked" instead: one for each common exam question type in the topic ("define", "explain", "compare", "list and explain", "discuss", "apply to a case"), in the same keys:
+     - "after": the fact it follows, as above. Every level of a topic without calculations that has an exam question type gets at least one worked answer.
+     - "recognise": the command word or wording that signals this type of question.
+     - "p": the question.
+     - "steps": the answer plan, each step { "work": the point to make, "note": why it earns marks } (for example the definition, then each feature with an example, then a conclusion).
+     - "ans": a model answer at the length the exam expects. It may use Markdown (short paragraphs or a list).
+     - "check": what the examiner looks for (how many points, examples, terms used correctly). "why" can say the same.
+     - "mistakes": 2 to 3 common mistakes (listing without explaining, mixing up two terms, no example, off-topic padding).
+     - "q": 3 to 5 "mc" practice questions on the same content with different cases, examples or wording, each with "d", "p", "o", "a", "sol" and "why".
+     - "source" and "img" as for facts.
+   A worked answer must never simply answer a past question, so students learn how to build an answer rather than memorise one.
 
 9. "sessions": how many 15-minute study sessions a typical student needs to learn and practise the topic to exam standard: roughly one session for every 3 facts and worked examples in the topic (count all three levels, then round up), from 1 to 12. The app works out how much to teach per session from this number, so it must match the amount of content.
 
@@ -146,7 +158,7 @@ RULES
 
 22. Teaching difficult ideas (the app shows each part on its own screen, in this order). All the keys below are optional; leave them out where they would not help. Simple facts keep only "t", "why", "ex" and "q".
    - A difficult fact (an idea students usually find hard, or a formula they need to understand rather than just remember) also has:
-     - "situation": a short everyday situation from the student's own life and surroundings that the idea explains, told before the idea is named.
+     - "situation": a short everyday situation from the student's own life and surroundings that the idea explains, told before the idea is named (see rule 4b).
      - "guess": one "mc" or "tf" question about the situation, asked before any explanation (not marked). Give "sol", and for "mc" give "why" (see below) so every wrong option is explained.
      - "reveal": the explanation as short lines or a bulleted list ("- "), with the working shown step by step. Give "img" when a picture helps; the app shows it first.
      - "t" is then the name of the idea: the term or formula, shown after the reveal.
@@ -271,6 +283,7 @@ OUTPUT
   - No question or worked example comes before the fact it depends on.
   - Every item that needs a picture has one, or is listed as a new diagram needed.
   - Every level has "formulas", with "where" filled in.
+  - Every level of a topic without calculations that has an exam question type has at least one worked answer, and none of them answers a past question (rule 8).
   - Every level has at least 4 short "mc" questions (question under 90 characters, correct answer under 60) (rule 7).
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
   - Every "mc", "tf" and "in" question has "t" (rule 20): quiz questions 20 to 90 by the table, all other questions 0; theory questions have none. Every question still has "d".

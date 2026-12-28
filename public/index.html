@@ -97,6 +97,7 @@ input.ans{background:var(--card);font-size:19px}
 @keyframes fpop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 @media(prefers-reduced-motion:reduce){.fire.on{animation:none}.firepop{animation:none;opacity:1}}
 .qcard{margin-top:12px;margin-bottom:12px}
+.wmodel{background:var(--okbg);border:0!important;border-radius:14px;padding:12px 14px!important}.wmodel h4{color:var(--ok)}
 .hero:has(.htgt[open]) .ring{align-self:start}
 .htgt{margin-top:10px}.htgt summary{color:#fff;display:inline-flex;white-space:nowrap;align-items:center;gap:8px;cursor:pointer;list-style:none;font-weight:800;font-size:14px;padding-right:4px}.htgt summary u{text-underline-offset:3px}.htgt summary::-webkit-details-marker{display:none}
 .htgt summary span{display:inline-block;width:10px;text-align:center;transition:transform .2s}.htgt[open] summary span{transform:rotate(90deg)}
@@ -2031,7 +2032,7 @@ async function build(t,L,msg,keep){
     const figNote=figOk.length?`\nFigures from the material are attached as images, in this order: ${figOk.map((id,i)=>`(${i+1}) id "${id}"${IMGS[id].caption?` (${IMGS[id].caption})`:''}`).join('; ')}. When a figure genuinely helps, add "img": "<id>" to a fact, a worked example or a question. A question with "img" must be answerable by looking at that figure and should refer to it (e.g. "Study the diagram above."). Use only these ids.`:'';
     const band=max<=3?['easy: core definitions and basic ideas','medium: applying ideas and connecting concepts','hard: exam-standard questions and tricky distinctions'][L-1]:`${L} of 5 (1 = absolute basics, 5 = specialist detail)`;
     const prior=allFacts(t).map(f=>'- '+f.t).join('\n')||'none';
-    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'Include "worked" only if this level genuinely involves calculations; otherwise return "worked":[].'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
+    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'This unit has no calculations, so "worked" holds worked answers: one for each common exam question type in this level (define, explain, compare, list and explain, discuss, apply to a case). "p" is the question; "steps" the answer plan, each "point — why it earns marks"; "ans" the model answer at the length the exam expects; "why" what the examiner looks for; "mistakes" 2-3 common mistakes; "q" 3-5 "mc" practice questions on the same content with different cases or wording. Never just answer a past question.'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
     const prompt=`You write one level of a study lesson for a student${u?` preparing for ${s.cat} ${s.title}`:''}.
 ${u?`Unit: ${u.name}\nSyllabus objectives: ${u.obj.join('; ')||'(none given)'}`:`Topic: ${t.title}`}
 Difficulty: ${band}. Make it clearly harder than earlier levels.
@@ -2041,6 +2042,7 @@ ${ex?`Study material excerpts. Take facts, wording and examples from these first
 Write exactly 3 facts. Each fact object has:
 - "t": the fact in 1-2 sentences.
 - "why": an explanation of why it is true or how it works, 2-4 sentences, for a secondary-school student.
+- The students are in Nigeria: where an everyday example genuinely fits, use situations from their lives (generators and NEPA light, phone networks and data, danfo buses, markets, Naira prices). Never force one in.
 - "ex": a practical example, everyday scenario or exam-style illustration that makes it concrete, or "" if none would help.
 - "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o" and the 0-based index in "a"; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
 ${calc}
@@ -2379,17 +2381,20 @@ function bindDemo(root,d){const box=root&&root.querySelector('[data-demo]');stop
   pv.onclick=()=>{pause();if(i>0){i--;draw()}label()};
   nx.onclick=()=>{pause();if(i<N-1){i++;draw()}label()}}
 // worked examples in the new order (when they have "recognise" or "check", or steps written as working + note)
+// a worked answer in a topic without calculations (define, explain, compare...): a model answer and what the examiner looks for
+const wAns=f=>{const t=byId(String(f.id||'').split(':').slice(0,-2).join(':'));return !!(t&&t.unit&&t.unit.calc===false)};
+const wAnsHtml=(f,w)=>wAns(f)?`<div class="sec wmodel"><h4>Model answer</h4>${rich(String(w.ans||''))}</div>`:`<p class="ansline">Answer: ${esc(w.ans)}</p>`;
 const wNew=f=>!!f.w&&!!(f.w.recog||f.w.check||f.w.steps.some(x=>x.includes('\n')));
 function wkBlock(f,n,fig,intro,st){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${demoFor(f,st)}`;
   const w=f.w,all=n>=w.steps.length;
-  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
+  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>${wAns(f)?'How to recognise this kind of question':'How to recognise this method'}</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
   <ol class="steps wsteps">${w.steps.slice(0,n).map(x=>{const [a,...r]=x.split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol>
-  ${all?`${fig(f.img)}<p class="ansline">Answer: ${esc(w.ans)}</p>${w.check||w.why?`<div class="sec"><h4>Quick check</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
+  ${all?`${fig(f.img)}${wAnsHtml(f,w)}${w.check||w.why?`<div class="sec"><h4>${wAns(f)?'What the examiner looks for':'Quick check'}</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 // the explanation for the wrong option a student picked (when the question has one)
 const optWhy=(q,i)=>q&&q.k==='mc'&&Array.isArray(q.why)&&i!=null&&q.why[+i]?`<div class="sec mis owhy" style="border:0;margin:0 0 10px;padding:0"><h4>Why “${esc(q.o[+i])}” is wrong</h4>${rich(q.why[+i])}</div>`:'';
 const ctxBox=q=>q&&q.ctx&&q.k!=='th'?`<div class="thctx qctx">${rich(q.ctx)}</div>`:'';
 function workedHtml(f,n){const w=f.w,all=n>=w.steps.length;
-  return `<ol class="steps">${w.steps.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${all?`<p class="ansline">Answer: ${esc(w.ans)}</p>${w.why?`<div class="sec"><h4>Why this is correct</h4><p>${esc(w.why)}</p></div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
+  return `<ol class="steps">${w.steps.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${all?`${wAnsHtml(f,w)}${w.why?`<div class="sec"><h4>${wAns(f)?'What the examiner looks for':'Why this is correct'}</h4><p>${esc(w.why)}</p></div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 function step(){
   accrue();stopTimer();stopDemo();R.v=null;altChk=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
   const a=$('#act');a.className='act';
@@ -2397,7 +2402,7 @@ function step(){
     const st=lstyle(s.t),f=st==='exp'?oldF(s.f):s.f;
     if(f.w){
       const n=s.shown||0,tot=f.w.steps.length;
-      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
+      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?(wAns(f)?'Worked answer again':'Worked example again'):(wAns(f)?'Worked answer':'Worked example')} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
       math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
       $('#nx').onclick=()=>{if(n<tot){s.shown=n+1;step()}else{R.i++;step()}};return;
     }
