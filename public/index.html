@@ -97,6 +97,12 @@ input.ans{background:var(--card);font-size:19px}
 @keyframes fpop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 @media(prefers-reduced-motion:reduce){.fire.on{animation:none}.firepop{animation:none;opacity:1}}
 .qcard{margin-top:12px;margin-bottom:12px}
+.hero:has(.htgt[open]) .ring{align-self:start}
+.htgt{margin-top:10px}.htgt summary{color:#fff;display:inline-flex;white-space:nowrap;align-items:center;gap:8px;cursor:pointer;list-style:none;font-weight:800;font-size:14px;padding-right:4px}.htgt summary u{text-underline-offset:3px}.htgt summary::-webkit-details-marker{display:none}
+.htgt summary span{display:inline-block;width:10px;text-align:center;transition:transform .2s}.htgt[open] summary span{transform:rotate(90deg)}
+.htgt .tgs{color:#fff}.htgt .tgs em{color:rgba(255,255,255,.85)}.htgt .tgs.done em{color:#b9ffd9}.htgt .tgs .tgb{background:rgba(255,255,255,.25)}.htgt .tgs .tgb i{background:var(--sun)}
+.htgt>p{margin:6px 0 0;font-size:13.5px;opacity:.9}
+.hnudge{margin:10px 0 0!important;font-weight:800;font-size:14px;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:10px;opacity:1!important}
 details.updcard{display:block}.updcard summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.updcard summary::-webkit-details-marker{display:none}.updcard summary p{margin:0}.updcard summary b{color:var(--ink)}
 .qmore{font-size:20px;color:var(--mute);transition:transform .2s}.updcard[open] .qmore{transform:rotate(90deg)}
 .gstrip{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:2px 14px 8px!important;margin:0!important;scroll-padding:0 14px;scrollbar-width:none}
@@ -801,16 +807,15 @@ function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&
 function credit(){if(!R)return false;const k=today();if(!S.day||S.day.d!==k)S.day={d:k,u:{},sp0:{}};
   let addM=0;Object.entries(R.tm||{}).forEach(([tid,ms])=>{const m=Math.round(ms/6000)/10;if(m<=0)return;addM+=m;S.um[tid]=Math.round(((S.um[tid]||0)+m)*10)/10;S.day.u[tid]=Math.round(((S.day.u[tid]||0)+m)*10)/10});R.tm={};logStudy(k,addM);
   const tp=todayPlan();if(tp.tm&&tp.pct>=1&&!S.tmet[k]){S.tmet[k]=1;S.tdays=(S.tdays||0)+1;Object.keys(S.tmet).forEach(x=>{if(x<addDays(k,-120))delete S.tmet[x]});return true}return false}
+// Today's target inside the blue top card: "Today's plan" opens each course's sessions for today and a nudge
 function targetBanner(tp){
-  if(!tp.tm)return '';const C=2*Math.PI*22,pc=Math.round(tp.pct*100);
-  const ring=`<span class="mini"><svg viewBox="0 0 50 50" aria-hidden="true"><circle class="trk" cx="25" cy="25" r="22"/><circle class="val" cx="25" cy="25" r="22" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-tp.pct)}"/></svg><b>${pc}%</b></span>`;
-  // what makes up today's target: each subject's sessions for today, and how many are done
+  if(!tp.tm)return '';const pc=Math.round(tp.pct*100);
   const list=`<ul class="tgl" aria-label="Today's sessions by subject">${tp.rows.filter(r=>r.tgt).map(r=>{const ok=r.done>=r.tgt-1e-6,d=Math.min(r.tgt,Math.floor(r.done+1e-6));
     return `<li><button class="tgs${ok?' done':''}" data-s="${r.s.id}"><span class="dot" style="background:${r.s.color}" aria-hidden="true"></span><b>${esc(r.s.title)}</b><em>${ok?'✓ ':''}${d} of ${r.tgt} session${r.tgt===1?'':'s'}</em><span class="tgb" aria-hidden="true"><i style="width:${Math.round(100*Math.min(1,r.done/r.tgt))}%"></i></span></button></li>`}).join('')}</ul>`;
-  if(tp.pct>=1)return `<div class="tgt ok" role="status">${ring}<div><h3>Today's target is done</h3>${list}<p>You're on track for your exams. Extra sessions put you ahead.</p></div></div>`;
   const st=dayStage(),sl=`${tp.left} session${tp.left===1?'':'s'}`;
-  const [h,p]=st===1?[`Today's target: ${pc}% done`,`${sl} to go today. Each session is a set of facts and questions to get right, usually about ${Math.round(tp.mins/Math.max(1,tp.tm))} minutes.`]:st===2?[`Only ${pc}% of today's target done`,`The day is slipping away and you still have ${sl} to do. Start one now to stay on track.`]:[`Last call: ${pc}% of today's target`,`The day is almost over and you're behind. Even one session now keeps you closer to your exam goal.`];
-  return `<div class="tgt s${st}" role="status">${ring}<div><h3>${h}</h3>${list}<p>${p}</p></div></div>`;
+  const p=tp.pct>=1?'You\'re on track for your exams. Extra sessions put you ahead.':st===1?`${sl} to go today. Each session is a set of facts and questions to get right, usually about ${Math.round(tp.mins/Math.max(1,tp.tm))} minutes.`:st===2?`The day is slipping away and you still have ${sl} to do. Start one now to stay on track.`:`Last call: the day is almost over and you're behind. Even one session now keeps you closer to your exam goal.`;
+  const nudge=tp.pct<1&&st>1?`<p class="hnudge">${st===2?`Only ${pc}% done. Start a session now to stay on track.`:`Last call: ${pc}% done. Even one session helps.`}</p>`:'';
+  return `${nudge}<details class="htgt"><summary><u>Today's plan</u><span aria-hidden="true">›</span></summary>${list}<p>${p}</p></details>`;
 }
 
 
@@ -1546,13 +1551,12 @@ function renderHome(){
   <div class="hcols"><div class="hmain">
   <section class="hero">
     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="50"/><circle class="val" cx="60" cy="60" r="50" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-pct)}"/></svg><div class="rtxt"><b>${usePlan?Math.round(tp.pct*100)+'%':xpT}</b><span>${usePlan?'of today\'s target':'of '+g+' XP'}</span></div></div>
-    <div><h1>${cur?title:'Register your courses to start'}</h1><p>${cur?`Next up: ${esc(cur.title)}`:'Pick your category and the courses you\'re taking.'}</p><button class="btn sun" id="go">${!cur?'Register courses':S.n?'Continue':'Start learning'}</button></div>
+    <div><h1>${cur?title:'Register your courses to start'}</h1><p>${cur?`Next up: ${esc(cur.title)}`:'Pick your category and the courses you\'re taking.'}</p><button class="btn sun" id="go">${!cur?'Register courses':S.n?'Continue':'Start learning'}</button>${targetBanner(tp)}</div>
     <div class="week">${week}</div>
   </section>
   ${quoteCard()}
   ${studyCard()}
   ${questCard()}
-  ${targetBanner(tp)}
   <button class="btn ghost wide" data-plan="1" style="margin:12px 14px">My study plan and reminders</button>
   ${planSubs().some(s=>cWhy(s)==='school'&&!ownEx(s)&&schDate()&&schDate()<=d)?`<div class="rev"><p><b>Your school exam date has passed.</b> Set the date of your next one and pick the topics for next ${PER()}.</p><button class="btn sun" data-reg="1">Next ${PER()}</button></div>`:''}
   ${(()=>{const u=updList();if(!u.length)return '';return `<details class="rev updcard"><summary><p><b>Updated lessons</b> · ${u.length} level${u.length>1?'s':''} changed</p><span class="qmore" aria-hidden="true">›</span></summary><p class="help" style="margin:8px 0">Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></details>`})()}
