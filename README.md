@@ -310,7 +310,7 @@ New students answer a few questions after picking a nickname, **one question per
 
 1. **Which educational institution are you in?** **Secondary** or **Tertiary** (university, polytechnic or college of education).
 2. **What class are you in?** Secondary: SS 1, SS 2, SS 3 or **None** (finished secondary school). Tertiary (**What level are you in?**): 100, 200 or 300 Level for now.
-3. Tertiary: **What faculty are you in?** Engineering, Physical and Earth Sciences, Life Sciences, Health Professions, Medical Sciences or Clinical Sciences.
+3. Tertiary: **What faculty are you in?** Engineering, Physical and Earth Sciences, Life Sciences, Health Professions, Medical Sciences, Clinical Sciences, or Computing and Informatics.
 4. **What are you studying for?**
    - SS students: **My school exams**, **Only UTME or O' Level** or **Just for fun**.
    - Finished secondary school: **UTME or O' Level** or **Just for fun**.
@@ -330,7 +330,7 @@ What the answers set:
 
 **Category picked for them.** After the questions, tertiary students are put in their level's category (`100 Level`; also `100L`), and see that level's courses for their faculty (see *Faculties* below). SS students are put in their class's category (`SS 1`, `SS1`, `SSS 1` …) if you have one. If not, a student studying only for UTME or O' Level goes into that exam's category (`UTME`, `O' Level` / `WAEC` / `NECO`, `UTME & O' Level`), otherwise a general `Senior Secondary` one if you have it. Capital letters, spaces and "&" versus "and" don't matter.
 
-A tertiary or SS student is put in their level or class even before it has any courses, so they're ready when you add them. Until then (or if no course is for their faculty), the courses page tells them: "There are no courses for 300 Level Life Sciences yet. New courses are being added, so check back soon." Students who finished secondary school go into the category of the exam they chose. If no category matches, they pick one themselves on the next screen.
+A tertiary or SS student is put in their level or class even before it has any courses, so they're ready when you add them. As soon as a tertiary student has picked both their level and faculty (whichever they pick second), onboarding tells them right there if there are no courses for that pair yet, and they can pick again or carry on. The courses page also tells them: "There are no courses for 300 Level Life Sciences yet. New courses are being added, so check back soon." Students who finished secondary school go into the category of the exam they chose. If no category matches, they pick one themselves on the next screen.
 
 **Faculties (admin).** University courses (any category that isn't SS or an exam) have **Faculties** boxes in Admin. Tick the faculties a course is for; tick none for a course every faculty takes (such as Use of English). A 100 Level Engineering student sees the 100 Level courses ticked for Engineering and those with no faculty ticked. Leaderboards stay per level. Faculties need the `facs` column, so run `supabase/schema.sql` again (it's safe to re-run); until then, saving a course with faculties ticked asks you to. Admin → Students shows each student's faculty (and SS term) once the file has been run.
 

@@ -266,6 +266,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .pqt .ck{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:14px;line-height:1}.pqt.on{border-color:var(--blue2);background:var(--sel)}.pqt.on .ck{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .pqt .ct{font-size:14px;margin:0}.pqt.all .nm{font-weight:800}.pqnum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}.pqnum input{width:96px;flex:none;min-height:44px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.onocrs{margin:16px 0 0}
 .fchip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.fchip input{margin:0}
 .urow.t{grid-template-columns:minmax(0,1fr) 104px 64px 64px}.urow .tsel{min-height:44px;padding:6px 6px;font-size:14px}
 @media(max-width:420px){.urow.t{grid-template-columns:minmax(0,1fr) 64px 64px}.urow.t .tsel{grid-column:1/-1;grid-row:2}}
@@ -701,7 +702,7 @@ const EXN={utme:'UTME',waec:"O' Level"},LVN={beg:'Beginner',int:'Intermediate',e
 const prof=()=>S.plan&&S.plan.prof||null;
 // Secondary: in SS 1 to 3, or finished secondary school and preparing for UTME or O' Level. They can take the exam courses.
 const secLike=p=>!!(p&&(p.sec||p.inst==='sec'));
-const FACS=[['eng','Engineering'],['pes','Physical and Earth Sciences'],['lif','Life Sciences'],['hea','Health Professions'],['med','Medical Sciences'],['cli','Clinical Sciences']];
+const FACS=[['eng','Engineering'],['pes','Physical and Earth Sciences'],['lif','Life Sciences'],['hea','Health Professions'],['med','Medical Sciences'],['cli','Clinical Sciences'],['com','Computing and Informatics']];
 const facName=f=>(FACS.find(x=>x[0]===f)||[])[1]||'';
 const TLEVELS=['100 Level','200 Level','300 Level'];   // tertiary levels offered in onboarding (for now)
 // A course's faculties (Admin; none = every faculty). A tertiary student sees their level's courses for their faculty.
@@ -3753,6 +3754,13 @@ function onbShell(root,{back,step,of,q,sub,body,foot}){root.innerHTML=`<div clas
   <div class="onbq"><h2 id="oq">${q}</h2>${sub?`<p class="onbs">${sub}</p>`:''}<div class="oopts" role="group" aria-labelledby="oq">${body}</div>${foot||''}</div>`}
 function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=>{const ps=onbPages(A),j=i+d;if(j<0)return;if(j>=ps.length)return onbDone(A);renderOnb(A,j)};
   const pick=(key,map)=>R0.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{map(b.dataset.o);go(1)});
+  // tertiary: once both level and faculty are picked (whichever comes second), say straight away if there are no courses for them yet
+  const terPick=map=>R0.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{map(b.dataset.o);
+    if(!(A.lvl&&A.fac)||terCourses(A)>0)return go(1);
+    R0.querySelectorAll('[data-o]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+    let n=$('#onocrs');if(!n){n=document.createElement('div');n.id='onocrs';n.className='panel onocrs';n.setAttribute('role','status');R0.querySelector('.onbq').appendChild(n)}
+    n.innerHTML=`<p style="margin:0 0 12px"><b>There are no courses for ${esc(A.lvl)} ${esc(facName(A.fac))} yet.</b> New courses are being added, so check back soon: they'll appear for your level and faculty. You can carry on now, or pick again if this isn't your ${b.closest('[data-pg]')?.dataset.pg==='cls'?'level':'faculty'}.</p><button class="btn blue" id="onocont" style="width:100%">Carry on</button>`;
+    $('#onocont').onclick=()=>go(1);n.scrollIntoView({block:'nearest'})});
   // the total counts the pages still likely to come, so it doesn't grow as answers are given
   const est=Object.assign({},A);if(!est.inst)est.inst='sec';if(est.sec==null&&est.inst==='sec')est.sec=true;if(!est.why)est.why=est.sec===false&&est.inst==='sec'?'exam':'school';
   {const k=onbPages(est).indexOf('ex');if(!est.ex&&k>=i)est.ex='utme'}   // until "also preparing" is answered, count its date page
@@ -3761,10 +3769,10 @@ function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=
       body:oOpt('sec','Secondary','Secondary school, or finished and preparing for UTME or O\' Level',A.inst==='sec')+oOpt('ter','Tertiary','University, polytechnic or college of education',A.inst==='ter'),foot:'<button class="linkb" id="oskip" style="margin:18px auto 0;display:block">Skip for now</button>'}));
     pick('inst',v=>{if(v!==A.inst){for(const k of ['sec','cls','lvl','fac','why','ex','term','sch','sty'])delete A[k]}A.inst=v});
     $('#oskip').onclick=()=>{S.plan.prof={skip:1};save();nextStep()}}
-  else if(pg==='cls'){if(A.inst==='ter'){onbShell(R0,Object.assign(base,{q:'What level are you in?',body:TLEVELS.map(c=>oOpt(c,c,'',A.lvl===c)).join('')}));pick('cls',v=>{A.sec=false;A.lvl=v})}
+  else if(pg==='cls'){if(A.inst==='ter'){onbShell(R0,Object.assign(base,{q:'What level are you in?',body:TLEVELS.map(c=>oOpt(c,c,'',A.lvl===c)).join('')}));R0.querySelector('.oopts').dataset.pg='cls';terPick(v=>{A.sec=false;A.lvl=v})}
     else{onbShell(R0,Object.assign(base,{q:'What class are you in?',body:CLASSES.map(c=>oOpt(c,c,'',A.sec&&A.cls===c)).join('')+oOpt('none','None','I\'ve finished secondary school',A.sec===false)}));
       pick('cls',v=>{const sec=v!=='none';if(sec!==A.sec){delete A.why;delete A.ex;delete A.term}A.sec=sec;if(sec){A.cls=v;delete A.sty}else delete A.cls})}}
-  else if(pg==='fac'){onbShell(R0,Object.assign(base,{q:'What faculty are you in?',sub:'You\'ll see the courses for your level and faculty.',body:FACS.map(([v,l])=>oOpt(v,l,'',A.fac===v)).join('')}));pick('fac',v=>{A.fac=v})}
+  else if(pg==='fac'){onbShell(R0,Object.assign(base,{q:'What faculty are you in?',sub:'You\'ll see the courses for your level and faculty.',body:FACS.map(([v,l])=>oOpt(v,l,'',A.fac===v)).join('')}));R0.querySelector('.oopts').dataset.pg='fac';terPick(v=>{A.fac=v})}
   else if(pg==='why'){
     const opts=A.inst==='sec'&&!A.sec?[['exam',"UTME or O' Level",'Every topic for the exam, finished before its date.'],['fun','Just for fun','Learn at your own pace, with no deadline.']]:A.sec?[['school','My school exams',"This term's topics, finished before your school exam."],['exam',"Only UTME or O' Level","Every topic for the exam, finished before its date."],['fun','Just for fun','Learn at your own pace, with no deadline.']]
       :[['exam','An exam','Daily targets that finish each course before its exam.'],['school','School','Just this term\'s topics, finished before your exam.'],['fun','Just for fun','Learn at your own pace, with no deadline.']];
@@ -3785,6 +3793,8 @@ function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=
   const bk=$('#oback');if(bk)bk.onclick=()=>go(-1);show('about');const f=R0.querySelector('.oopt.on,.oopt,#onext');if(f)f.focus({preventScroll:true})}
 // The course category that matches the answers, if the admin has one: the student's class ("SS 2"), else for
 // UTME/O' Level only the exam's category, else a general secondary one.
+// courses a tertiary student would see for their level and faculty
+function terCourses(A){const c=onbCat({inst:'ter',lvl:A.lvl});return SUBS.filter(s=>s.cat===c&&s.units.length&&(!sFacs(s).length||sFacs(s).includes(A.fac))).length}
 function onbCat(A){const cats=catList();
   // tertiary: their level's category, spelt as in Admin if there is one (it's theirs even before it has courses)
   if(A.inst==='ter'&&A.lvl){const d=A.lvl.match(/\d+/)[0];return cats.find(c=>{const n=catNorm(c);return new RegExp('^'+d+' ?(l|lvl|level)$').test(n)})||A.lvl}
