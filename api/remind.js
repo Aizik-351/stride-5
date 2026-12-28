@@ -9,7 +9,7 @@
 // Each is sent at most once a day (if several are due at once, only the latest goes), and none once the target is met.
 //
 // A signed-in student can also POST { "test": true } with their own token: a test reminder goes to each of their
-// devices straight away, and the reply says what happened on each one and what is wrong with the setup, if anything.
+// devices straight away (with today's quote, as the first daily reminder has), and the reply says what happened on each one and what is wrong with the setup, if anything.
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -124,15 +124,15 @@ async function sendTest(req, res) {
   const now = localNow(p && p.tz), entry = p && p.sched && p.sched[now.d];
   const done = p && p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
   let plan;
-  if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today. Reminders come only on days your study plan gives you a target.' };
-  else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };
+  if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today, only the quote of the day in the morning (8 am to noon). Reminders come only on days your study plan gives you a target.' };
+  else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };   // (the morning quote still comes if nothing was sent yet)
   else {
     const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
     plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.${examLine(entry) ? ' ' + examLine(entry) : ''}` };
   }
   const out = [];
   if (!problems.length) {
-    const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.', tag: 'stride-test' });
+    const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.\n\n' + quoteFor(now.d), tag: 'stride-test' });
     for (const s of subs || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 600 }); out.push({ endpoint: s.endpoint, device: device(s.endpoint), ok: true }); }
       catch (err) {

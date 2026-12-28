@@ -33,6 +33,7 @@ test('the reminders add the quote to the first reminder, or send it alone in the
   const r = readFileSync(new URL('../api/remind.js', import.meta.url), 'utf8');
   assert.match(r, /new URL\('\.\.\/public\/quotes\.js', import\.meta\.url\)/);
   assert.match(r, /if \(!sentStage\) msg\.body \+= /);
+  assert.match(r, /title: 'Test reminder', body: '[^']*' \+ quoteFor\(now\.d\)/);
   const v = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.equal(v.functions['api/remind.js'].includeFiles, 'public/quotes.js');
 });
