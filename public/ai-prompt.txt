@@ -39,6 +39,7 @@ RULES
    - "tf": true or false, with "a" = true or false.
    - "in" (level 3 only): a short typed answer of 1 to 3 words, with "a" = a list of accepted lowercase answers. No LaTeX in typed answers.
    - "t": the question's time limit in whole seconds (rule 20).
+   - Short questions. In each level, write at least 4 "mc" questions with a short question (under 90 characters) and a short correct answer (under 60 characters), for example "What is a set with no elements called?" with "the empty set". The app turns these into a "Match the pairs" game, which needs 4 of them in a level. Calculation questions can stay long; use definition and recall questions for these.
 
 8. Calculation topics. If a topic involves calculations or numerical problem solving, set "calc": true and give it worked examples in "worked":
    - Attach each worked example to the fact whose method it practises, with "after": n, where n is that fact's number in its level, counted from 1. A worked example comes straight after its fact in the lesson.
@@ -270,6 +271,7 @@ OUTPUT
   - No question or worked example comes before the fact it depends on.
   - Every item that needs a picture has one, or is listed as a new diagram needed.
   - Every level has "formulas", with "where" filled in.
+  - Every level has at least 4 short "mc" questions (question under 90 characters, correct answer under 60) (rule 7).
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
   - Every "mc", "tf" and "in" question has "t" (rule 20): quiz questions 20 to 90 by the table, all other questions 0; theory questions have none. Every question still has "d".
   - Every "mc", "tf" and "in" past question and practice question also has "qt", 20 to 90 by the same table, so it is timed in topic quizzes.

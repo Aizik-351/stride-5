@@ -2042,7 +2042,7 @@ Write exactly 3 facts. Each fact object has:
 - "t": the fact in 1-2 sentences.
 - "why": an explanation of why it is true or how it works, 2-4 sentences, for a secondary-school student.
 - "ex": a practical example, everyday scenario or exam-style illustration that makes it concrete, or "" if none would help.
-- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o" and the 0-based index in "a"; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}.
+- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o" and the 0-based index in "a"; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
 ${calc}
 "worked" is a list of worked examples: 1 if the method is simple, 2 if it is harder. Each has:
 - "p": the problem with all data given.
@@ -2434,7 +2434,11 @@ let ALT_P=.4,altChk=null;
 const ALT_NAME={ord:'Put the steps in order',gap:'Tap the missing word',card:'Flashcard',fx:'Formula match',tfq:'True or false',pairs:'Match the pairs'};
 // Courses studied just for fun: questions come in game modes (in turn, the least used next), and each lesson ends with Match the pairs.
 const isFunT=t=>!!(t&&t.sub&&!t.sub.builtin&&cWhy(t.sub)==='fun');
-const tfqOK=s=>{const q=s.q;return !!q&&q.k==='mc'&&Array.isArray(q.o)&&q.o.length>=2&&!q.img&&!q.ctx&&String(q.p||'').length<=220&&q.o.every(o=>String(o).length<=120&&!/\b(all|none|both|neither) of\b|^(both|neither)\b/i.test(String(o)))};
+// options like "All of the above" or "Both" only make sense next to the others, so they're never shown as the statement;
+// a question can still be True or false as long as its answer is an ordinary option and it has another ordinary one
+const tfqMeta=o=>/\b(all|none|both|neither) of\b|^(both|neither)\b|\b(all|none) the above\b/i.test(String(o));
+const tfqPick=q=>q.o.map((_,i)=>i).filter(i=>i!==q.a&&!tfqMeta(q.o[i])&&String(q.o[i]).length<=120);
+const tfqOK=s=>{const q=s.q;return !!q&&q.k==='mc'&&Array.isArray(q.o)&&q.o.length>=2&&!q.img&&!q.ctx&&String(q.p||'').length<=220&&!tfqMeta(q.o[q.a])&&String(q.o[q.a]).length<=120&&tfqPick(q).length>0};
 const pairQs=f=>(f.q||[]).filter(q=>q&&q.k==='mc'&&Array.isArray(q.o)&&!q.img&&!q.ctx&&String(q.p||'').length<=90&&String(q.o[q.a]).length<=60);
 function funModes(list){const used={};let last=null;
   list.forEach(s=>{if(s.k!=='ask'||s.practice||s.pq||s.ty)return;const ok=altTypes(s).filter(t=>t!=='card'||s.rev).concat(tfqOK(s)?['tfq']:[]);
@@ -2481,7 +2485,7 @@ function altStep(s){
       st0.querySelectorAll('.slot .opt').forEach((x,i)=>{x.disabled=true;x.classList.add(right[i]?'right':'wrong')});st0.querySelectorAll('.spool .opt').forEach(x=>x.disabled=true);
       settle(s,ok,e,ok?(s.f.w.why||s.f.w.check?`<div class="sec" style="border:0;margin:0;padding:0"><h4>Why</h4>${rich(s.f.w.check||s.f.w.why)}</div>`:''):`<div class="sec" style="border:0;margin:0;padding:0"><h4>The right order</h4>${altSummary(s).replace(/^<p class="big">.*?<\/p>/,'')}</div>`,{bad:'Not quite. Red steps are in the wrong place.'})};
     $('#chk').onclick=()=>altChk(false);draw();startTimer(lim,s.el||0);return}
-  if(s.ty==='tfq'){const lim=qLim(q,d);if(s.tfc==null||!q.o[s.tfc])s.tfc=Math.random()<.5?q.a:shuffle(q.o.map((_,i)=>i).filter(i=>i!==q.a))[0];
+  if(s.ty==='tfq'){const lim=qLim(q,d);if(s.tfc==null||!q.o[s.tfc]||(s.tfc!==q.a&&tfqMeta(q.o[s.tfc])))s.tfc=Math.random()<.5?q.a:shuffle(tfqPick(q))[0];
     const truth=s.tfc===q.a,ans=q.o[q.a];
     st0.innerHTML=`<div class="pop">${head(lim)}<p class="qp">${esc(q.p)}</p><p class="tfans" id="tfa">${esc(q.o[s.tfc])}</p><p class="mthelp" style="text-align:center">Is this the right answer?</p></div>`;math(st0);
     a.innerHTML='<div class="row2"><button class="btn ghost" data-tf="0">✗ False</button><button class="btn ok" data-tf="1">✓ True</button></div>';
