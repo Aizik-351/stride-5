@@ -71,9 +71,6 @@ input.ans{background:var(--card);font-size:19px}
 .stcard .stats b{font-size:19px}.stbest{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 18px 0;color:var(--mute);font-size:14px}.stbest b{color:var(--ink)}
 .stsub{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .hero.sthero{display:block;grid-template-columns:none;text-align:center;padding:22px}.stlbl{opacity:.85;font-weight:700}.stbig{display:block;font:600 44px/1.1 Fredoka,sans-serif;margin:4px 0}.sthero p{margin:0}
-.bars{display:flex;align-items:flex-end;gap:8px;height:170px}.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
-.bcol i{display:block;width:100%;max-width:36px;background:var(--line);border-radius:8px 8px 4px 4px}.bcol.on i{background:var(--blue)}
-.bcol small{font-size:11px;color:var(--mute);white-space:nowrap}.bcol span{font-size:12px;font-weight:700;color:var(--mute)}.bcol.on span{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 14px}
 .stats div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
 .stats b{display:block;font:600 24px Fredoka,sans-serif}.stats span{font-size:13px;color:var(--mute)}
@@ -412,10 +409,31 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .mstiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 14px}
 .mt{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:0}.mt i{font-style:normal;font-size:22px}.mt b{font:700 26px/1.15 Fredoka,sans-serif}.mt span{color:var(--mute);font-weight:700;font-size:13px}.mt small{color:var(--mute);font-size:12px}
 .mt.t1{border-color:#9db0ff}.mt.t2{border-color:#7fd8ad}.mt.t3{border-color:#ffd77a}.mt.t4{border-color:#ffa99f}
-.msbars .bars{margin-bottom:6px}.mstoday{margin:8px 0 0;text-align:center;color:var(--mute);font-weight:700;font-size:14px}
+.wkpanel{padding-bottom:14px}
+.wkhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.wksum b{display:block;font:700 28px Fredoka,sans-serif;line-height:1.1}.wksum small{display:block;color:var(--mute);font-weight:700;font-size:13px}
+.wkch{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800}
+.wkch.up{background:var(--okbg);color:var(--ok)}.wkch.down{background:var(--badbg);color:var(--bad)}
+.wkseg{display:flex;background:var(--sel);border-radius:99px;padding:3px;flex:none}
+.wkseg button{border:0;background:none;font:700 12px Nunito,sans-serif;color:var(--mute);padding:6px 11px;border-radius:99px;cursor:pointer}
+.wkseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(20,24,51,.15)}
+.wkbars{position:relative;display:flex;gap:8px;height:170px;border-bottom:2px solid var(--line)}
+.wkgoal{position:absolute;left:0;right:0;border-top:2px dashed var(--sun);z-index:1;pointer-events:none}
+.wkgoal span{position:absolute;right:0;bottom:3px;font-size:11px;font-weight:800;color:light-dark(#9a6b00,var(--sun));background:var(--card);padding:0 4px;border-radius:4px}
+.wkcol{position:relative;flex:1;display:flex;justify-content:center;align-items:flex-end;height:100%}
+.wkcol i{display:block;width:72%;max-width:36px;height:var(--h);border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,light-dark(#b9c5ff,#3a4aa8),light-dark(#d9e0ff,#262f73));transform-origin:bottom;animation:wkup .5s ease-out both}
+.wkcol.hit i{background:linear-gradient(180deg,light-dark(#7d93ff,#5470ff),light-dark(#b3c0ff,#2c3a99))}
+.wkcol.on i{background:linear-gradient(180deg,#6f87ff,#2446f5);box-shadow:0 4px 14px rgba(36,70,245,.45)}
+.wkcol small{position:absolute;z-index:2;bottom:calc(var(--h) + 3px);background:var(--card);padding:0 3px;border-radius:4px;font-size:11px;font-weight:700;color:var(--mute);white-space:nowrap}
+.wkcol.on small{color:var(--blue2);font-weight:800}
+.wkcol em{display:block;width:6px;height:6px;margin-bottom:4px;border-radius:50%;background:var(--line)}
+.wkdays{display:flex;gap:8px;margin-top:6px}.wkdays span{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--mute)}.wkdays span.on{color:var(--blue2);font-weight:800}
+@keyframes wkup{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.wkcol i{animation:none}}
+.mstoday{margin:8px 0 0;text-align:center;color:var(--mute);font-weight:700;font-size:14px}
 .hmwrap{display:flex;gap:6px}.hmd{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font:700 10px Nunito,sans-serif;color:var(--mute)}.hmd span{line-height:1;display:flex;align-items:center}
 .hmap{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px}
-.hm{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}.hm.fut{background:transparent}.hm.l1{background:#c5d0ff}.hm.l2{background:#8ea2ff}.hm.l3{background:#4f6bff}.hm.l4{background:#2446f5}
+.hm{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}.hm.fut{background:transparent}.hm.l1{background:light-dark(#c5d0ff,#25337f)}.hm.l2{background:light-dark(#8ea2ff,#3651d9)}.hm.l3{background:light-dark(#4f6bff,#6b84ff)}.hm.l4{background:light-dark(#2446f5,#b3c0ff)}
 .hmkey{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:10px;font-size:12px;font-weight:700;color:var(--mute)}.hmkey .hm{width:12px}.hmkey span{margin:0 4px}
 .h2sub{font:700 14px Nunito,sans-serif;color:var(--mute);margin-left:6px}
 .bdgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 14px}
@@ -778,14 +796,13 @@ function credit(){if(!R)return false;const k=today();if(!S.day||S.day.d!==k)S.da
 function targetBanner(tp){
   if(!tp.tm)return '';const C=2*Math.PI*22,pc=Math.round(tp.pct*100);
   const ring=`<span class="mini"><svg viewBox="0 0 50 50" aria-hidden="true"><circle class="trk" cx="25" cy="25" r="22"/><circle class="val" cx="25" cy="25" r="22" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-tp.pct)}"/></svg><b>${pc}%</b></span>`;
-  const edit='<button class="linkb" data-plan="1">Edit plan</button>';
   // what makes up today's target: each subject's sessions for today, and how many are done
   const list=`<ul class="tgl" aria-label="Today's sessions by subject">${tp.rows.filter(r=>r.tgt).map(r=>{const ok=r.done>=r.tgt-1e-6,d=Math.min(r.tgt,Math.floor(r.done+1e-6));
     return `<li><button class="tgs${ok?' done':''}" data-s="${r.s.id}"><span class="dot" style="background:${r.s.color}" aria-hidden="true"></span><b>${esc(r.s.title)}</b><em>${ok?'✓ ':''}${d} of ${r.tgt} session${r.tgt===1?'':'s'}</em><span class="tgb" aria-hidden="true"><i style="width:${Math.round(100*Math.min(1,r.done/r.tgt))}%"></i></span></button></li>`}).join('')}</ul>`;
-  if(tp.pct>=1)return `<div class="tgt ok" role="status">${ring}<div><h3>Today's target is done</h3>${list}<p>You're on track for your exams. Extra sessions put you ahead. ${edit}</p></div></div>`;
+  if(tp.pct>=1)return `<div class="tgt ok" role="status">${ring}<div><h3>Today's target is done</h3>${list}<p>You're on track for your exams. Extra sessions put you ahead.</p></div></div>`;
   const st=dayStage(),sl=`${tp.left} session${tp.left===1?'':'s'}`;
   const [h,p]=st===1?[`Today's target: ${pc}% done`,`${sl} to go today. Each session is a set of facts and questions to get right, usually about ${Math.round(tp.mins/Math.max(1,tp.tm))} minutes.`]:st===2?[`Only ${pc}% of today's target done`,`The day is slipping away and you still have ${sl} to do. Start one now to stay on track.`]:[`Last call: ${pc}% of today's target`,`The day is almost over and you're behind. Even one session now keeps you closer to your exam goal.`];
-  return `<div class="tgt s${st}" role="status">${ring}<div><h3>${h}</h3>${list}<p>${p} ${edit}</p></div></div>`;
+  return `<div class="tgt s${st}" role="status">${ring}<div><h3>${h}</h3>${list}<p>${p}</p></div></div>`;
 }
 
 
@@ -802,11 +819,31 @@ function stSummary(st,d){d=d||today();return{day:stDay(st,d),week:stWeek(st,week
 const fmtMin=m=>{m=+m||0;if(m<=0)return '0 min';if(m<1)return '<1 min';if(m<60)return Math.round(m)+' min';let h=Math.floor(m/60),mm=Math.round(m-h*60);if(mm===60){h++;mm=0}return mm?`${h}h ${mm}m`:`${h}h`};
 const fmtDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
 const fmtWk=w=>{const [y,m,d]=w.split('-').map(Number);return 'Week of '+new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
-function studyCard(){const x=stSummary(S.st);
+// Sessions done: S.ses={t:total, d:{date:count}}. The total starts from the sessions already done in every course.
+function sesInit(){if(S.ses&&S.ses.d)return S.ses;let t=0;(SUBS||[]).forEach(s=>(s.units||[]).forEach(u=>{t+=Math.floor(uProg(s,u)+1e-9)}));return S.ses={t,d:{}}}
+function sesAdd(n){const z=sesInit(),k=today();z.t+=n;z.d[k]=(z.d[k]||0)+n;const cut=addDays(k,-60);Object.keys(z.d).forEach(x=>{if(x<cut)delete z.d[x]})}
+const sesDay=k=>(sesInit().d[k||today()])||0;
+const sesWeek=()=>{const w=weekOf(today()),z=sesInit();return Object.entries(z.d).reduce((n,[k,v])=>n+(weekOf(k)===w?v:0),0)};
+function studyCard(){const x=stSummary(S.st),tp=todayPlan(),sd=sesDay();
   return `<section class="stcard"><div class="sthead"><h2>Study time</h2><button class="linkb" data-mystats="1">My stats</button></div>
-  <div class="stats"><div><b>${fmtMin(x.day)}</b><span>Today</span></div><div><b>${fmtMin(x.week)}</b><span>This week</span></div><div><b>${x.bd.m?fmtMin(x.bd.m):'–'}</b><span>Best day</span><small class="stsub">${x.bd.m?fmtDay(x.bd.d):'Not yet'}</small></div><div><b>${x.bw.m?fmtMin(x.bw.m):'–'}</b><span>Best week</span><small class="stsub">${x.bw.m?fmtWk(x.bw.w):'Not yet'}</small></div></div></section>`}
-function bars(items){const mx=Math.max(1,...items.map(i=>i.m));
-  return `<div class="bars">${items.map(i=>`<div class="bcol${i.on?' on':''}"><small>${i.m?fmtMin(i.m):''}</small><i style="height:${Math.max(i.m?6:2,Math.round(100*i.m/mx))}%"></i><span>${i.l}</span></div>`).join('')}</div>`}
+  <div class="stats"><div><b>${fmtMin(x.day)}</b><span>Today</span></div><div><b>${fmtMin(x.week)}</b><span>This week</span></div><div><b>${sd}</b><span>Sessions today</span><small class="stsub">${tp.tm?`of ${Math.ceil(tp.tm-1e-6)} planned`:'No target today'}</small></div><div><b>${sesWeek()}</b><span>Sessions this week</span></div></div></section>`}
+// Last 7 days chart on My stats: minutes or XP per day, with a line for the daily average and the change on the 7 days before
+let WKM='min';
+function weekChart(){const d=today(),st=S.st,xp=WKM==='xp',val=k=>xp?(S.hist[k]||0):stDay(st,k);
+  const days=[...Array(7)].map((_,i)=>{const k=addDays(d,i-6),[y,m,dd]=k.split('-').map(Number);return{k,v:val(k),l:'SMTWTFS'[new Date(y,m-1,dd).getDay()],on:k===d}});
+  const tot=days.reduce((n,x)=>n+x.v,0),prev=[...Array(7)].reduce((n,_,i)=>n+val(addDays(d,i-13)),0);
+  const goal=tot/7,mx=Math.max(1,goal,...days.map(x=>x.v))*1.22;
+  const fmt=v=>xp?`${Math.round(v)} XP`:fmtMin(v),short=v=>xp?Math.round(v):fmtMin(v).replace(' min','m');
+  const ch=prev?Math.round(100*(tot-prev)/prev):null,best=days.reduce((a,x)=>x.v>a.v?x:a,days[0]);
+  const chip=!tot?'':ch==null?'<span class="wkch up">New this week</span>':`<span class="wkch ${ch>=0?'up':'down'}">${ch>=0?'▲':'▼'} ${Math.abs(ch)}% on the 7 days before</span>`;
+  const x0=stSummary(st);
+  return `<div class="wkhd"><div class="wksum"><b>${fmt(tot)}</b><small>in the last 7 days</small>${chip}</div>
+  <div class="wkseg" role="group" aria-label="Show"><button data-wkm="min" class="${xp?'':'on'}" aria-pressed="${!xp}">Minutes</button><button data-wkm="xp" class="${xp?'on':''}" aria-pressed="${xp}">XP</button></div></div>
+  <div class="wkbars" role="img" aria-label="${days.map(x=>x.l+' '+fmt(x.v)).join(', ')}">${goal?`<div class="wkgoal" style="bottom:${(100*goal/mx).toFixed(1)}%"><span>Average ${xp?Math.round(goal)+' XP':fmtMin(goal)} a day</span></div>`:''}
+  ${days.map(x=>{const h=x.v?Math.max(5,100*x.v/mx):0;return `<div class="wkcol${x.on?' on':''}${goal&&x.v>=goal?' hit':''}" style="--h:${h.toFixed(1)}%">${x.v?`<small>${short(x.v)}</small><i></i>`:'<em></em>'}</div>`}).join('')}</div>
+  <div class="wkdays">${days.map(x=>`<span class="${x.on?'on':''}">${x.on?'Today':x.l}</span>`).join('')}</div>
+  <p class="mstoday">${best.v?`Best day: <b>${best.on?'today':fmtDay(best.k).split(' ')[0].replace(/,$/,'')}</b>, ${fmt(best.v)}`:xp?'No XP yet this week. A short lesson counts.':'Nothing yet this week. A short lesson counts.'}</p>`}
+function bindWeekChart(){document.querySelectorAll('[data-wkm]').forEach(b=>b.onclick=()=>{WKM=b.dataset.wkm;const el=$('#wkchart');if(el){el.innerHTML=weekChart();bindWeekChart()}})}
 function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums(),lg=myLeague();
   const lv=Math.floor(Math.sqrt(S.xp/40))+1,lo=40*(lv-1)**2,hi=40*lv**2,lp=Math.max(0,Math.min(1,(S.xp-lo)/Math.max(1,hi-lo))),C=2*Math.PI*44;
   const days=[...Array(7)].map((_,i)=>{const k=addDays(d,i-6),[y,m,dd]=k.split('-').map(Number);return{m:stDay(st,k),l:'SMTWTFS'[new Date(y,m-1,dd).getDay()],on:k===d}});
@@ -833,20 +870,21 @@ function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums()
     <div class="mt t3"><i>⚡</i><b>${wn.xp}</b><span>XP earned</span></div>
     <div class="mt t4"><i>📅</i><b>${wn.days}/7</b><span>days active</span></div>
   </div>
-  <h2>Last 7 days</h2><div class="panel msbars">${bars(days)}<p class="mstoday">${x.day?(x.bd.d===d&&x.bd.m>0?'Today is your best day yet!':`Today: ${fmtMin(x.day)}`):'Nothing yet today. A short lesson counts.'}</p></div>
+  <h2>Last 7 days</h2><div class="panel wkpanel" id="wkchart">${weekChart()}</div>
   <h2>Activity</h2><div class="panel"><div class="hmwrap"><div class="hmd"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div><div class="hmap">${cells.join('')}</div></div>
     <div class="hmkey"><span>Less</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>More</span></div></div>
   <h2>Totals</h2>
   <div class="mstiles"><div class="mt"><b>${fmtMin(x.month)}</b><span>this month</span></div><div class="mt"><b>${fmtMin(x.all)}</b><span>all time</span></div><div class="mt"><b>${S.qr||0}</b><span>questions right</span></div><div class="mt"><b>${fmtMin(avg)}</b><span>average study day</span></div></div>
   <h2>Personal bests</h2>
   <div class="mstiles"><div class="mt"><b>${x.bd.m?fmtMin(x.bd.m):'–'}</b><span>best day</span>${x.bd.m?`<small>${fmtDay(x.bd.d)}</small>`:''}</div><div class="mt"><b>${x.bw.m?fmtMin(x.bw.m):'–'}</b><span>best week</span>${x.bw.m?`<small>${fmtWk(x.bw.w)}</small>`:''}</div><div class="mt"><b>${S.best}</b><span>best streak</span><small>days</small></div><div class="mt"><b>${(S.spd&&S.spd.best)||0}</b><span>speed round</span><small>${(S.spd&&S.spd.runs)||0} played</small></div></div>
+  <h2>Your pace</h2><div class="pace">${paceRows()}</div>
   <h2>Badges <small class="h2sub">${nb} of ${BADGES.length}</small></h2>
   <div class="bdgs">${BADGES.map(([id,ic,nm,how])=>{const at=(S.bdg||{})[id];return `<div class="bdg${at?' on':''}"><span class="bi">${ic}</span><b>${esc(nm)}</b><small>${at?'Earned '+fmtDay(at):esc(how)}</small></div>`}).join('')}</div>
   <h2>Sound and vibration</h2>
   <div class="panel fxset"><label><input type="checkbox" id="fxsnd"${FX.snd?' checked':''}> Sound effects</label><label><input type="checkbox" id="fxvib"${FX.vib?' checked':''}> Vibrate on answers (phones)</label><p class="help">Saved on this device.</p></div>
   <div style="height:30px"></div>`;
   $('#mystats .msnick').textContent=PROFILE&&PROFILE.nickname||'You';
-  show('mystats');$('#msback').onclick=goHome;$('#msshare').onclick=shareRecap;
+  show('mystats');bindWeekChart();$('#msback').onclick=goHome;$('#msshare').onclick=shareRecap;
   $('#fxsnd').onchange=e=>{FX.snd=e.target.checked?1:0;fxSave();if(FX.snd)SFX.ok()};$('#fxvib').onchange=e=>{FX.vib=e.target.checked?1:0;fxSave();if(FX.vib)buzz(30)};
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-mystats]'))renderMyStats()});
@@ -942,7 +980,18 @@ const BADGES=[
   ['boss','👾','Boss slayer','Defeat a mistake boss',()=>Object.keys(S.boss||{}).length>0],
   ['chal','🤝','Challenge champion','Beat a friend in a challenge',null],
   ['match','🧩','Perfect match','Finish a match-up with no mistakes',null],
-  ['league','🏆','Moving up','Get promoted to a higher league',null]];
+  ['league','🏆','Moving up','Get promoted to a higher league',null],
+  // harder ones, for students who keep going
+  ['ses100','📚','Bookworm','Finish 100 study sessions',()=>sesInit().t>=100],
+  ['tday30','🎯','Right on target','Meet your daily target on 30 days',()=>(S.tdays||0)>=30],
+  ['m20','👑','Grand master','Master 20 topics',()=>mastN()>=20],
+  ['q5000','🧬','Genius','Answer 5,000 questions correctly',()=>(S.qr||0)>=5000],
+  ['pq500','🎓','Exam ready','Answer 500 past questions correctly',()=>Object.values(S.pqs||{}).reduce((a,o)=>a+(+(o&&o.ok)||0),0)>=500],
+  ['s100','💎','Diamond streak','Reach a 100-day streak',()=>S.best>=100],
+  ['h100','⏳','100 hours','Study for 100 hours in total',()=>((S.st&&S.st.tot)||0)>=6000],
+  ['day4h','🏃','Marathon','Study for 4 hours in one day',()=>((S.st&&S.st.bd&&S.st.bd.m)||0)>=240],
+  ['speed35','🚀','Lightning','Score 35 or more in a speed round',()=>((S.spd&&S.spd.best)||0)>=35],
+  ['boss10','🗡️','Boss hunter','Defeat the mistake boss in 10 different weeks',()=>Object.keys(S.boss||{}).length>=10]];
 const BADGE=Object.fromEntries(BADGES.map(b=>[b[0],b]));
 function award(id){S.bdg=S.bdg||{};if(S.bdg[id]||!BADGE[id])return false;S.bdg[id]=today();return true}
 function checkBadges(extra){const got=(extra||[]).filter(award);BADGES.forEach(([id,,,,test])=>{if(test&&!(S.bdg||{})[id]&&test()&&award(id))got.push(id)});return got}
@@ -1496,6 +1545,7 @@ function renderHome(){
   ${studyCard()}
   ${questCard()}
   ${targetBanner(tp)}
+  <button class="btn ghost wide" data-plan="1" style="margin:12px 14px">My study plan and reminders</button>
   ${planSubs().some(s=>cWhy(s)==='school'&&!ownEx(s)&&schDate()&&schDate()<=d)?`<div class="rev"><p><b>Your school exam date has passed.</b> Set the date of your next one and pick the topics for next ${PER()}.</p><button class="btn sun" data-reg="1">Next ${PER()}</button></div>`:''}
   ${(()=>{const u=updList();if(!u.length)return '';return `<div class="rev updcard"><p><b>Updated lessons.</b> Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></div>`})()}
   ${installCard()}
@@ -1508,9 +1558,7 @@ function renderHome(){
   ${ADMIN?'<button class="btn ghost wide" id="adBtn">Admin: add and manage subjects</button>':''}
   </div><aside class="hside">
   <h2>Your progress</h2>
-  <div class="stats"><div><b>${lv}</b><span>Level</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
-  <button class="btn ghost wide" data-plan="1" style="margin-top:12px">My study plan and reminders</button>
-  <h2>Your pace</h2><div class="pace">${paceRows()}</div>
+  <div class="stats"><div><b>${sesInit().t}</b><span>Sessions done</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
@@ -2583,7 +2631,7 @@ function backToLive(){R.v=null;if(R.closed){$('#lback').hidden=true;show('done')
 // Records one answered fact or past question (spaced repetition and past-question stats).
 function recSeen(fid,wrong,d){if(fid.startsWith('pq:')){const id=fid.slice(3),o=S.pqs[id]||{n:0,ok:0};o.n++;if(!wrong)o.ok++;o.last=wrong?0:1;S.pqs[id]=o;return}
   const tid=fid.split(':')[0],p=P(tid),old=p.f[fid];const b=wrong?0:old?Math.min(old.b+1,5):1;p.f[fid]={b,due:addDays(d,wrong?1:INT[b]),e:(old&&old.e)||(wrong?0:1)}}
-function finish(){
+function finish(){sesInit();
   const best0=S.best,d=today(),before=S.hist[d]||0,perfect=R.wrong.size===0&&R.n>0&&R.late===0;
   if(R.fresh&&R.n>0&&!isRedo())R.xp+=XP_DONE;
   if(perfect&&!isRedo())R.xp+=XP_PERFECT;
@@ -2612,7 +2660,7 @@ function finish(){
   const quizNow=units.find(id=>!rb[id]&&quizReady(byId(id))&&!quizPassed(id))||null;
   if(quizNow){keep=null;msgs.push(['good',`You've covered all of ${byId(quizNow).title}. Pass the topic quiz to master it.`])}
   if(keep)msgs.push(['',keep.txt]);
-  if(sessN)qBump('sess',sessN);if(R.meta&&(R.meta.mix||R.meta.boss))qBump('play',1);qBump('xp',S.hist[d]||0,1);
+  if(sessN){sesInit();sesAdd(sessN);qBump('sess',sessN)}if(R.meta&&(R.meta.mix||R.meta.boss))qBump('play',1);qBump('xp',S.hist[d]||0,1);
   R.tops.forEach(id=>{const t=byId(id);if(t&&advance(t))msgs.push(['',`Level ${P(id).lvl} of ${t.title} unlocked. Expect harder questions${P(id).lvl>=3?' and exam-standard problems':''}.`])});
   // levels finished in this lesson that have extra notes: offered before leaving this screen
   const XN=[];Object.keys(lvBefore).forEach(id=>{const t=byId(id);[1,2,3].forEach(L=>{const k=id+'-L'+L;if(!lvBefore[id][L-1]&&done(t,L)&&NOTES[k]&&!(S.xn[k]&&S.xn[k].a))XN.push([t,L])})});
