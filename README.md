@@ -314,8 +314,10 @@ New students answer a few questions after picking a nickname, **one question per
 4. **What are you studying for?**
    - SS students: **School exams**, **Just for fun** or **None**. None means only UTME or O' Level, and takes them straight to *Are you preparing for UTME or O' Level?*
    - Finished secondary school (None on the class page): this page is skipped; they go straight to *Are you preparing for UTME or O' Level?*
-   - Tertiary: **An exam**, **School** or **Just for fun**.
-5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin; they don't tick anything.
+   - Tertiary: **School exams** (this semester's topics) or **Just for fun**. Tertiary students see "semester" wherever secondary students see "term".
+5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin.
+
+   **Topics are always ticked for them.** When a student registers a course for school, its topics are already ticked: this term's topics for SS courses split by term, otherwise all of them (tertiary students always get all of them). They can untick any they're not doing, but must keep at least 1. Changing to a new term puts each course back to that term's topics.
 6. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
 7. SS students studying for school or fun: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level, or UTME and O' Level. Those who picked None: **Are you preparing for UTME or O' Level?** (UTME, O' Level, or UTME and O' Level).
 
