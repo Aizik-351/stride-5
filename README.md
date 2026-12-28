@@ -317,6 +317,8 @@ New students answer a few questions after picking a nickname, **one question per
    - Tertiary: **School exams** (this semester's topics) or **Just for fun**. Tertiary students see "semester" wherever secondary students see "term".
 5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin.
 
+   **Home page numbers.** The **Study time** card shows minutes studied today and this week, **Sessions today** (with how many today's plan has) and **Sessions this week**. **Your progress** shows **Sessions done** (all time), best streak, target days and topics mastered. Best day, best week and the XP level are on **My stats**. A session counts when a student finishes a session's worth of a course's content; the first count includes the sessions they had already done.
+
    **Back to where you started.** Finishing or quitting a lesson, review, Question mix round or game takes the student back to the page they started it from: the home page, the course page or the Play page (for example the Question mix page, so they can pick another round). A next lesson started from a results page keeps the original page.
 
    **Daily quests and the on-fire meter (Extra game features).** Students with **Extra game features** on (My study plan → How I study; on by default unless they study only for an exam) get:

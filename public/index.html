@@ -802,9 +802,14 @@ function stSummary(st,d){d=d||today();return{day:stDay(st,d),week:stWeek(st,week
 const fmtMin=m=>{m=+m||0;if(m<=0)return '0 min';if(m<1)return '<1 min';if(m<60)return Math.round(m)+' min';let h=Math.floor(m/60),mm=Math.round(m-h*60);if(mm===60){h++;mm=0}return mm?`${h}h ${mm}m`:`${h}h`};
 const fmtDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
 const fmtWk=w=>{const [y,m,d]=w.split('-').map(Number);return 'Week of '+new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
-function studyCard(){const x=stSummary(S.st);
+// Sessions done: S.ses={t:total, d:{date:count}}. The total starts from the sessions already done in every course.
+function sesInit(){if(S.ses&&S.ses.d)return S.ses;let t=0;(SUBS||[]).forEach(s=>(s.units||[]).forEach(u=>{t+=Math.floor(uProg(s,u)+1e-9)}));return S.ses={t,d:{}}}
+function sesAdd(n){const z=sesInit(),k=today();z.t+=n;z.d[k]=(z.d[k]||0)+n;const cut=addDays(k,-60);Object.keys(z.d).forEach(x=>{if(x<cut)delete z.d[x]})}
+const sesDay=k=>(sesInit().d[k||today()])||0;
+const sesWeek=()=>{const w=weekOf(today()),z=sesInit();return Object.entries(z.d).reduce((n,[k,v])=>n+(weekOf(k)===w?v:0),0)};
+function studyCard(){const x=stSummary(S.st),tp=todayPlan(),sd=sesDay();
   return `<section class="stcard"><div class="sthead"><h2>Study time</h2><button class="linkb" data-mystats="1">My stats</button></div>
-  <div class="stats"><div><b>${fmtMin(x.day)}</b><span>Today</span></div><div><b>${fmtMin(x.week)}</b><span>This week</span></div><div><b>${x.bd.m?fmtMin(x.bd.m):'–'}</b><span>Best day</span><small class="stsub">${x.bd.m?fmtDay(x.bd.d):'Not yet'}</small></div><div><b>${x.bw.m?fmtMin(x.bw.m):'–'}</b><span>Best week</span><small class="stsub">${x.bw.m?fmtWk(x.bw.w):'Not yet'}</small></div></div></section>`}
+  <div class="stats"><div><b>${fmtMin(x.day)}</b><span>Today</span></div><div><b>${fmtMin(x.week)}</b><span>This week</span></div><div><b>${sd}</b><span>Sessions today</span><small class="stsub">${tp.tm?`of ${Math.ceil(tp.tm-1e-6)} planned`:'No target today'}</small></div><div><b>${sesWeek()}</b><span>Sessions this week</span></div></div></section>`}
 function bars(items){const mx=Math.max(1,...items.map(i=>i.m));
   return `<div class="bars">${items.map(i=>`<div class="bcol${i.on?' on':''}"><small>${i.m?fmtMin(i.m):''}</small><i style="height:${Math.max(i.m?6:2,Math.round(100*i.m/mx))}%"></i><span>${i.l}</span></div>`).join('')}</div>`}
 function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums(),lg=myLeague();
@@ -1508,7 +1513,7 @@ function renderHome(){
   ${ADMIN?'<button class="btn ghost wide" id="adBtn">Admin: add and manage subjects</button>':''}
   </div><aside class="hside">
   <h2>Your progress</h2>
-  <div class="stats"><div><b>${lv}</b><span>Level</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
+  <div class="stats"><div><b>${sesInit().t}</b><span>Sessions done</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
   <button class="btn ghost wide" data-plan="1" style="margin-top:12px">My study plan and reminders</button>
   <h2>Your pace</h2><div class="pace">${paceRows()}</div>
   <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
@@ -2583,7 +2588,7 @@ function backToLive(){R.v=null;if(R.closed){$('#lback').hidden=true;show('done')
 // Records one answered fact or past question (spaced repetition and past-question stats).
 function recSeen(fid,wrong,d){if(fid.startsWith('pq:')){const id=fid.slice(3),o=S.pqs[id]||{n:0,ok:0};o.n++;if(!wrong)o.ok++;o.last=wrong?0:1;S.pqs[id]=o;return}
   const tid=fid.split(':')[0],p=P(tid),old=p.f[fid];const b=wrong?0:old?Math.min(old.b+1,5):1;p.f[fid]={b,due:addDays(d,wrong?1:INT[b]),e:(old&&old.e)||(wrong?0:1)}}
-function finish(){
+function finish(){sesInit();
   const best0=S.best,d=today(),before=S.hist[d]||0,perfect=R.wrong.size===0&&R.n>0&&R.late===0;
   if(R.fresh&&R.n>0&&!isRedo())R.xp+=XP_DONE;
   if(perfect&&!isRedo())R.xp+=XP_PERFECT;
@@ -2612,7 +2617,7 @@ function finish(){
   const quizNow=units.find(id=>!rb[id]&&quizReady(byId(id))&&!quizPassed(id))||null;
   if(quizNow){keep=null;msgs.push(['good',`You've covered all of ${byId(quizNow).title}. Pass the topic quiz to master it.`])}
   if(keep)msgs.push(['',keep.txt]);
-  if(sessN)qBump('sess',sessN);if(R.meta&&(R.meta.mix||R.meta.boss))qBump('play',1);qBump('xp',S.hist[d]||0,1);
+  if(sessN){sesInit();sesAdd(sessN);qBump('sess',sessN)}if(R.meta&&(R.meta.mix||R.meta.boss))qBump('play',1);qBump('xp',S.hist[d]||0,1);
   R.tops.forEach(id=>{const t=byId(id);if(t&&advance(t))msgs.push(['',`Level ${P(id).lvl} of ${t.title} unlocked. Expect harder questions${P(id).lvl>=3?' and exam-standard problems':''}.`])});
   // levels finished in this lesson that have extra notes: offered before leaving this screen
   const XN=[];Object.keys(lvBefore).forEach(id=>{const t=byId(id);[1,2,3].forEach(L=>{const k=id+'-L'+L;if(!lvBefore[id][L-1]&&done(t,L)&&NOTES[k]&&!(S.xn[k]&&S.xn[k].a))XN.push([t,L])})});
