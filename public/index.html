@@ -97,6 +97,7 @@ input.ans{background:var(--card);font-size:19px}
 @keyframes fpop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 @media(prefers-reduced-motion:reduce){.fire.on{animation:none}.firepop{animation:none;opacity:1}}
 .qcard{margin-top:12px;margin-bottom:12px}
+.wmodel{background:var(--okbg);border:0!important;border-radius:14px;padding:12px 14px!important}.wmodel h4{color:var(--ok)}
 .hero:has(.htgt[open]) .ring{align-self:start}
 .htgt{margin-top:10px}.htgt summary{color:#fff;display:inline-flex;white-space:nowrap;align-items:center;gap:8px;cursor:pointer;list-style:none;font-weight:800;font-size:14px;padding-right:4px}.htgt summary u{text-underline-offset:3px}.htgt summary::-webkit-details-marker{display:none}
 .htgt summary span{display:inline-block;width:10px;text-align:center;transition:transform .2s}.htgt[open] summary span{transform:rotate(90deg)}
@@ -342,6 +343,8 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .fbox textarea{min-height:70px;margin-bottom:12px}.fbox .linkb{display:block;margin:12px auto 0}
 .flist{margin:8px 0 0;padding-left:20px}.flist li{margin:0 0 4px}.flist small{color:var(--mute)}
 .qflag{float:right;font-size:14px}
+.aidb{display:inline-flex;align-items:center;gap:8px;background:var(--sel);color:var(--blue2);border:0;border-radius:999px;font:700 14px/1 Nunito,sans-serif;padding:9px 12px 9px 14px;cursor:pointer}.aidb i{font-style:normal;background:var(--blue2);color:var(--card);border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px}
+.aids{display:grid;gap:8px;margin:6px 0 10px}.aid{display:block;text-align:left;width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer;font:inherit}.aid b{display:block;font:600 16px/1.3 Fredoka,sans-serif}.aid small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.aidn{cursor:default}.aidn span{display:flex;gap:8px;margin-top:8px}.aidn .chip{min-height:36px}.aidbox .linkb{display:block;margin:0 auto}
 .xnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-size:14px;color:var(--mute)}.xnl .linkb{font-size:14px;padding:4px 0;min-height:0}
 #xn .subhead h1{font-size:20px}
 .xcard{background:var(--card);border:2px solid var(--line);border-radius:20px;margin:0 14px 14px;padding:18px 0 6px}
@@ -1532,7 +1535,7 @@ function shortcut(){const m=/[?&]go=(study|review|plan)\b/.exec(location.search)
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${pastLink(t)}${preLink(t)}${xnLinks(t)}${fxLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${aidsLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
   return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span>${pastLink(t)}</span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
@@ -1590,6 +1593,7 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
+    const ai=e.target.closest('[data-aids]');if(ai){e.stopPropagation();const t=byId(ai.dataset.aids);if(t)openAids(t,root);return}
     const pl=e.target.closest('[data-past]');if(pl){e.stopPropagation();const t=byId(pl.dataset.past);if(t)redoGo(t,()=>askPast(t));return}
     const pr=e.target.closest('[data-pre]');if(pr){e.stopPropagation();const t=byId(pr.dataset.pre);if(t)openPrereq(t,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
@@ -2017,7 +2021,7 @@ async function excerpts(s,u){
   return out;
 }
 function cleanQ(x,L){if(!x||!x.p)return null;const d=['easy','medium','hard'].includes(x.d)?x.d:null,extra={d,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)?x.steps.map(String):null},tt=impT(x);if(tt!==undefined)extra.t=tt;if(x.img&&ALLOWED_IMG.has(String(x.img)))extra.img=String(x.img);
-  if(x.k==='mc'&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length)return mc(String(x.p),x.o.map(String),x.a,extra);
+  if(x.k==='mc'&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length){if(Array.isArray(x.why)&&x.why.length===x.o.length)extra.why=x.why.map((v,i)=>i===x.a||v==null||!String(v).trim()?null:String(v));return mc(String(x.p),x.o.map(String),x.a,extra)}
   if(x.k==='tf'&&typeof x.a==='boolean')return tf(String(x.p),x.a,extra);
   if(x.k==='in'&&Array.isArray(x.a)&&x.a.length)return ty(String(x.p),x.a.map(String),extra);return null}
 async function build(t,L,msg,keep){
@@ -2031,7 +2035,7 @@ async function build(t,L,msg,keep){
     const figNote=figOk.length?`\nFigures from the material are attached as images, in this order: ${figOk.map((id,i)=>`(${i+1}) id "${id}"${IMGS[id].caption?` (${IMGS[id].caption})`:''}`).join('; ')}. When a figure genuinely helps, add "img": "<id>" to a fact, a worked example or a question. A question with "img" must be answerable by looking at that figure and should refer to it (e.g. "Study the diagram above."). Use only these ids.`:'';
     const band=max<=3?['easy: core definitions and basic ideas','medium: applying ideas and connecting concepts','hard: exam-standard questions and tricky distinctions'][L-1]:`${L} of 5 (1 = absolute basics, 5 = specialist detail)`;
     const prior=allFacts(t).map(f=>'- '+f.t).join('\n')||'none';
-    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'Include "worked" only if this level genuinely involves calculations; otherwise return "worked":[].'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
+    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'This unit has no calculations, so "worked" holds worked answers: one for each common exam question type in this level (define, explain, compare, list and explain, discuss, apply to a case). "p" is the question; "steps" the answer plan, each "point — why it earns marks"; "ans" the model answer at the length the exam expects; "why" what the examiner looks for; "mistakes" 2-3 common mistakes; "q" 3-5 "mc" practice questions on the same content with different cases or wording, each with "why" for its options. Never just answer a past question.'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
     const prompt=`You write one level of a study lesson for a student${u?` preparing for ${s.cat} ${s.title}`:''}.
 ${u?`Unit: ${u.name}\nSyllabus objectives: ${u.obj.join('; ')||'(none given)'}`:`Topic: ${t.title}`}
 Difficulty: ${band}. Make it clearly harder than earlier levels.
@@ -2041,8 +2045,9 @@ ${ex?`Study material excerpts. Take facts, wording and examples from these first
 Write exactly 3 facts. Each fact object has:
 - "t": the fact in 1-2 sentences.
 - "why": an explanation of why it is true or how it works, 2-4 sentences, for a secondary-school student.
+- The students are in Nigeria: where an everyday example genuinely fits, use situations from their lives (generators and NEPA light, phone networks and data, danfo buses, markets, Naira prices). Never force one in.
 - "ex": a practical example, everyday scenario or exam-style illustration that makes it concrete, or "" if none would help.
-- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o" and the 0-based index in "a"; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
+- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o", the 0-based index in "a" and "why": a list with one entry per option in the same order, null for the correct option and, for each wrong option, one sentence on the exact mistake or confusion that leads a student to pick it; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
 ${calc}
 "worked" is a list of worked examples: 1 if the method is simple, 2 if it is harder. Each has:
 - "p": the problem with all data given.
@@ -2050,10 +2055,10 @@ ${calc}
 - "ans": the final answer with units.
 - "why": why this answer is correct (a sense check or unit check).
 - "mistakes": 2-3 common mistakes students make on this kind of problem.
-- "q": 1-3 practice questions like it (1 if easy, up to 3 if hard), all "mc" with 4 options, each with "d", "p", "o", "a", "steps" (its worked solution) and "sol".
+- "q": 1-3 practice questions like it (1 if easy, up to 3 if hard), all "mc" with 4 options, each with "d", "p", "o", "a", "why" (as above), "steps" (its worked solution) and "sol".
 Double-check every answer and every arithmetic step.
 Maths and chemistry formatting: write every formula, number with a power, fraction or equation in LaTeX inside \\( and \\), for example \\(\\dfrac{22}{44} = 0.5\\ \\text{mol}\\) (use \\dfrac for fractions so they are easy to read on a phone), \\(x^{2}\\), \\(6.02 \\times 10^{23}\\), \\(\\sqrt{2}\\). Write chemical formulas and equations with \\ce{} inside \\( \\), for example \\(\\ce{H2O}\\), \\(\\ce{CO2}\\), \\(\\ce{2H2 + O2 -> 2H2O}\\), \\(\\ce{Na+}\\). Because the reply is JSON, every backslash must be doubled inside JSON strings (write "\\\\frac" for \\frac). Plain words stay plain text. Answers for "in" questions must be plain words or numbers with no LaTeX.
-Return only JSON: {"facts":[{"t":"","why":"","ex":"","q":[]}],"worked":[{"p":"","steps":[],"ans":"","why":"","mistakes":[],"q":[]}]}`;
+Return only JSON: {"facts":[{"t":"","why":"","ex":"","q":[{"k":"mc","d":"","p":"","o":[],"a":0,"why":[],"sol":""}]}],"worked":[{"p":"","steps":[],"ans":"","why":"","mistakes":[],"q":[]}]}`;
     const raw=await ai(prompt+figNote,{json:true,images:figImgs});
     const withImg=(o,src)=>{if(o&&src&&src.img&&ALLOWED_IMG.has(String(src.img)))o.img=String(src.img);return o};
     const fs=((raw&&raw.facts)||[]).map(f=>{const q=(f&&f.q||[]).map(x=>cleanQ(x,L)).filter(Boolean);return f&&f.t&&q.length?withImg(F(String(f.t),String(f.why||''),String(f.ex||''),...q),f):null}).filter(Boolean);
@@ -2379,17 +2384,20 @@ function bindDemo(root,d){const box=root&&root.querySelector('[data-demo]');stop
   pv.onclick=()=>{pause();if(i>0){i--;draw()}label()};
   nx.onclick=()=>{pause();if(i<N-1){i++;draw()}label()}}
 // worked examples in the new order (when they have "recognise" or "check", or steps written as working + note)
+// a worked answer in a topic without calculations (define, explain, compare...): a model answer and what the examiner looks for
+const wAns=f=>{const t=byId(String(f.id||'').split(':').slice(0,-2).join(':'));return !!(t&&t.unit&&t.unit.calc===false)};
+const wAnsHtml=(f,w)=>wAns(f)?`<div class="sec wmodel"><h4>Model answer</h4>${rich(String(w.ans||''))}</div>`:`<p class="ansline">Answer: ${esc(w.ans)}</p>`;
 const wNew=f=>!!f.w&&!!(f.w.recog||f.w.check||f.w.steps.some(x=>x.includes('\n')));
 function wkBlock(f,n,fig,intro,st){if(!wNew(f))return `<p class="big">${esc(f.t)}</p>${fig(f.img)}${intro||''}${workedHtml(f,n)}${demoFor(f,st)}`;
   const w=f.w,all=n>=w.steps.length;
-  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>How to recognise this method</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
+  return `${w.recog?`<div class="sec rec" style="border:0;margin:0 0 10px;padding:0"><h4>${wAns(f)?'How to recognise this kind of question':'How to recognise this method'}</h4>${rich(w.recog)}</div>`:''}${f.demo&&!n?demoBox(f.demo):''}<p class="big">${esc(f.t)}</p>${intro||''}
   <ol class="steps wsteps">${w.steps.slice(0,n).map(x=>{const [a,...r]=x.split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol>
-  ${all?`${fig(f.img)}<p class="ansline">Answer: ${esc(w.ans)}</p>${w.check||w.why?`<div class="sec"><h4>Quick check</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
+  ${all?`${fig(f.img)}${wAnsHtml(f,w)}${w.check||w.why?`<div class="sec"><h4>${wAns(f)?'What the examiner looks for':'Quick check'}</h4>${rich(w.check||w.why)}</div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 // the explanation for the wrong option a student picked (when the question has one)
 const optWhy=(q,i)=>q&&q.k==='mc'&&Array.isArray(q.why)&&i!=null&&q.why[+i]?`<div class="sec mis owhy" style="border:0;margin:0 0 10px;padding:0"><h4>Why “${esc(q.o[+i])}” is wrong</h4>${rich(q.why[+i])}</div>`:'';
 const ctxBox=q=>q&&q.ctx&&q.k!=='th'?`<div class="thctx qctx">${rich(q.ctx)}</div>`:'';
 function workedHtml(f,n){const w=f.w,all=n>=w.steps.length;
-  return `<ol class="steps">${w.steps.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${all?`<p class="ansline">Answer: ${esc(w.ans)}</p>${w.why?`<div class="sec"><h4>Why this is correct</h4><p>${esc(w.why)}</p></div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
+  return `<ol class="steps">${w.steps.slice(0,n).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${all?`${wAnsHtml(f,w)}${w.why?`<div class="sec"><h4>${wAns(f)?'What the examiner looks for':'Why this is correct'}</h4><p>${esc(w.why)}</p></div>`:''}${w.mistakes.length?`<div class="sec mis"><h4>Common mistakes</h4><ul class="bul">${w.mistakes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:''}`:''}`}
 function step(){
   accrue();stopTimer();stopDemo();R.v=null;altChk=null;const s=R.steps[R.i];if(s&&R.key){snapRun();save()}bar(R.i);$('#tmr').hidden=true;setFlag(s?flagTarget(s.t,s.f,s.q):null);if(!s)return finish();setBack();
   const a=$('#act');a.className='act';
@@ -2397,7 +2405,7 @@ function step(){
     const st=lstyle(s.t),f=st==='exp'?oldF(s.f):s.f;
     if(f.w){
       const n=s.shown||0,tot=f.w.steps.length;
-      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?'Worked example again':'Worked example'} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
+      $('#stage').innerHTML=`<div class="fact${n?'':' pop'}"><span class="tag">${s.again?(wAns(f)?'Worked answer again':'Worked example again'):(wAns(f)?'Worked answer':'Worked example')} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${wkBlock(f,n,figR,n?'':'<p class="hint" style="text-align:left">Think about how you would start, then reveal the solution one step at a time.</p>',st)}</div>`;
       math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="nx">${n<tot?(n?'Next step':'Show first step'):'Got it, let me practise'}</button>`;
       $('#nx').onclick=()=>{if(n<tot){s.shown=n+1;step()}else{R.i++;step()}};return;
     }
@@ -2897,6 +2905,22 @@ async function downloadNotes(t,L){const md=NOTES[xnKey(t,L)];if(!md)return;loadi
     let pdf;try{await pdfMath(el);pdf=await pdfMake(el,logo,`Extra notes: ${t.title} · Level ${L}`,['tr','li','img','figure','h2','h3','h4','blockquote','pre','mjx-container[display="true"]'])}finally{wrap.remove()}
     pdf.save(pdfFile(`Stride notes - ${t.sub?t.sub.title+' - ':''}${t.title} - Level ${L}`));loading(false);toast('Notes downloaded.')}
   catch(e){loading(false);pdfErr(e)}}
+// A topic card's extras (past lessons, refresher, extra notes, formulas) sit behind one button, opened as a list
+function aidsList(t){const xs=[];if(pastLink(t))xs.push(`<button class="aid" data-past="${t.id}"><b>Past lessons</b><small>Go over a lesson you've done</small></button>`);
+  if(preLink(t))xs.push(`<button class="aid" data-pre="${t.id}"><b>What you need first</b><small>A quick refresher of what this topic builds on</small></button>`);
+  const ls=t.unit&&!t.sub.builtin?[1,2,3].filter(L=>NOTES[xnKey(t,L)]):[];if(ls.length)xs.push(`<div class="aid aidn"><b>Extra notes</b><small>Optional reading for each level</small><span>${ls.map(L=>`<button class="chip" data-xn="${t.id}|${L}">Level ${L}</button>`).join('')}</span></div>`);
+  if(fxLink(t))xs.push(`<button class="aid" data-fx="${t.id}"><b>Formulas (PDF)</b><small>Every formula in this topic, to download</small></button>`);return xs}
+function aidsLink(t){const n=aidsList(t).length;return n?`<span class="xnl"><button class="aidb" data-aids="${t.id}" aria-label="Notes and extras for ${esc(t.title)}">Notes and extras<i>${n}</i></button></span>`:''}
+function openAids(t,root){const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','aidh');
+  m.innerHTML=`<div class="mbox pop aidbox"><h3 id="aidh">${esc(t.title)}</h3><div class="aids">${aidsList(t).join('')}</div><button class="linkb" id="aidx">Close</button></div>`;
+  const close=()=>{m.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};
+  m.addEventListener('click',e=>{if(e.target===m||e.target.id==='aidx')return close();const b=e.target.closest('[data-past],[data-pre],[data-xn],[data-fx]');if(!b)return;close();aidGo(b,root)});
+  document.addEventListener('keydown',k);document.body.appendChild(m);const f=m.querySelector('.aid,button');if(f)f.focus()}
+function aidGo(el,root){const back=t=>root&&root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome;
+  if(el.dataset.past){const t=byId(el.dataset.past);if(t)redoGo(t,()=>askPast(t))}
+  else if(el.dataset.pre){const t=byId(el.dataset.pre);if(t)openPrereq(t,{next:back(t)})}
+  else if(el.dataset.xn){const [id,L]=el.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:back(t)})}
+  else if(el.dataset.fx){const t=byId(el.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t])}}
 function fxLink(t){return fxHas(t)?`<span class="xnl"><button class="linkb" data-fx="${t.id}" aria-label="Download the formulas for ${esc(t.title)} as a PDF">Formulas (PDF)</button></span>`:''}
 function preLink(t){return t.unit&&!t.sub.builtin&&t.unit.prereq?`<span class="xnl"><button class="linkb" data-pre="${t.id}" aria-label="What you need first for ${esc(t.title)}">What you need first</button></span>`:''}
 // A topic's refresher ("prereq"): shown before its first lesson (auto) and from the topic card.
