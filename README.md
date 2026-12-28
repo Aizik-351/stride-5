@@ -261,7 +261,9 @@ Students get up to 5 reminders a day while today's target isn't done, each more 
 
 Each reminder also counts down to the student's nearest exam ("23 days to your Chemistry exam", then "…exam is tomorrow" and "…exam is today. Good luck!"). The same count shows on each course card on the home screen and on the course page, in red in the last two weeks.
 
-If a student set a study time, the reminder for that part of the day comes at their study time instead (morning is before noon, afternoon before 5 pm, evening before 8 pm), and the later ones move back if needed to keep at least 45 minutes apart. Nothing is sent once the target is met, or on days they don't study.
+If a student set a study time, the reminder for that part of the day comes at their study time instead (morning is before noon, afternoon before 5 pm, evening before 8 pm), and the later ones move back if needed to keep at least 45 minutes apart. Nothing more is sent once the target is met, or on days they don't study.
+
+**Quote of the day in the morning:** the day's first reminder also carries the quote of the day (the same one the home screen shows). On a day with no reminder (not a study day, or the target is already met), the quote comes on its own, once, between 8 am and noon.
 
 1. In the app, open **Admin → Reminder setup → Generate reminder keys**. Copy the three values it shows (they're created on your phone and not saved anywhere).
 2. In Vercel, **Settings → Environment Variables**, add:
@@ -287,7 +289,7 @@ select created, status_code, content::text from net._http_response order by crea
 `200` with `{"sent":…,"due":…,"devices":…,"failed":{}}` means it's working; `due` is how many students were due a reminder then. `401`: the `YOUR_CRON_SECRET` in `supabase/reminders.sql` doesn't match `CRON_SECRET` in Vercel (run the file again with the right one). `404` or no rows: the address in the file is wrong, or the file wasn't run. `500` with `problems`: a setup problem, described. If `failed` shows `old keys`, those devices subscribed before the keys were last changed; they renew themselves the next time Stride is opened on them.
 
 **Good to know about reminders:**
-- Reminders come only on days a student's study plan gives them a target (they need courses registered and an exam date or target set). Without one, nothing is sent.
+- Reminders come only on days a student's study plan gives them a target (they need courses registered and an exam date or target set). Without one, only the morning quote is sent.
 - **iPhone and iPad** (iOS 16.4 or later) only get them from Stride added to the Home Screen and opened from there.
 - **Laptops** get them only while the browser is running (Chrome can keep running in the background), and only if the computer's notification settings allow the browser and Do Not Disturb or Focus is off.
 - **Icon badge:** the Stride icon shows how many sessions are left in today's target, updated when the app is open and with each reminder, and cleared once the target is done. It appears on iPhone and iPad (Home Screen app, notifications allowed) and on computers where Stride is installed. Android shows only a dot while a reminder is unread.
@@ -391,7 +393,7 @@ Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it
   - **Formula match** (in lessons; in Play it's part of Match up): up to 4 of a level's formulas (from its "formulas" list) and their names. Tap one, then its partner. It counts as right with at most one wrong try.
 
   In lessons, about 2 in 5 of the mixed-in questions (reviews and second questions on a fact, never the first check right after a new fact, and never in a boss fight) use a type the question suits. A lesson whose levels have 3 or more named formulas may also add one formula match. Each one counts as a normal answer: 4 XP (6 from the third right in a row), within the time limit, and it updates review timing. A wrong one comes back before the lesson ends as an ordinary question, except a formula match, which comes back as a new formula match. Going back shows a "Looking back" summary, and Continue keeps the type and the progress so far.
-- **Quote of the day:** a motivational quote and the person who said it, on the home screen under the streak card. Everyone sees the same quote on a given day, and all 147 are shown before any repeats. The list (`QUOTES` in `index.html`) only has quotes whose wording and speaker are well documented, because many popular study quotes are credited to the wrong person. Check the source of any you add.
+- **Quote of the day:** a motivational quote and the person who said it, on the home screen under the streak card. Everyone sees the same quote on a given day, and all 147 are shown before any repeats. Admins can tap the card to share the quote as a picture (like the weekly recap), as text, or copy it; students just see the card. The list (`public/quotes.js`, also used by the morning reminder) only has quotes whose wording and speaker are well documented, because many popular study quotes are credited to the wrong person. Check the source of any you add.
 - **Course map:** on a course page, **Map** shows the topics as a path of stepping stones (done, in progress, next, locked); tap a stone to open that topic. The path zig-zags less on narrow phones so no stone or topic name is cut off at the edge. **List** (the default) shows the usual topic cards. The choice is remembered on the device.
 - **My stats:** level ring, league, streak, freezes and badges at the top, then this week's numbers, the last 7 days, an 18-week activity map, totals and personal bests. **Share my week** makes an image of the week's study (time, questions right, XP, streak, league) to post or send; on a laptop it downloads.
 
@@ -420,11 +422,12 @@ Run `supabase/fun.sql` once in Supabase's **SQL Editor** (after `schema.sql`; it
 public/index.html     the app
 public/quiz-pool.js   which questions go into a topic quiz attempt (tested on its own)
 public/sync.js        combines two copies of a student's progress (tested on its own)
+public/quotes.js      the quote of the day list, and which quote each day shows (app and reminders; tested)
 public/manifest.json  lets phones install it to the home screen
 api/ai.js             server: calls Claude with your key, enforces student limits
 api/admin.js          server: checks the admin passcode
 api/config.js         server: gives the app the public Supabase settings
-api/remind.js         server: sends the escalating daily reminders
+api/remind.js         server: sends the escalating daily reminders (the first one with the quote of the day)
 public/sw.js          shows reminders on the phone
 public/pdfjs/         PDF reader (bundled, Mozilla pdf.js)
 public/katex/         maths display (bundled, KaTeX)
