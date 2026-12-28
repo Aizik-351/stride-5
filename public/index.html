@@ -1289,8 +1289,8 @@ function bossWon(){const wk=weekKey();S.boss=S.boss||{};S.boss[wk]=(S.boss[wk]||
 // Only quotes whose wording and speaker are well documented (many popular study quotes are credited to the wrong person).
 const QUOTES=StrideQuotes.LIST;
 function quoteCard(day){const[q,who]=StrideQuotes.forDay(day||today());
-  return `<figure class="qotd${ADMIN?' qshare':''}"${ADMIN?` role="button" tabindex="0" data-qshare="${esc(day||today())}" aria-label="Share the quote of the day"`:''}><figcaption class="qlbl">Quote of the day${ADMIN?'<span class="qsh">Tap to share</span>':''}</figcaption><blockquote>“${esc(q)}”</blockquote><p class="qwho">— ${esc(who)}</p></figure>`}
-// Admins can share the quote of the day, as a picture or as text (tap the card on the home screen).
+  return `<figure class="qotd qshare" role="button" tabindex="0" data-qshare="${esc(day||today())}" aria-label="Share the quote of the day"><figcaption class="qlbl">Quote of the day<span class="qsh">Tap to share</span></figcaption><blockquote>“${esc(q)}”</blockquote><p class="qwho">— ${esc(who)}</p></figure>`}
+// Anyone can share the quote of the day as a picture (tap the card on the home screen); admins can also share or copy it as text.
 function wrapLines(g,text,max){const out=[];let line='';for(const w of text.split(/\s+/)){const t=line?line+' '+w:w;if(line&&g.measureText(t).width>max){out.push(line);line=w}else line=t}if(line)out.push(line);return out}
 function quoteCanvas(day){const[q,who]=StrideQuotes.forDay(day),c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
   const bg=g.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#2446f5');bg.addColorStop(1,'#7b2ff7');g.fillStyle=bg;g.fillRect(0,0,1080,1350);
@@ -1302,16 +1302,16 @@ function quoteCanvas(day){const[q,who]=StrideQuotes.forDay(day),c=document.creat
   lines.forEach((l,i)=>g.fillText(l,130,top+i*lh+size*.95));
   g.font=F(700,44);g.fillStyle='#ffc531';g.fillText('— '+who,130,Math.min(1160,top+lines.length*lh+90));
   g.globalAlpha=.75;g.fillStyle='#fff';g.font=F(500,30);g.textAlign='center';g.fillText(location.host,540,1295);g.globalAlpha=1;return c}
-function openQuoteShare(day){if(!ADMIN)return;const[q,who]=StrideQuotes.forDay(day),text=`“${q}” — ${who}`,c=quoteCanvas(day);
+function openQuoteShare(day){const[q,who]=StrideQuotes.forDay(day),text=`“${q}” — ${who}`,c=quoteCanvas(day);
   const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','qsh');
-  m.innerHTML=`<div class="mbox pop"><h3 id="qsh">Share the quote of the day</h3><img class="qprev" src="${c.toDataURL('image/jpeg',.8)}" alt="${esc(text)}"><button class="btn blue" id="qsPic" style="width:100%">Share as a picture</button><button class="btn ghost" id="qsTxt" style="width:100%;margin-top:10px">Share as text</button><button class="btn ghost" id="qsCopy" style="width:100%;margin-top:10px">Copy the text</button><button class="linkb" id="qsClose" style="margin-top:12px;width:100%">Close</button></div>`;
+  m.innerHTML=`<div class="mbox pop"><h3 id="qsh">Share the quote of the day</h3><img class="qprev" src="${c.toDataURL('image/jpeg',.8)}" alt="${esc(text)}"><button class="btn blue" id="qsPic" style="width:100%">Share as a picture</button>${ADMIN?'<button class="btn ghost" id="qsTxt" style="width:100%;margin-top:10px">Share as text</button><button class="btn ghost" id="qsCopy" style="width:100%;margin-top:10px">Copy the text</button>':''}<button class="linkb" id="qsClose" style="margin-top:12px;width:100%">Close</button></div>`;
   document.body.appendChild(m);const close=()=>m.remove();m.onclick=e=>{if(e.target===m)close()};m.querySelector('#qsClose').onclick=close;
   const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Quote copied.')}catch(e){toast('Couldn\'t copy on this device.')}};
-  m.querySelector('#qsCopy').onclick=copy;
-  m.querySelector('#qsTxt').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Quote of the day',text});return}}catch(e){if(e&&e.name==='AbortError')return}copy()};
+  if(ADMIN){m.querySelector('#qsCopy').onclick=copy;
+  m.querySelector('#qsTxt').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Quote of the day',text});return}}catch(e){if(e&&e.name==='AbortError')return}copy()}}
   m.querySelector('#qsPic').onclick=async()=>{const blob=await canvasBlob(c,.92);if(!blob){toast('The picture couldn\'t be made on this device.');return}
     const file=new File([blob],`stride-quote-${day}.jpg`,{type:'image/jpeg'});
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Quote of the day',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share(ADMIN?{files:[file],title:'Quote of the day',text}:{files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Picture saved. Share it from your downloads.')}}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-qshare]');if(f)openQuoteShare(f.dataset.qshare)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const f=e.target.closest&&e.target.closest('[data-qshare]');if(f){e.preventDefault();openQuoteShare(f.dataset.qshare)}});
