@@ -312,12 +312,14 @@ New students answer a few questions after picking a nickname, **one question per
 2. **What class are you in?** Secondary: SS 1, SS 2, SS 3 or **None** (finished secondary school). Tertiary (**What level are you in?**): 100, 200 or 300 Level for now.
 3. Tertiary: **What faculty are you in?** Engineering, Physical and Earth Sciences, Life Sciences, Health Professions, Medical Sciences, Clinical Sciences, or Computing and Informatics.
 4. **What are you studying for?**
-   - SS students: **My school exams**, **Only UTME or O' Level** or **Just for fun**.
-   - Finished secondary school: **UTME or O' Level** or **Just for fun**.
+   - SS students: **School exams**, **Just for fun** or **None**. None means only UTME or O' Level, and takes them straight to *Are you preparing for UTME or O' Level?*
+   - Finished secondary school (None on the class page): this page is skipped; they go straight to *Are you preparing for UTME or O' Level?*
    - Tertiary: **An exam**, **School** or **Just for fun**.
 5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin; they don't tick anything.
 6. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
-7. SS students: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level or both. Studying only for UTME or O' Level: **Which exam?**
+7. SS students studying for school or fun: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level, or UTME and O' Level. Those who picked None: **Are you preparing for UTME or O' Level?** (UTME, O' Level, or UTME and O' Level).
+
+   On the courses page, secondary students only see the exam courses for what they picked. Students preparing for both see only the `UTME & O' Level` courses (one set that covers both, so they don't study a subject twice), as long as that category has courses. Tertiary students don't see the SS, UTME or O' Level categories.
 8. **Your UTME / O' Level date:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
 
 Students only see the pages that apply to them (an SS 2 student studying for school and also for UTME sees 7; a tertiary student studying for fun sees 4).

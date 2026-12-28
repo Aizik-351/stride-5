@@ -3655,10 +3655,13 @@ const regOK=s=>(s.cat===PROFILE.category&&facOK(s))||(secLike(prof())&&exCat(s.c
 async function setCategory(c){chk(await SB.from('profiles').update({category:c}).eq('id',UID));PROFILE.category=c;
   const keep=S.plan.subs.filter(id=>{const x=SUBS.find(s=>s.id===id);return x&&(x.cat===c||(secLike(prof())&&exCat(x.cat)))});if(keep.length!==S.plan.subs.length){S.plan.subs=keep;save()}}
 function renderReg(onb){
-  const my=PROFILE.category,cats=my&&!catList().includes(my)?[...catList(),my].sort(catSort):catList(),list=SUBS.filter(s=>s.cat===my&&s.units.length&&facOK(s)),p=prof()||{};
+  const my=PROFILE.category,cats0=my&&!catList().includes(my)?[...catList(),my].sort(catSort):catList(),
+    cats=prof()&&prof().inst==='ter'?cats0.filter(c=>c===my||!(catKind(c).cls||exCat(c)||/^(senior secondary( school)?|secondary|sss)$/.test(catNorm(c)))):cats0,list=SUBS.filter(s=>s.cat===my&&s.units.length&&facOK(s)),p=prof()||{};
   const fac=p.inst==='ter'&&p.fac&&!exCat(my)?facName(p.fac):'';
   // secondary students: the UTME and O' Level courses too, the exams they prepare for first
-  const exc=secLike(p)&&!exCat(my)?cats.filter(exCat).sort((a,c)=>{const f=x=>{const k=catKind(x).ex;return p.ex==='both'?(k.length===2?0:1):k.length===1&&k[0]===p.ex?0:1};return f(a)-f(c)}):[];
+  // the exam they prepare for: UTME and O' Level students get the combined courses only, so no subject is studied twice
+  const exMatch=c=>{const k=catKind(c).ex;return !!k&&(p.ex==='both'?k.length===2:k.length===1&&k[0]===p.ex)};
+  const exc=secLike(p)&&!exCat(my)?cats.filter(exCat).filter(c=>!p.ex||!cats.some(exMatch)||exMatch(c)).sort((a,c)=>{const f=x=>{const k=catKind(x).ex;return p.ex==='both'?(k.length===2?0:1):k.length===1&&k[0]===p.ex?0:1};return f(a)-f(c)}):[];
   const crow=s=>`<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?cSetHtml(s,onb):''}`;
   $('#reg').innerHTML=`<div class="subhead">${onb?'':`<button class="back" id="gback" aria-label="Back">${BACK}</button>`}<h1>${onb?'Set up your courses':'My courses'}</h1></div>
   ${cats.length||my?`<h2 style="margin-top:4px">Your category</h2><p class="sync" style="margin:-4px 18px 10px">You'll see courses for this category, and you're ranked against other students in it on the leaderboard.</p>
@@ -3702,7 +3705,7 @@ function renderAbout(onb){
   const A=Object.assign({},prof()||{});delete A.skip;
   const rad=(k,opts,cur)=>`<div class="radrow">${opts.map(([v,l])=>`<label class="chk"><input type="radio" name="${k}" value="${v}" ${cur===v?'checked':''}><span><b>${l}</b></span></label>`).join('')}</div>`;
   const draw=()=>{const ex=A.extras!=null?A.extras:A.why!=='exam';
-    const whys=A.inst==='sec'&&!A.sec?[['exam',"UTME or O' Level",'Every topic for the exam, finished before its date.'],['fun','Just for fun','Learn at your own pace, with no deadline.']]:[['school',A.sec?'My school exams':'For school','Just this term\'s topics, finished before your school exam.'],['exam',A.sec?"Only UTME or O' Level":'For an exam',A.sec?'Every topic for the exam, finished before its date.':'Daily targets that finish each course before its exam.'],
+    const whys=A.sec?[['school','School exams',"This term's topics, finished before your school exam."],['fun','Just for fun','Learn at your own pace, with no deadline.'],['exam','None',"I'm only preparing for UTME or O' Level."]]:[['school','For school','Just this term\'s topics, finished before your school exam.'],['exam','For an exam','Daily targets that finish each course before its exam.'],
       ['fun','Just for fun','Learn at your own pace, with no deadline.']];
     $('#about').innerHTML=`<div class="subhead">${onb?'':`<button class="back" id="abback" aria-label="Back">${BACK}</button>`}<h1>${onb?'Tell us how you study':'How I study'}</h1></div>
     <p class="sync" style="margin:0 18px 12px">Your answers set how Stride plans your study. You can change them any time in My study plan.</p>
@@ -3711,10 +3714,10 @@ function renderAbout(onb){
     ${A.inst==='sec'?`<label class="lbl" for="abcls">What class are you in?</label><select class="txt" id="abcls"><option value="" disabled${A.sec==null?' selected':''}>Choose</option>${CLASSES.map(c=>`<option${A.sec&&A.cls===c?' selected':''}>${c}</option>`).join('')}<option value="none"${A.sec===false?' selected':''}>None (I've finished secondary school)</option></select>`:''}
     ${A.inst==='ter'?`<label class="lbl" for="ablvl">What level are you in?</label><select class="txt" id="ablvl"><option value="" disabled${A.lvl?'':' selected'}>Choose</option>${TLEVELS.map(c=>`<option${A.lvl===c?' selected':''}>${c}</option>`).join('')}</select>
     <label class="lbl" for="abfac">What faculty are you in?</label><select class="txt" id="abfac"><option value="" disabled${A.fac?'':' selected'}>Choose</option>${FACS.map(([v,l])=>`<option value="${v}"${A.fac===v?' selected':''}>${l}</option>`).join('')}</select>`:''}
-    ${A.inst&&A.sec!=null?`<span class="lbl">Why are you studying?</span><div role="radiogroup">${whys.map(([v,b,s])=>`<label class="chk"><input type="radio" name="why" value="${v}" ${A.why===v?'checked':''}><span><b>${b}</b><small>${s}</small></span></label>`).join('')}</div>`:''}
+    ${A.inst&&A.sec!=null&&!(A.inst==='sec'&&!A.sec)?`<span class="lbl">Why are you studying?</span><div role="radiogroup">${whys.map(([v,b,s])=>`<label class="chk"><input type="radio" name="why" value="${v}" ${A.why===v?'checked':''}><span><b>${b}</b><small>${s}</small></span></label>`).join('')}</div>`:''}
     ${A.sec&&A.why==='school'?`<span class="lbl">Which term are you in?</span>${rad('term',[[1,termName(1)],[2,termName(2)],[3,termName(3)]],A.term)}<p class="help">Your courses' topics for this term are picked for you.</p>`:''}
     ${A.why==='school'?`<span class="lbl">When is your school exam?</span>${schPick(A.sch,'absch')}`:''}
-    ${secLike(A)&&A.why&&(A.sec||A.why==='exam')?`<span class="lbl">${A.why==='exam'?'Which exam?':"Also preparing for UTME or O' Level?"}</span>${rad('ex',(A.why==='exam'?[]:[['none','No']]).concat([['utme','UTME'],['waec',"O' Level"],['both','Both']]),A.why==='exam'?A.ex:A.ex||'none')}<p class="help">${['utme','waec'].map(k=>`${EXN[k]}: ${EXAMS[k]&&EXAMS[k]>today()?fmtDate(EXAMS[k]):'date not set yet'}`).join(' · ')}. Stride sets these dates for you, so your targets finish in time.</p>`:''}
+    ${secLike(A)&&A.why&&(A.sec||A.why==='exam')?`<span class="lbl">${A.why==='exam'?"Are you preparing for UTME or O' Level?":"Also preparing for UTME or O' Level?"}</span>${rad('ex',(A.why==='exam'?[]:[['none','No']]).concat([['utme','UTME'],['waec',"O' Level"],['both','Both']]),A.why==='exam'?A.ex:A.ex||'none')}<p class="help">${['utme','waec'].map(k=>`${EXN[k]}: ${EXAMS[k]&&EXAMS[k]>today()?fmtDate(EXAMS[k]):'date not set yet'}`).join(' · ')}. Stride sets these dates for you, so your targets finish in time.</p>`:''}
     ${A.sec===false&&A.why?`<span class="lbl">Lessons</span>${rad('sty',[[false,'Full lessons for every course'],[true,'Lessons that match my level in each course']],!!A.sty)}<p class="help">Full lessons show every part step by step. Matching your level makes them exam-style if you're Intermediate, and straight to the point if you're an Expert. Set your level for each course in My courses.</p>`:''}
     ${A.why?`<span class="lbl">Extra game features</span>${rad('extras',[[true,'On'],[false,'Off']],ex)}<p class="help">New game-style extras, such as weekly quests and the on-fire meter in lessons. Lessons, XP, streaks and the Play section stay the same either way.</p>`:''}
     ${A.why==='school'&&!A.sec?'<p class="help">Next, you\'ll pick the topics you\'re doing this term for each course.</p>':''}
@@ -3725,13 +3728,13 @@ function renderAbout(onb){
       if(i.name==='inst'&&v!==A.inst){for(const k of ['sec','cls','lvl','fac','why','ex','term','extras'])delete A[k];if(v==='ter')A.sec=false}
       if(i.name==='ex'&&v==='none')delete A.ex;else A[i.name]=v;
       if(i.name==='why'){delete A.extras;if(v!=='school')delete A.term}keepScroll(draw)});
-    const cl=$('#abcls');if(cl)cl.onchange=()=>{const sec=cl.value!=='none';if(sec!==A.sec){delete A.why;delete A.extras;delete A.ex;delete A.term}A.sec=sec;if(sec)A.cls=cl.value;else delete A.cls;keepScroll(draw)};
+    const cl=$('#abcls');if(cl)cl.onchange=()=>{const sec=cl.value!=='none';if(sec!==A.sec){delete A.why;delete A.extras;delete A.ex;delete A.term}A.sec=sec;if(sec)A.cls=cl.value;else{delete A.cls;A.why='exam'}keepScroll(draw)};
     const lv=$('#ablvl');if(lv)lv.onchange=()=>{A.lvl=lv.value;A.sec=false};const fc=$('#abfac');if(fc)fc.onchange=()=>{A.fac=fc.value};
     bindSch(R0,'absch',d=>{A.sch=d;keepScroll(draw)});
     const bk=$('#abback');if(bk)bk.onclick=()=>renderPlan();
     const sk=$('#abskip');if(sk)sk.onclick=()=>{S.plan.prof={skip:1};save();nextStep()};
     $('#absave').onclick=()=>{
-      const miss=!A.inst?'Choose secondary or tertiary.':A.inst==='ter'&&!A.lvl?'Choose your level.':A.inst==='ter'&&!A.fac?'Choose your faculty.':A.sec==null?'Choose your class, or None.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&A.sec&&!A.ex?"Choose UTME, O' Level or both.":A.sec&&A.why==='school'&&!A.term?'Choose which term you\'re in.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':'';
+      const miss=!A.inst?'Choose secondary or tertiary.':A.inst==='ter'&&!A.lvl?'Choose your level.':A.inst==='ter'&&!A.fac?'Choose your faculty.':A.sec==null?'Choose your class, or None.':!A.why?'Choose why you\'re studying.':A.why==='exam'&&secLike(A)&&!A.ex?"Choose UTME, O' Level or both.":A.sec&&A.why==='school'&&!A.term?'Choose which term you\'re in.':A.why==='school'&&!(A.sch>today())?'Choose your school exam date, or roughly how many weeks away it is.':'';
       if(miss){toast(miss);return}
       A.extras=ex;if(!A.sec){delete A.cls;delete A.term;if(A.inst!=='sec')delete A.ex}else delete A.sty;if(A.inst!=='ter'){delete A.lvl;delete A.fac}if(A.why!=='school')delete A.term;
       S.plan.prof=A;save();
@@ -3747,7 +3750,7 @@ function renderAbout(onb){
    Admin). Then their class's category is picked for them, they register courses, and for each course: "How do you feel
    about it?", which sets their level (and so their lesson style). */
 const onbPages=A=>{const ter=A.inst==='ter',leaver=A.inst==='sec'&&A.sec===false;
-  return ['inst','cls'].concat(ter?['fac']:[],['why'],A.sec&&A.why==='school'?['term']:[],A.why==='school'?['date']:[],(A.sec&&A.why)||(leaver&&A.why==='exam')?['ex']:[],secLike(A)&&A.ex?['exd']:[])};
+  return ['inst','cls'].concat(ter?['fac']:[],leaver?[]:['why'],A.sec&&A.why==='school'?['term']:[],A.why==='school'?['date']:[],(A.sec&&A.why)||(leaver&&A.why==='exam')?['ex']:[],secLike(A)&&A.ex?['exd']:[])};
 const oOpt=(v,l,s,on)=>`<button type="button" class="oopt${on?' on':''}" data-o="${esc(String(v))}" aria-pressed="${!!on}">${l}${s?`<small>${s}</small>`:''}</button>`;
 function onbShell(root,{back,step,of,q,sub,body,foot}){root.innerHTML=`<div class="subhead">${back?`<button class="back" id="oback" aria-label="Back">${BACK}</button>`:''}<h1>${step?`Question ${step} of ${of}`:'Your level'}</h1></div>
   <div class="oprog" aria-hidden="true"><i style="width:${Math.round(100*(step||of)/of)}%"></i></div>
@@ -3771,10 +3774,11 @@ function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=
     $('#oskip').onclick=()=>{S.plan.prof={skip:1};save();nextStep()}}
   else if(pg==='cls'){if(A.inst==='ter'){onbShell(R0,Object.assign(base,{q:'What level are you in?',body:TLEVELS.map(c=>oOpt(c,c,'',A.lvl===c)).join('')}));R0.querySelector('.oopts').dataset.pg='cls';terPick(v=>{A.sec=false;A.lvl=v})}
     else{onbShell(R0,Object.assign(base,{q:'What class are you in?',body:CLASSES.map(c=>oOpt(c,c,'',A.sec&&A.cls===c)).join('')+oOpt('none','None','I\'ve finished secondary school',A.sec===false)}));
-      pick('cls',v=>{const sec=v!=='none';if(sec!==A.sec){delete A.why;delete A.ex;delete A.term}A.sec=sec;if(sec){A.cls=v;delete A.sty}else delete A.cls})}}
+      pick('cls',v=>{const sec=v!=='none';if(sec!==A.sec){delete A.why;delete A.ex;delete A.term}A.sec=sec;if(sec){A.cls=v;delete A.sty}else{delete A.cls;A.why='exam'}})}}
   else if(pg==='fac'){onbShell(R0,Object.assign(base,{q:'What faculty are you in?',sub:'You\'ll see the courses for your level and faculty.',body:FACS.map(([v,l])=>oOpt(v,l,'',A.fac===v)).join('')}));R0.querySelector('.oopts').dataset.pg='fac';terPick(v=>{A.fac=v})}
   else if(pg==='why'){
-    const opts=A.inst==='sec'&&!A.sec?[['exam',"UTME or O' Level",'Every topic for the exam, finished before its date.'],['fun','Just for fun','Learn at your own pace, with no deadline.']]:A.sec?[['school','My school exams',"This term's topics, finished before your school exam."],['exam',"Only UTME or O' Level","Every topic for the exam, finished before its date."],['fun','Just for fun','Learn at your own pace, with no deadline.']]
+    // SS students: school exams, fun, or None (only UTME or O' Level: straight to which exam). Finished secondary school never sees this page.
+    const opts=A.sec?[['school','School exams',"This term's topics, finished before your school exam."],['fun','Just for fun','Learn at your own pace, with no deadline.'],['exam','None',"I'm only preparing for UTME or O' Level."]]
       :[['exam','An exam','Daily targets that finish each course before its exam.'],['school','School','Just this term\'s topics, finished before your exam.'],['fun','Just for fun','Learn at your own pace, with no deadline.']];
     onbShell(R0,Object.assign(base,{q:'What are you studying for?',body:opts.map(([v,l,s])=>oOpt(v,l,s,A.why===v)).join('')}));
     pick('why',v=>{A.why=v;if(v!=='school')delete A.term})}
@@ -3783,8 +3787,8 @@ function renderOnb(A,i){const pages=onbPages(A),pg=pages[i],R0=$('#about'),go=d=
   else if(pg==='date'){onbShell(R0,Object.assign(base,{q:'When is your school exam?',sub:'Stride spreads your topics over the time you have, so you finish before it.',body:`<div class="panel" style="margin:0">${schPick(A.sch,'obsch')}</div>`,foot:'<button class="btn blue" id="onext" style="width:100%;margin-top:18px">Next</button>'}));
     bindSch(R0,'obsch',d=>{A.sch=d;renderOnb(A,i)});$('#onext').onclick=()=>{if(!(A.sch>today())){toast('Choose your school exam date, or type how many weeks you have left.');return}go(1)}}
   else if(pg==='ex'){const only=A.why==='exam';   // only UTME or O' Level (or finished school): which exam; otherwise: also preparing?
-    onbShell(R0,Object.assign(base,{q:only?'Which exam?':"Are you also preparing for UTME or O' Level?",sub:only?'':"You can take those courses as well as your class's.",
-      body:(only?[]:[['none','No','',A.exNo===1&&!A.ex]]).concat([['utme','UTME','',A.ex==='utme'],['waec',"O' Level",'WAEC or NECO',A.ex==='waec'],['both',"UTME and O' Level",'',A.ex==='both']]).map(([v,l,s,on])=>oOpt(v,l,s,on)).join('')}));
+    onbShell(R0,Object.assign(base,{q:only?"Are you preparing for UTME or O' Level?":"Are you also preparing for UTME or O' Level?",sub:only?'':"You can take those courses as well as your class's.",
+      body:(only?[]:[['none','No','',A.exNo===1&&!A.ex]]).concat([['utme','UTME','',A.ex==='utme'],['waec',"O' Level",'WAEC or NECO',A.ex==='waec'],['both',"UTME and O' Level","One set of courses for both, so you don't study the same subject twice",A.ex==='both']]).map(([v,l,s,on])=>oOpt(v,l,s,on)).join('')}));
     pick('ex',v=>{if(v==='none'){delete A.ex;A.exNo=1}else{A.ex=v;delete A.exNo}})}
   else if(pg==='exd'){const ks=A.ex==='both'?['utme','waec']:[A.ex];
     onbShell(R0,Object.assign(base,{q:`Your ${exName(A)} date`,sub:'Stride sets this for you, so your daily targets finish every topic in time.',
