@@ -319,7 +319,9 @@ New students answer a few questions after picking a nickname, **one question per
 6. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
 7. SS students studying for school or fun: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level, or UTME and O' Level. Those who picked None: **Are you preparing for UTME or O' Level?** (UTME, O' Level, or UTME and O' Level).
 
-   On the courses page, secondary students only see the exam courses for what they picked. Students preparing for both see only the `UTME & O' Level` courses (one set that covers both, so they don't study a subject twice), as long as that category has courses. Tertiary students don't see the SS, UTME or O' Level categories.
+   SS students who picked None go into their exam's category (for example `UTME & O' Level`), not their class's.
+
+   On the courses page, only one registered course shows its options at a time: the last one ticked. The others fold to one line ("For School · 2nd term: 2 of 5 topics · Edit"); tapping it opens that course's options and folds the rest. On the courses page, secondary students only see the exam courses for what they picked. Students preparing for both see only the `UTME & O' Level` courses (one set that covers both, so they don't study a subject twice), as long as that category has courses. Tertiary students don't see the SS, UTME or O' Level categories.
 8. **Your UTME / O' Level date:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
 
 Students only see the pages that apply to them (an SS 2 student studying for school and also for UTME sees 7; a tertiary student studying for fun sees 4).

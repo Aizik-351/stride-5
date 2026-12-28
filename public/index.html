@@ -266,6 +266,8 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .pqt .ck{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:14px;line-height:1}.pqt.on{border-color:var(--blue2);background:var(--sel)}.pqt.on .ck{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .pqt .ct{font-size:14px;margin:0}.pqt.all .nm{font-weight:800}.pqnum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}.pqnum input{width:96px;flex:none;min-height:44px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.cshut{display:flex;justify-content:space-between;gap:10px;width:calc(100% - 38px);margin:-2px 0 10px 38px;padding:8px 12px;border:1.5px solid var(--line,#dfe4f5);border-radius:12px;background:#f6f8ff;font:inherit;font-size:14px;color:#525a80;text-align:left;cursor:pointer}
+.cshut span{color:#2446f5;font-weight:700;flex:none}
 .onocrs{margin:16px 0 0}
 .fchip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.fchip input{margin:0}
 .urow.t{grid-template-columns:minmax(0,1fr) 104px 64px 64px}.urow .tsel{min-height:44px;padding:6px 6px;font-size:14px}
@@ -3662,7 +3664,9 @@ function renderReg(onb){
   // the exam they prepare for: UTME and O' Level students get the combined courses only, so no subject is studied twice
   const exMatch=c=>{const k=catKind(c).ex;return !!k&&(p.ex==='both'?k.length===2:k.length===1&&k[0]===p.ex)};
   const exc=secLike(p)&&!exCat(my)?cats.filter(exCat).filter(c=>!p.ex||!cats.some(exMatch)||exMatch(c)).sort((a,c)=>{const f=x=>{const k=catKind(x).ex;return p.ex==='both'?(k.length===2?0:1):k.length===1&&k[0]===p.ex?0:1};return f(a)-f(c)}):[];
-  const crow=s=>`<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?cSetHtml(s,onb):''}`;
+  // only one registered course shows its options at a time (the last one ticked or opened), so a long list stays short
+  if(REGOPEN&&!S.plan.subs.includes(REGOPEN))REGOPEN=null;
+  const crow=s=>`<label class="chk"><input type="checkbox" data-rc="${s.id}" ${S.plan.subs.includes(s.id)?'checked':''}><span><b>${esc(s.title)}</b><small>${s.units.length} topic${s.units.length===1?'':'s'} · ${sTotal(s)} sessions of about ${sLen(s)} min</small></span></label>${S.plan.subs.includes(s.id)?(s.id===REGOPEN?cSetHtml(s,onb):cSetShut(s)):''}`;
   $('#reg').innerHTML=`<div class="subhead">${onb?'':`<button class="back" id="gback" aria-label="Back">${BACK}</button>`}<h1>${onb?'Set up your courses':'My courses'}</h1></div>
   ${cats.length||my?`<h2 style="margin-top:4px">Your category</h2><p class="sync" style="margin:-4px 18px 10px">You'll see courses for this category, and you're ranked against other students in it on the leaderboard.</p>
   <div class="panel"><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${cats.map(c=>`<button class="chip${c===my?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
@@ -3674,7 +3678,8 @@ function renderReg(onb){
   <div style="margin:18px 14px;display:grid;gap:10px"><button class="btn blue" id="regdone">${onb?(S.plan.subs.length?'Continue':'Skip for now'):'Done'}</button></div>`;
   const gb=$('#gback');if(gb)gb.onclick=goHome;
   $('#reg').querySelectorAll('[data-cat]').forEach(b=>b.onclick=async()=>{if(b.dataset.cat===PROFILE.category)return;try{await setCategory(b.dataset.cat);keepScroll(()=>renderReg(onb))}catch(e){toast(errMsg(e))}});
-  $('#reg').querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const id=c.dataset.rc;S.plan.subs=c.checked?[...new Set([...S.plan.subs,id])]:S.plan.subs.filter(x=>x!==id);
+  $('#reg').querySelectorAll('[data-ropen]').forEach(x=>x.onclick=()=>{REGOPEN=x.dataset.ropen;keepScroll(()=>renderReg(onb))});
+  $('#reg').querySelectorAll('[data-rc]').forEach(c=>c.onchange=()=>{const id=c.dataset.rc;if(c.checked)REGOPEN=id;S.plan.subs=c.checked?[...new Set([...S.plan.subs,id])]:S.plan.subs.filter(x=>x!==id);
     if(c.checked&&!Object.values(S.plan.tt).some(r=>r&&r.on))[1,2,3,4,5].forEach(d=>S.plan.tt[d]={on:true,time:'',subs:null});save();keepScroll(()=>renderReg(onb))});
   $('#reg').querySelectorAll('[data-rterm]').forEach(b=>b.onclick=()=>{const t=+b.dataset.rterm;if(t===myTerm())return;S.plan.prof=Object.assign({},prof(),{term:t});save();keepScroll(()=>renderReg(onb));toast(`Now on the ${termName(t)}. Set the date of this term's exam below.`)});
   bindCSet($('#reg'),()=>keepScroll(()=>renderReg(onb)));bindSch($('#reg'),'rgsch',d=>{S.plan.prof=Object.assign({},prof(),{sch:d});save();keepScroll(()=>renderReg(onb))});
@@ -3804,8 +3809,9 @@ function onbCat(A){const cats=catList();
   if(A.inst==='ter'&&A.lvl){const d=A.lvl.match(/\d+/)[0];return cats.find(c=>{const n=catNorm(c);return new RegExp('^'+d+' ?(l|lvl|level)$').test(n)})||A.lvl}
   if(!A.sec&&A.inst==='sec'&&A.ex){const want=A.ex==='both'?2:1;return cats.find(c=>{const k=catKind(c).ex;return k&&k.length===want&&(want===2||k[0]===A.ex)})||null}
   if(!A.sec)return null;
-  const cls=A.cls&&cats.find(c=>catKind(c).cls===A.cls);if(cls)return cls;
+  // SS students who picked None (only UTME or O' Level) go in their exam's category; others in their class's
   const want=A.ex==='both'?2:1,ex=A.ex&&cats.find(c=>{const k=catKind(c).ex;return k&&k.length===want&&(want===2||k[0]===A.ex)});if(A.why==='exam'&&ex)return ex;
+  const cls=A.cls&&cats.find(c=>catKind(c).cls===A.cls);if(cls)return cls;
   return cats.find(c=>/^(senior secondary( school)?|secondary|sss)$/.test(catNorm(c)))||ex||(A.why==='exam'?null:A.cls)}
 async function onbDone(A){delete A.exNo;A.extras=A.why!=='exam';S.plan.prof=A;save();
   const c=onbCat(A);if(c&&c!==PROFILE.category){try{await setCategory(c)}catch(e){}}
@@ -3818,6 +3824,9 @@ function renderLvl(i){const subs=planSubs(),s=subs[i],R0=$('#about');if(!s)retur
   $('#oback').onclick=()=>i?renderLvl(i-1):renderReg(true);show('about');const f=R0.querySelector('.oopt.on,.oopt');if(f)f.focus({preventScroll:true})}
 // A registered course's own settings: the student's level, why they take it, and (for school) this term's topics.
 const lvHelp=(lv,sty)=>(sty?{beg:'Full, step-by-step lessons: real-life situations, demos and diagrams, and worked examples one step at a time.',int:'The same step-by-step lessons as beginners.',exp:'Straight to the point: each fact with its reason and example, then questions, and worked examples as numbered steps.'}[lv]+' ':'')+(lv==='beg'?'You start every topic from the basics.':lv==='int'?'Before each new topic you\'re asked if you already understand it: pass a short check to skip it.':'Each new topic starts with the option of a short check: pass it to skip the first two levels.');
+let REGOPEN=null;
+const cSetShut=s=>{const w=cWhy(s),l=w==='exam'?(exKeys(s)?exFor(s):'An exam'):w==='school'?'School':w==='fun'?'Fun':'';
+  return `<button type="button" class="cshut" data-ropen="${s.id}" aria-expanded="false">${l?`For ${esc(l)}${w==='school'?` · ${esc(tsum(s))}`:''}`:'Set what you\'re studying it for'}<span>Edit</span></button>`};
 function cSetHtml(s,onb){const c=cset(s),w=cWhy(s),lv=cLv(s),p=prof()||{},pk=pickedUnits(s),tm=termUnits(s),tu=new Set((pk||tm||[]).map(u=>u.id));
   const ch=(attr,v,l,on)=>`<button type="button" class="chip${on?' on':''}" data-${attr}="${s.id}|${v}" aria-pressed="${on}">${l}</button>`;
   const n=s.units.filter(u=>tu.has(u.id)).length;
