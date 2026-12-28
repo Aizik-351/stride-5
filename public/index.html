@@ -2039,7 +2039,7 @@ async function build(t,L,msg,keep){
     const prompt=`You write one level of a study lesson for a student${u?` preparing for ${s.cat} ${s.title}`:''}.
 ${u?`Unit: ${u.name}\nSyllabus objectives: ${u.obj.join('; ')||'(none given)'}`:`Topic: ${t.title}`}
 Difficulty: ${band}. Make it clearly harder than earlier levels.
-Already taught (do not repeat):
+${s&&(()=>{const e=catKind(s.cat).ex;return e&&e.length===2})()?"This course prepares students for both UTME and O' Level (WAEC/NECO). Cover what both syllabuses expect for this unit, to the depth of whichever exam goes deeper. Include quick multiple-choice questions in UTME style, and make sure ideas O' Level tests in theory questions are taught well enough for a full written answer.\n":''}Already taught (do not repeat):
 ${prior}
 ${ex?`Study material excerpts. Take facts, wording and examples from these first; fill gaps only with standard textbook knowledge consistent with the syllabus:\n"""\n${ex.slice(0,11000)}\n"""`:''}
 Write exactly 3 facts. Each fact object has:

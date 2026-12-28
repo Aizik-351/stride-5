@@ -5,7 +5,7 @@ CATEGORY: {{CATEGORY}}
 {{TOPICS}}
 
 WHAT I WILL GIVE YOU
-- The syllabus for this course. This is required.
+- The syllabus for this course. This is required. For a UTME & O' Level course, both syllabuses: the JAMB UTME syllabus and the WAEC/NECO (O' Level) syllabus (see rule 9c).
 - Optionally, study materials (textbook chapters, notes) and past question papers. Text copied from the Stride app may contain markers like [FIGURE i1abc2de: caption] where a picture was in the original document.
 
 RULES
@@ -70,6 +70,14 @@ RULES
 9. "sessions": how many 15-minute study sessions a typical student needs to learn and practise the topic to exam standard: roughly one session for every 3 facts and worked examples in the topic (count all three levels, then round up), from 1 to 12. The app works out how much to teach per session from this number, so it must match the amount of content.
 
 9b. "term" (only when the category is SS 1, SS 2 or SS 3): 1, 2 or 3, the term in which the topic is taught in that class, from the scheme of work or syllabus I give you (if it doesn't say, follow the usual Nigerian senior secondary scheme of work for {{CATEGORY}}). Students' daily targets cover only their term's topics, so every topic needs one. Leave "term" out for every other category.
+
+9c. Courses for both UTME and O' Level (only when the category is "UTME & O' Level", or names both exams). One course must prepare a student fully for both exams, so build it from both syllabuses:
+   - Merge the topics. A topic in both syllabuses becomes one topic, never two copies. Within it, cover every objective from either syllabus, to the depth of whichever exam goes deeper.
+   - Keep topics only one exam tests. They stay in the course, and their "objectives" end with "(UTME only)" or "(O' Level only)". Where only part of a topic is examined by one exam, mark that objective the same way.
+   - Order topics by how they build on each other, not by either syllabus's list, wherever the two orders differ (rule 15).
+   - Teach both styles of question. UTME is all multiple choice, answered fast: every topic has quick "mc" practice with tight time limits (rule 20). O' Level also has written theory questions: topics that O' Level tests in theory get worked answers (rule 8) and, where you have them, theory past questions.
+   - Past questions from both exams. In "year", put the exam and the year, for example "UTME 2019", "WAEC 2021" or "NECO 2020", so students can tell where each question came from.
+   - Before finishing, check every objective in each syllabus against your topics. After the code block, list any objective you could not place.
 
 10. Past questions (only if I gave you past question papers). Copy every multiple-choice question exactly as written, without rewording. Put the options in "o" without their letter labels.
    - "a": the 0-based index of the correct option. Take it from the paper's answer key and set "answer_source": "paper". If no answer key covers the question, work it out carefully and set "answer_source": "ai".
@@ -283,6 +291,7 @@ OUTPUT
   - No question or worked example comes before the fact it depends on.
   - Every item that needs a picture has one, or is listed as a new diagram needed.
   - Every level has "formulas", with "where" filled in.
+  - For a UTME & O' Level course: every objective in both syllabuses is covered, topics only one exam tests are marked "(UTME only)" or "(O' Level only)", and every past question's "year" names its exam (rule 9c).
   - Every level of a topic without calculations that has an exam question type has at least one worked answer, and none of them answers a past question (rule 8).
   - Every level has at least 4 short "mc" questions (question under 90 characters, correct answer under 60) (rule 7).
   - Each topic has 20 to 25 "quiz_questions", none of which appears in its lessons.
