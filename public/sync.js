@@ -81,6 +81,8 @@
     M.boss=Object.assign({},R.boss,L.boss);
     // speed round: the better best score, the larger number of rounds
     const rp=R.spd||{},lp=L.spd||{};M.spd={best:Math.max(num(rp.best),num(lp.best)),runs:Math.max(num(rp.runs),num(lp.runs))};
+    // match up: the faster best time (0 means none yet), the larger number of games
+    const rm=R.mt||{},lm=L.mt||{},bt=[num(rm.best),num(lm.best)].filter(x=>x>0);if(R.mt||L.mt)M.mt={best:bt.length?Math.min(...bt):0,runs:Math.max(num(rm.runs),num(lm.runs))};
     // daily challenges done (day|course: {s: score, ms}): joined, the better score where both have one
     M.dch={};keys(R.dch,L.dch).forEach(k=>{const x=(R.dch||{})[k],y=(L.dch||{})[k];M.dch[k]=clone(!x?y:!y?x:num(y.s)>num(x.s)?y:x)});
     M.t=Math.max(num(R.t),num(L.t));M.v=Math.max(num(R.v),num(L.v));

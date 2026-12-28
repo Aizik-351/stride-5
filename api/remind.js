@@ -3,11 +3,16 @@
 // each more urgent than the last (see stageTimes):
 //   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 10:30 pm).
 //   If the student set a study time, the reminder for that part of the day comes at their study time instead.
+// The day's first notification also carries the quote of the day (public/quotes.js, the same one the app shows).
+// On a day with nothing to remind about (not a study day, or the target already met), the quote comes on its own
+// in the morning (from 8 am until noon).
 // Each is sent at most once a day (if several are due at once, only the latest goes), and none once the target is met.
 //
 // A signed-in student can also POST { "test": true } with their own token: a test reminder goes to each of their
-// devices straight away, and the reply says what happened on each one and what is wrong with the setup, if anything.
+// devices straight away (with today's quote, as the first daily reminder has), and the reply says what happened on each one and what is wrong with the setup, if anything.
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import webpush from 'web-push';
 import { admin, requireUser } from './_lib.js';
 
@@ -55,6 +60,19 @@ function examLine(entry) {
   const n = String(e.n || 'your').slice(0, 60);
   return e.d === 0 ? `Your ${n} exam is today. Good luck!` : e.d === 1 ? `Your ${n} exam is tomorrow.` : `${e.d} days to your ${n} exam.`;
 }
+
+// The quote of the day for a date, from the list the app uses (public/quotes.js, a plain browser script).
+let QUOTES = null;
+export function quoteFor(d) {
+  if (!QUOTES) {
+    const ctx = {};
+    vm.runInNewContext(readFileSync(new URL('../public/quotes.js', import.meta.url), 'utf8'), ctx);
+    QUOTES = ctx.StrideQuotes;
+  }
+  const [q, who] = QUOTES.forDay(d);
+  return `“${q}” — ${who}`;
+}
+const QUOTE_FROM = 8 * 60, QUOTE_UNTIL = 12 * 60;   // when a quote with no reminder may come
 
 const b64 = (s) => Buffer.from(String(s || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
@@ -106,15 +124,15 @@ async function sendTest(req, res) {
   const now = localNow(p && p.tz), entry = p && p.sched && p.sched[now.d];
   const done = p && p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
   let plan;
-  if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today. Reminders come only on days your study plan gives you a target.' };
-  else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };
+  if (!entry || !entry.m) plan = { due: false, why: 'You have no study target today, so no reminders come today, only the quote of the day in the morning (8 am to noon). Reminders come only on days your study plan gives you a target.' };
+  else if (done >= entry.m) plan = { due: false, why: 'Today\'s target is done, so no more reminders come today.' };   // (the morning quote still comes if nothing was sent yet)
   else {
     const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
     plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.${examLine(entry) ? ' ' + examLine(entry) : ''}` };
   }
   const out = [];
   if (!problems.length) {
-    const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.', tag: 'stride-test' });
+    const payload = JSON.stringify({ title: 'Test reminder', body: 'Reminders work on this device. Daily ones come at your study time.\n\n' + quoteFor(now.d), tag: 'stride-test' });
     for (const s of subs || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 600 }); out.push({ endpoint: s.endpoint, device: device(s.endpoint), ok: true }); }
       catch (err) {
@@ -159,21 +177,28 @@ export default async function handler(req, res) {
   for (const p of profiles) {
     const now = localNow(p.tz);
     const entry = p.sched && p.sched[now.d];
-    if (!entry || !entry.m) continue;                         // not a study day, or nothing due
+    const sentStage = logMap.get(p.id + '|' + now.d) || 0;   // the latest notification sent today (0: none yet)
     // Targets and progress are in sessions of content.
-    const done = p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
-    if (done >= entry.m) continue;                            // target met: stay quiet
-    const times = stageTimes(entry.t ? hm(entry.t) : null);
-    let stage = 0;
-    for (let i = 0; i < STAGES; i++) if (now.m >= times[i]) stage = i + 1;
-    if (!stage || (logMap.get(p.id + '|' + now.d) || 0) >= stage) continue;
+    const done = entry && entry.m && p.today && p.today.d === now.d ? Number(p.today.done ?? 0) || 0 : 0;
+    let payload, stage;
+    if (!entry || !entry.m || done >= entry.m) {
+      // Nothing to remind about today (not a study day, nothing due, or the target is met): just the quote, once, in the morning.
+      if (sentStage || now.m < QUOTE_FROM || now.m >= QUOTE_UNTIL) continue;
+      stage = 1;
+      payload = JSON.stringify({ title: 'Quote of the day', body: quoteFor(now.d), tag: 'stride-daily', ...(entry && entry.m ? { badge: 0 } : {}) });
+    } else {
+      const times = stageTimes(entry.t ? hm(entry.t) : null);
+      stage = 0;
+      for (let i = 0; i < STAGES; i++) if (now.m >= times[i]) stage = i + 1;
+      if (!stage || sentStage >= stage) continue;
+      const pct = Math.floor((100 * done) / entry.m);
+      const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
+      const msg = message(stage, pct, left, entry.m, entry.mins), ex = examLine(entry);
+      if (ex) msg.body += ' ' + ex;
+      if (!sentStage) msg.body += '\n\n' + quoteFor(now.d);   // the day's first reminder brings the quote
+      payload = JSON.stringify({ ...msg, stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
+    }
     due++;
-
-    const pct = Math.floor((100 * done) / entry.m);
-    const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
-    const msg = message(stage, pct, left, entry.m, entry.mins), ex = examLine(entry);
-    if (ex) msg.body += ' ' + ex;
-    const payload = JSON.stringify({ ...msg, stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
     let delivered = false;
     for (const s of byUser.get(p.id) || []) {
       try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); delivered = true; sent++; }
