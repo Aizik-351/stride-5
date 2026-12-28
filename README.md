@@ -317,6 +317,8 @@ New students answer a few questions after picking a nickname, **one question per
    - Tertiary: **School exams** (this semester's topics) or **Just for fun**. Tertiary students see "semester" wherever secondary students see "term".
 5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin.
 
+   **Back to where you started.** Finishing or quitting a lesson, review, Question mix round or game takes the student back to the page they started it from: the home page, the course page or the Play page (for example the Question mix page, so they can pick another round). A next lesson started from a results page keeps the original page.
+
    **Daily quests and the on-fire meter (Extra game features).** Students with **Extra game features** on (My study plan → How I study; on by default unless they study only for an exam) get:
    - **Daily quests**, a card on the home page with 3 small goals a day picked from: finish 1 to 3 study sessions, get 10 to 20 answers right in lessons, get 3 to 7 right in a row, play a game in the Play section, earn 40 to 80 XP. Each quest done gives +15 XP, and all 3 give +20 XP more. They're the same all day and change every day.
    - **The on-fire meter**, a flame bar in the lesson header that fills with right answers in a row. At 3, 5 and 10 in a row it pops up "On fire!", "Blazing!" and "Unstoppable!". A wrong answer puts it out. With the setting off, the header shows the plain "3× combo" count as before.
