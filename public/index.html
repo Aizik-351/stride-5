@@ -947,7 +947,18 @@ const BADGES=[
   ['boss','👾','Boss slayer','Defeat a mistake boss',()=>Object.keys(S.boss||{}).length>0],
   ['chal','🤝','Challenge champion','Beat a friend in a challenge',null],
   ['match','🧩','Perfect match','Finish a match-up with no mistakes',null],
-  ['league','🏆','Moving up','Get promoted to a higher league',null]];
+  ['league','🏆','Moving up','Get promoted to a higher league',null],
+  // harder ones, for students who keep going
+  ['ses100','📚','Bookworm','Finish 100 study sessions',()=>sesInit().t>=100],
+  ['tday30','🎯','Right on target','Meet your daily target on 30 days',()=>(S.tdays||0)>=30],
+  ['m20','👑','Grand master','Master 20 topics',()=>mastN()>=20],
+  ['q5000','🧬','Genius','Answer 5,000 questions correctly',()=>(S.qr||0)>=5000],
+  ['pq500','🎓','Exam ready','Answer 500 past questions correctly',()=>Object.values(S.pqs||{}).reduce((a,o)=>a+(+(o&&o.ok)||0),0)>=500],
+  ['s100','💎','Diamond streak','Reach a 100-day streak',()=>S.best>=100],
+  ['h100','⏳','100 hours','Study for 100 hours in total',()=>((S.st&&S.st.tot)||0)>=6000],
+  ['day4h','🏃','Marathon','Study for 4 hours in one day',()=>((S.st&&S.st.bd&&S.st.bd.m)||0)>=240],
+  ['speed35','🚀','Lightning','Score 35 or more in a speed round',()=>((S.spd&&S.spd.best)||0)>=35],
+  ['boss10','🗡️','Boss hunter','Defeat the mistake boss in 10 different weeks',()=>Object.keys(S.boss||{}).length>=10]];
 const BADGE=Object.fromEntries(BADGES.map(b=>[b[0],b]));
 function award(id){S.bdg=S.bdg||{};if(S.bdg[id]||!BADGE[id])return false;S.bdg[id]=today();return true}
 function checkBadges(extra){const got=(extra||[]).filter(award);BADGES.forEach(([id,,,,test])=>{if(test&&!(S.bdg||{})[id]&&test()&&award(id))got.push(id)});return got}
