@@ -844,6 +844,7 @@ function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums()
   <div class="mstiles"><div class="mt"><b>${fmtMin(x.month)}</b><span>this month</span></div><div class="mt"><b>${fmtMin(x.all)}</b><span>all time</span></div><div class="mt"><b>${S.qr||0}</b><span>questions right</span></div><div class="mt"><b>${fmtMin(avg)}</b><span>average study day</span></div></div>
   <h2>Personal bests</h2>
   <div class="mstiles"><div class="mt"><b>${x.bd.m?fmtMin(x.bd.m):'–'}</b><span>best day</span>${x.bd.m?`<small>${fmtDay(x.bd.d)}</small>`:''}</div><div class="mt"><b>${x.bw.m?fmtMin(x.bw.m):'–'}</b><span>best week</span>${x.bw.m?`<small>${fmtWk(x.bw.w)}</small>`:''}</div><div class="mt"><b>${S.best}</b><span>best streak</span><small>days</small></div><div class="mt"><b>${(S.spd&&S.spd.best)||0}</b><span>speed round</span><small>${(S.spd&&S.spd.runs)||0} played</small></div></div>
+  <h2>Your pace</h2><div class="pace">${paceRows()}</div>
   <h2>Badges <small class="h2sub">${nb} of ${BADGES.length}</small></h2>
   <div class="bdgs">${BADGES.map(([id,ic,nm,how])=>{const at=(S.bdg||{})[id];return `<div class="bdg${at?' on':''}"><span class="bi">${ic}</span><b>${esc(nm)}</b><small>${at?'Earned '+fmtDay(at):esc(how)}</small></div>`}).join('')}</div>
   <h2>Sound and vibration</h2>
@@ -1514,7 +1515,6 @@ function renderHome(){
   </div><aside class="hside">
   <h2>Your progress</h2>
   <div class="stats"><div><b>${sesInit().t}</b><span>Sessions done</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.tdays||0}</b><span>Target days</span></div><div><b>${Object.values(S.quiz||{}).filter(q=>q.passed).length}</b><span>Topics mastered</span></div></div>
-  <h2>Your pace</h2><div class="pace">${paceRows()}</div>
   <div class="acct"><span>Signed in as <b id="meNick"></b>${PROFILE&&PROFILE.category?` · ${esc(PROFILE.category)}`:''}. Your nickname is what others in your category see on the leaderboard.</span><button class="linkb" data-reg="1">Change category</button><button class="linkb" id="chNick">Change nickname</button><button class="linkb" id="signOut">Sign out</button>${ADMIN||!WANTADMIN?'':'<button class="linkb" id="adminCode">Admin access</button>'}</div>
   </aside></div>`;
   $('#meNick').textContent=PROFILE&&PROFILE.nickname||'';
