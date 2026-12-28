@@ -2018,7 +2018,7 @@ async function excerpts(s,u){
   return out;
 }
 function cleanQ(x,L){if(!x||!x.p)return null;const d=['easy','medium','hard'].includes(x.d)?x.d:null,extra={d,sol:x.sol?String(x.sol):'',steps:Array.isArray(x.steps)?x.steps.map(String):null},tt=impT(x);if(tt!==undefined)extra.t=tt;if(x.img&&ALLOWED_IMG.has(String(x.img)))extra.img=String(x.img);
-  if(x.k==='mc'&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length)return mc(String(x.p),x.o.map(String),x.a,extra);
+  if(x.k==='mc'&&Array.isArray(x.o)&&x.o.length>1&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length){if(Array.isArray(x.why)&&x.why.length===x.o.length)extra.why=x.why.map((v,i)=>i===x.a||v==null||!String(v).trim()?null:String(v));return mc(String(x.p),x.o.map(String),x.a,extra)}
   if(x.k==='tf'&&typeof x.a==='boolean')return tf(String(x.p),x.a,extra);
   if(x.k==='in'&&Array.isArray(x.a)&&x.a.length)return ty(String(x.p),x.a.map(String),extra);return null}
 async function build(t,L,msg,keep){
@@ -2032,7 +2032,7 @@ async function build(t,L,msg,keep){
     const figNote=figOk.length?`\nFigures from the material are attached as images, in this order: ${figOk.map((id,i)=>`(${i+1}) id "${id}"${IMGS[id].caption?` (${IMGS[id].caption})`:''}`).join('; ')}. When a figure genuinely helps, add "img": "<id>" to a fact, a worked example or a question. A question with "img" must be answerable by looking at that figure and should refer to it (e.g. "Study the diagram above."). Use only these ids.`:'';
     const band=max<=3?['easy: core definitions and basic ideas','medium: applying ideas and connecting concepts','hard: exam-standard questions and tricky distinctions'][L-1]:`${L} of 5 (1 = absolute basics, 5 = specialist detail)`;
     const prior=allFacts(t).map(f=>'- '+f.t).join('\n')||'none';
-    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'This unit has no calculations, so "worked" holds worked answers: one for each common exam question type in this level (define, explain, compare, list and explain, discuss, apply to a case). "p" is the question; "steps" the answer plan, each "point — why it earns marks"; "ans" the model answer at the length the exam expects; "why" what the examiner looks for; "mistakes" 2-3 common mistakes; "q" 3-5 "mc" practice questions on the same content with different cases or wording. Never just answer a past question.'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
+    const calc=u?(u.calc?'This unit involves calculations, so you MUST include "worked".':'This unit has no calculations, so "worked" holds worked answers: one for each common exam question type in this level (define, explain, compare, list and explain, discuss, apply to a case). "p" is the question; "steps" the answer plan, each "point — why it earns marks"; "ans" the model answer at the length the exam expects; "why" what the examiner looks for; "mistakes" 2-3 common mistakes; "q" 3-5 "mc" practice questions on the same content with different cases or wording, each with "why" for its options. Never just answer a past question.'):'If this topic involves calculations, include "worked"; otherwise return "worked":[].';
     const prompt=`You write one level of a study lesson for a student${u?` preparing for ${s.cat} ${s.title}`:''}.
 ${u?`Unit: ${u.name}\nSyllabus objectives: ${u.obj.join('; ')||'(none given)'}`:`Topic: ${t.title}`}
 Difficulty: ${band}. Make it clearly harder than earlier levels.
@@ -2044,7 +2044,7 @@ Write exactly 3 facts. Each fact object has:
 - "why": an explanation of why it is true or how it works, 2-4 sentences, for a secondary-school student.
 - The students are in Nigeria: where an everyday example genuinely fits, use situations from their lives (generators and NEPA light, phone networks and data, danfo buses, markets, Naira prices). Never force one in.
 - "ex": a practical example, everyday scenario or exam-style illustration that makes it concrete, or "" if none would help.
-- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o" and the 0-based index in "a"; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
+- "q": exactly 2 questions answerable from the fact and its explanation. Each question has "k", "d" ("easy","medium" or "hard"), "p" and "sol" (1-3 sentences on why the right answer is right). Kinds: "mc" with 4 options in "o", the 0-based index in "a" and "why": a list with one entry per option in the same order, null for the correct option and, for each wrong option, one sentence on the exact mistake or confusion that leads a student to pick it; "tf" with "a" true or false${L>=3?'; "in" with a short typed answer of 1-3 words and "a" a list of accepted lowercase answers':''}. Across the level, at least 4 "mc" questions are short: the question under 90 characters and the correct answer under 60 (definition and recall questions; calculation questions can stay long).
 ${calc}
 "worked" is a list of worked examples: 1 if the method is simple, 2 if it is harder. Each has:
 - "p": the problem with all data given.
@@ -2052,10 +2052,10 @@ ${calc}
 - "ans": the final answer with units.
 - "why": why this answer is correct (a sense check or unit check).
 - "mistakes": 2-3 common mistakes students make on this kind of problem.
-- "q": 1-3 practice questions like it (1 if easy, up to 3 if hard), all "mc" with 4 options, each with "d", "p", "o", "a", "steps" (its worked solution) and "sol".
+- "q": 1-3 practice questions like it (1 if easy, up to 3 if hard), all "mc" with 4 options, each with "d", "p", "o", "a", "why" (as above), "steps" (its worked solution) and "sol".
 Double-check every answer and every arithmetic step.
 Maths and chemistry formatting: write every formula, number with a power, fraction or equation in LaTeX inside \\( and \\), for example \\(\\dfrac{22}{44} = 0.5\\ \\text{mol}\\) (use \\dfrac for fractions so they are easy to read on a phone), \\(x^{2}\\), \\(6.02 \\times 10^{23}\\), \\(\\sqrt{2}\\). Write chemical formulas and equations with \\ce{} inside \\( \\), for example \\(\\ce{H2O}\\), \\(\\ce{CO2}\\), \\(\\ce{2H2 + O2 -> 2H2O}\\), \\(\\ce{Na+}\\). Because the reply is JSON, every backslash must be doubled inside JSON strings (write "\\\\frac" for \\frac). Plain words stay plain text. Answers for "in" questions must be plain words or numbers with no LaTeX.
-Return only JSON: {"facts":[{"t":"","why":"","ex":"","q":[]}],"worked":[{"p":"","steps":[],"ans":"","why":"","mistakes":[],"q":[]}]}`;
+Return only JSON: {"facts":[{"t":"","why":"","ex":"","q":[{"k":"mc","d":"","p":"","o":[],"a":0,"why":[],"sol":""}]}],"worked":[{"p":"","steps":[],"ans":"","why":"","mistakes":[],"q":[]}]}`;
     const raw=await ai(prompt+figNote,{json:true,images:figImgs});
     const withImg=(o,src)=>{if(o&&src&&src.img&&ALLOWED_IMG.has(String(src.img)))o.img=String(src.img);return o};
     const fs=((raw&&raw.facts)||[]).map(f=>{const q=(f&&f.q||[]).map(x=>cleanQ(x,L)).filter(Boolean);return f&&f.t&&q.length?withImg(F(String(f.t),String(f.why||''),String(f.ex||''),...q),f):null}).filter(Boolean);

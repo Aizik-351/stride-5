@@ -37,7 +37,7 @@ RULES
    - "img": a picture id (see rule 11) or null.
 
 7. Questions. Each question has "k", "d" ("easy", "medium" or "hard"), "p" (the question) and "sol" (1 to 3 sentences on why the right answer is right). Kinds:
-   - "mc": multiple choice with exactly 4 options in "o", and "a" = the 0-based index of the correct option (0 = first option). Vary which position is correct.
+   - "mc": multiple choice with exactly 4 options in "o", and "a" = the 0-based index of the correct option (0 = first option). Vary which position is correct. Every "mc" question, everywhere in the course (facts, worked examples, guesses, quizzes, past and practice questions), also has "why": one entry per option explaining why that option is wrong (see rule 22). Students see it as soon as they pick a wrong option, so never leave it out.
    - "tf": true or false, with "a" = true or false.
    - "in" (level 3 only): a short typed answer of 1 to 3 words, with "a" = a list of accepted lowercase answers. No LaTeX in typed answers.
    - "t": the question's time limit in whole seconds (rule 20).
@@ -174,7 +174,7 @@ RULES
      - "steps" written as objects: { "work": the line of working, "note": in plain words, what changed and why }. Plain strings still work.
      - "check": a quick way to check the answer (a substitution, unit or size check), shown after the answer. If it is left out, "why" is shown instead.
      - The practice questions in "q" are asked one at a time; after a wrong answer the app explains that option and asks another, so write their "why" lists.
-   - "why" on a multiple-choice question (lesson, practice, quiz, past or practice-paper questions): a list with one entry per option, in the same order as "o", with null for the correct option. Each wrong option's entry says in one sentence the exact mistake that leads to that option (for example "You forgot to halve the distance."). The list must have exactly as many entries as "o".
+   - "why" on a multiple-choice question (lesson, practice, quiz, past or practice-paper questions; required, unlike the other keys here): a list with one entry per option, in the same order as "o", with null for the correct option. Each wrong option's entry says in one sentence the exact mistake that leads to that option (for example "You forgot to halve the distance."), or, in topics without calculations, the confusion behind it (for example "That is the judiciary's job: it interprets laws, it does not make them."). Never just "This is wrong" or a repeat of the right answer. The list must have exactly as many entries as "o".
    - "ctx" on a past or practice question of any kind: the shared introduction several parts depend on, copied exactly; the app shows it above each part.
    - "prereq" on a topic: a short Markdown refresher of what the topic builds on from earlier classes or topics (definitions, formulas, skills), 50 to 300 words. The app shows it before the topic's first lesson and from a "What you need first" button.
    - Every one of these fields may use Markdown (line breaks, "- " bullets, **bold**, tables) and LaTeX in \( \). A "|" inside \( \) is safe in a table.
@@ -224,7 +224,7 @@ OUTPUT
               "source": "materials",
               "img": null,
               "q": [
-                { "k": "mc", "d": "easy", "p": "Question?", "o": ["A", "B", "C", "D"], "a": 2, "sol": "Why C is right.", "t": 0 },
+                { "k": "mc", "d": "easy", "p": "Question?", "o": ["A", "B", "C", "D"], "a": 2, "why": ["Why A is wrong.", "Why B is wrong.", null, "Why D is wrong."], "sol": "Why C is right.", "t": 0 },
                 { "k": "tf", "d": "easy", "p": "Statement.", "a": true, "sol": "Why it is true.", "t": 0 }
               ]
             }
@@ -242,7 +242,7 @@ OUTPUT
               "source": "ai",
               "img": null,
               "q": [
-                { "k": "mc", "d": "easy", "p": "Practice question 1?", "o": ["A", "B", "C", "D"], "a": 1, "steps": ["Its worked solution"], "sol": "Why B is right.", "t": 0 }
+                { "k": "mc", "d": "easy", "p": "Practice question 1?", "o": ["A", "B", "C", "D"], "a": 1, "why": ["Why A is wrong.", null, "Why C is wrong.", "Why D is wrong."], "steps": ["Its worked solution"], "sol": "Why B is right.", "t": 0 }
               ]
             }
           ],
@@ -255,13 +255,13 @@ OUTPUT
         { "level": 3, "facts": [], "worked": [] }
       ],
       "quiz_questions": [
-        { "k": "mc", "d": "medium", "p": "A new calculation question on the topic?", "o": ["A", "B", "C", "D"], "a": 3, "steps": ["Its worked solution, for calculations"], "sol": "Why D is right.", "t": 60 },
+        { "k": "mc", "d": "medium", "p": "A new calculation question on the topic?", "o": ["A", "B", "C", "D"], "a": 3, "why": ["Why A is wrong.", "Why B is wrong.", "Why C is wrong.", null], "steps": ["Its worked solution, for calculations"], "sol": "Why D is right.", "t": 60 },
         { "k": "tf", "d": "easy", "p": "A new statement.", "a": false, "sol": "Why it is false.", "t": 20 }
       ]
     }
   ],
   "past_questions": [
-    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null, "t": 0, "qt": 45 },
+    { "topic": "Topic name", "year": "2019", "d": "medium", "p": "Question exactly as written", "o": ["...", "...", "...", "..."], "a": 0, "why": [null, "...", "...", "..."], "answer_source": "paper", "sol": "Why it is right.", "explanation_source": "ai", "img": null, "t": 0, "qt": 45 },
     { "k": "th", "topic": "Topic name", "year": "2019", "d": "medium", "ctx": "", "p": "Theory question exactly as written", "marks": 3, "points": [ { "t": "Key point.", "kw": ["phrase one", "phrase two"], "m": 1 } ], "final": ["final answer"], "model": "A full-marks answer.", "img": null }
   ]
 }
@@ -292,5 +292,5 @@ OUTPUT
   - Every past question's idea or method is taught by a fact or worked example in its topic (rule 21).
   - No past question is included twice, no lesson question repeats another anywhere in the course, and no quiz question is used in two topics (rule 18).
   - No problem is used twice in a topic, apart from a lesson example reused once (rule 18).
-  - Every "why" list on a multiple-choice question has exactly as many entries as "o", with null for the correct option (rule 22).
+  - Every multiple-choice question has a "why" list (rule 7), with exactly as many entries as "o", null for the correct option, and a real reason for every wrong option (rule 22).
   - Every "demo" frame has "n" and "v" lists of numbers of the same length, and every "tryit" has "p" and "ans" (rule 22).
