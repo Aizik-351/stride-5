@@ -71,9 +71,6 @@ input.ans{background:var(--card);font-size:19px}
 .stcard .stats b{font-size:19px}.stbest{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 18px 0;color:var(--mute);font-size:14px}.stbest b{color:var(--ink)}
 .stsub{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .hero.sthero{display:block;grid-template-columns:none;text-align:center;padding:22px}.stlbl{opacity:.85;font-weight:700}.stbig{display:block;font:600 44px/1.1 Fredoka,sans-serif;margin:4px 0}.sthero p{margin:0}
-.bars{display:flex;align-items:flex-end;gap:8px;height:170px}.bcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
-.bcol i{display:block;width:100%;max-width:36px;background:var(--line);border-radius:8px 8px 4px 4px}.bcol.on i{background:var(--blue)}
-.bcol small{font-size:11px;color:var(--mute);white-space:nowrap}.bcol span{font-size:12px;font-weight:700;color:var(--mute)}.bcol.on span{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 14px}
 .stats div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
 .stats b{display:block;font:600 24px Fredoka,sans-serif}.stats span{font-size:13px;color:var(--mute)}
@@ -412,10 +409,31 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .mstiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 14px}
 .mt{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:0}.mt i{font-style:normal;font-size:22px}.mt b{font:700 26px/1.15 Fredoka,sans-serif}.mt span{color:var(--mute);font-weight:700;font-size:13px}.mt small{color:var(--mute);font-size:12px}
 .mt.t1{border-color:#9db0ff}.mt.t2{border-color:#7fd8ad}.mt.t3{border-color:#ffd77a}.mt.t4{border-color:#ffa99f}
-.msbars .bars{margin-bottom:6px}.mstoday{margin:8px 0 0;text-align:center;color:var(--mute);font-weight:700;font-size:14px}
+.wkpanel{padding-bottom:14px}
+.wkhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.wksum b{display:block;font:700 28px Fredoka,sans-serif;line-height:1.1}.wksum small{display:block;color:var(--mute);font-weight:700;font-size:13px}
+.wkch{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800}
+.wkch.up{background:var(--okbg);color:var(--ok)}.wkch.down{background:var(--badbg);color:var(--bad)}
+.wkseg{display:flex;background:var(--sel);border-radius:99px;padding:3px;flex:none}
+.wkseg button{border:0;background:none;font:700 12px Nunito,sans-serif;color:var(--mute);padding:6px 11px;border-radius:99px;cursor:pointer}
+.wkseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(20,24,51,.15)}
+.wkbars{position:relative;display:flex;gap:8px;height:170px;border-bottom:2px solid var(--line)}
+.wkgoal{position:absolute;left:0;right:0;border-top:2px dashed var(--sun);z-index:1;pointer-events:none}
+.wkgoal span{position:absolute;right:0;bottom:3px;font-size:11px;font-weight:800;color:light-dark(#9a6b00,var(--sun));background:var(--card);padding:0 4px;border-radius:4px}
+.wkcol{position:relative;flex:1;display:flex;justify-content:center;align-items:flex-end;height:100%}
+.wkcol i{display:block;width:72%;max-width:36px;height:var(--h);border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,light-dark(#b9c5ff,#3a4aa8),light-dark(#d9e0ff,#262f73));transform-origin:bottom;animation:wkup .5s ease-out both}
+.wkcol.hit i{background:linear-gradient(180deg,light-dark(#7d93ff,#5470ff),light-dark(#b3c0ff,#2c3a99))}
+.wkcol.on i{background:linear-gradient(180deg,#6f87ff,#2446f5);box-shadow:0 4px 14px rgba(36,70,245,.45)}
+.wkcol small{position:absolute;z-index:2;bottom:calc(var(--h) + 3px);background:var(--card);padding:0 3px;border-radius:4px;font-size:11px;font-weight:700;color:var(--mute);white-space:nowrap}
+.wkcol.on small{color:var(--blue2);font-weight:800}
+.wkcol em{display:block;width:6px;height:6px;margin-bottom:4px;border-radius:50%;background:var(--line)}
+.wkdays{display:flex;gap:8px;margin-top:6px}.wkdays span{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--mute)}.wkdays span.on{color:var(--blue2);font-weight:800}
+@keyframes wkup{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.wkcol i{animation:none}}
+.mstoday{margin:8px 0 0;text-align:center;color:var(--mute);font-weight:700;font-size:14px}
 .hmwrap{display:flex;gap:6px}.hmd{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font:700 10px Nunito,sans-serif;color:var(--mute)}.hmd span{line-height:1;display:flex;align-items:center}
 .hmap{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px}
-.hm{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}.hm.fut{background:transparent}.hm.l1{background:#c5d0ff}.hm.l2{background:#8ea2ff}.hm.l3{background:#4f6bff}.hm.l4{background:#2446f5}
+.hm{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}.hm.fut{background:transparent}.hm.l1{background:light-dark(#c5d0ff,#25337f)}.hm.l2{background:light-dark(#8ea2ff,#3651d9)}.hm.l3{background:light-dark(#4f6bff,#6b84ff)}.hm.l4{background:light-dark(#2446f5,#b3c0ff)}
 .hmkey{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:10px;font-size:12px;font-weight:700;color:var(--mute)}.hmkey .hm{width:12px}.hmkey span{margin:0 4px}
 .h2sub{font:700 14px Nunito,sans-serif;color:var(--mute);margin-left:6px}
 .bdgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 14px}
@@ -809,8 +827,23 @@ const sesWeek=()=>{const w=weekOf(today()),z=sesInit();return Object.entries(z.d
 function studyCard(){const x=stSummary(S.st),tp=todayPlan(),sd=sesDay();
   return `<section class="stcard"><div class="sthead"><h2>Study time</h2><button class="linkb" data-mystats="1">My stats</button></div>
   <div class="stats"><div><b>${fmtMin(x.day)}</b><span>Today</span></div><div><b>${fmtMin(x.week)}</b><span>This week</span></div><div><b>${sd}</b><span>Sessions today</span><small class="stsub">${tp.tm?`of ${Math.ceil(tp.tm-1e-6)} planned`:'No target today'}</small></div><div><b>${sesWeek()}</b><span>Sessions this week</span></div></div></section>`}
-function bars(items){const mx=Math.max(1,...items.map(i=>i.m));
-  return `<div class="bars">${items.map(i=>`<div class="bcol${i.on?' on':''}"><small>${i.m?fmtMin(i.m):''}</small><i style="height:${Math.max(i.m?6:2,Math.round(100*i.m/mx))}%"></i><span>${i.l}</span></div>`).join('')}</div>`}
+// Last 7 days chart on My stats: minutes or XP per day, with a line for the daily average and the change on the 7 days before
+let WKM='min';
+function weekChart(){const d=today(),st=S.st,xp=WKM==='xp',val=k=>xp?(S.hist[k]||0):stDay(st,k);
+  const days=[...Array(7)].map((_,i)=>{const k=addDays(d,i-6),[y,m,dd]=k.split('-').map(Number);return{k,v:val(k),l:'SMTWTFS'[new Date(y,m-1,dd).getDay()],on:k===d}});
+  const tot=days.reduce((n,x)=>n+x.v,0),prev=[...Array(7)].reduce((n,_,i)=>n+val(addDays(d,i-13)),0);
+  const goal=tot/7,mx=Math.max(1,goal,...days.map(x=>x.v))*1.22;
+  const fmt=v=>xp?`${Math.round(v)} XP`:fmtMin(v),short=v=>xp?Math.round(v):fmtMin(v).replace(' min','m');
+  const ch=prev?Math.round(100*(tot-prev)/prev):null,best=days.reduce((a,x)=>x.v>a.v?x:a,days[0]);
+  const chip=!tot?'':ch==null?'<span class="wkch up">New this week</span>':`<span class="wkch ${ch>=0?'up':'down'}">${ch>=0?'▲':'▼'} ${Math.abs(ch)}% on the 7 days before</span>`;
+  const x0=stSummary(st);
+  return `<div class="wkhd"><div class="wksum"><b>${fmt(tot)}</b><small>in the last 7 days</small>${chip}</div>
+  <div class="wkseg" role="group" aria-label="Show"><button data-wkm="min" class="${xp?'':'on'}" aria-pressed="${!xp}">Minutes</button><button data-wkm="xp" class="${xp?'on':''}" aria-pressed="${xp}">XP</button></div></div>
+  <div class="wkbars" role="img" aria-label="${days.map(x=>x.l+' '+fmt(x.v)).join(', ')}">${goal?`<div class="wkgoal" style="bottom:${(100*goal/mx).toFixed(1)}%"><span>Average ${xp?Math.round(goal)+' XP':fmtMin(goal)} a day</span></div>`:''}
+  ${days.map(x=>{const h=x.v?Math.max(5,100*x.v/mx):0;return `<div class="wkcol${x.on?' on':''}${goal&&x.v>=goal?' hit':''}" style="--h:${h.toFixed(1)}%">${x.v?`<small>${short(x.v)}</small><i></i>`:'<em></em>'}</div>`}).join('')}</div>
+  <div class="wkdays">${days.map(x=>`<span class="${x.on?'on':''}">${x.on?'Today':x.l}</span>`).join('')}</div>
+  <p class="mstoday">${best.v?`Best day: <b>${best.on?'today':fmtDay(best.k).split(' ')[0].replace(/,$/,'')}</b>, ${fmt(best.v)}`:xp?'No XP yet this week. A short lesson counts.':'Nothing yet this week. A short lesson counts.'}</p>`}
+function bindWeekChart(){document.querySelectorAll('[data-wkm]').forEach(b=>b.onclick=()=>{WKM=b.dataset.wkm;const el=$('#wkchart');if(el){el.innerHTML=weekChart();bindWeekChart()}})}
 function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums(),lg=myLeague();
   const lv=Math.floor(Math.sqrt(S.xp/40))+1,lo=40*(lv-1)**2,hi=40*lv**2,lp=Math.max(0,Math.min(1,(S.xp-lo)/Math.max(1,hi-lo))),C=2*Math.PI*44;
   const days=[...Array(7)].map((_,i)=>{const k=addDays(d,i-6),[y,m,dd]=k.split('-').map(Number);return{m:stDay(st,k),l:'SMTWTFS'[new Date(y,m-1,dd).getDay()],on:k===d}});
@@ -837,7 +870,7 @@ function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums()
     <div class="mt t3"><i>⚡</i><b>${wn.xp}</b><span>XP earned</span></div>
     <div class="mt t4"><i>📅</i><b>${wn.days}/7</b><span>days active</span></div>
   </div>
-  <h2>Last 7 days</h2><div class="panel msbars">${bars(days)}<p class="mstoday">${x.day?(x.bd.d===d&&x.bd.m>0?'Today is your best day yet!':`Today: ${fmtMin(x.day)}`):'Nothing yet today. A short lesson counts.'}</p></div>
+  <h2>Last 7 days</h2><div class="panel wkpanel" id="wkchart">${weekChart()}</div>
   <h2>Activity</h2><div class="panel"><div class="hmwrap"><div class="hmd"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div><div class="hmap">${cells.join('')}</div></div>
     <div class="hmkey"><span>Less</span><i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>More</span></div></div>
   <h2>Totals</h2>
@@ -851,7 +884,7 @@ function renderMyStats(){const d=today(),x=stSummary(S.st),st=S.st,wn=weekNums()
   <div class="panel fxset"><label><input type="checkbox" id="fxsnd"${FX.snd?' checked':''}> Sound effects</label><label><input type="checkbox" id="fxvib"${FX.vib?' checked':''}> Vibrate on answers (phones)</label><p class="help">Saved on this device.</p></div>
   <div style="height:30px"></div>`;
   $('#mystats .msnick').textContent=PROFILE&&PROFILE.nickname||'You';
-  show('mystats');$('#msback').onclick=goHome;$('#msshare').onclick=shareRecap;
+  show('mystats');bindWeekChart();$('#msback').onclick=goHome;$('#msshare').onclick=shareRecap;
   $('#fxsnd').onchange=e=>{FX.snd=e.target.checked?1:0;fxSave();if(FX.snd)SFX.ok()};$('#fxvib').onchange=e=>{FX.vib=e.target.checked?1:0;fxSave();if(FX.vib)buzz(30)};
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-mystats]'))renderMyStats()});
