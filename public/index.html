@@ -1557,7 +1557,6 @@ function renderHome(){
   ${quoteCard()}
   ${studyCard()}
   ${questCard()}
-  <button class="btn ghost wide" data-plan="1" style="margin:12px 14px">My study plan and reminders</button>
   ${planSubs().some(s=>cWhy(s)==='school'&&!ownEx(s)&&schDate()&&schDate()<=d)?`<div class="rev"><p><b>Your school exam date has passed.</b> Set the date of your next one and pick the topics for next ${PER()}.</p><button class="btn sun" data-reg="1">Next ${PER()}</button></div>`:''}
   ${(()=>{const u=updList();if(!u.length)return '';return `<details class="rev updcard"><summary><p><b>Updated lessons</b> · ${u.length} level${u.length>1?'s':''} changed</p><span class="qmore" aria-hidden="true">›</span></summary><p class="help" style="margin:8px 0">Levels you've studied have new or corrected facts or questions. Tap one to study just what changed (or redo the whole level from its course page).</p><div class="updl">${u.slice(0,4).map(([t,L,c])=>`<button class="btn sun" data-updc="${t.id}|${L}">${esc(t.title)} · Level ${L}<small>${lvChangeText(c)}</small></button>`).join('')}${u.length>4?`<p class="help" style="margin:0">and ${u.length-4} more on your course pages</p>`:''}</div></details>`})()}
   ${installCard()}
@@ -1567,6 +1566,7 @@ function renderHome(){
   ${playCard()}
   <h2>Your courses${PROFILE&&PROFILE.category?` <span class="flag">${esc(PROFILE.category)}</span>`:''}</h2>${subjHtml?`<div class="tgrid">${subjHtml}</div>`:'<p class="sync" style="margin:0 18px 10px">No courses registered yet.</p>'}
   <button class="btn ghost wide" data-reg="1">Register or drop courses</button>
+  <button class="btn ghost wide" data-plan="1" style="margin-top:10px">My study plan and reminders</button>
   ${ADMIN?'<button class="btn ghost wide" id="adBtn">Admin: add and manage subjects</button>':''}
   </div><aside class="hside">
   <h2>Your progress</h2>
