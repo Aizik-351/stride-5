@@ -308,14 +308,19 @@ select created, status_code, content::text from net._http_response order by crea
 
 New students answer a few questions after picking a nickname, **one question per page**, with a progress bar and a back button (existing students who haven't answered see them once, the next time they open the app). They can skip them, and change their answers any time in **My study plan → How I study**.
 
-1. **Which class are you in?** SS 1, SS 2, SS 3 or **None of these** (university, polytechnic, finished secondary school, or another programme).
-2. **What are you studying for?**
+1. **Which educational institution are you in?** **Secondary** or **Tertiary** (university, polytechnic or college of education).
+2. **What class are you in?** Secondary: SS 1, SS 2, SS 3 or **None** (finished secondary school). Tertiary (**What level are you in?**): 100, 200 or 300 Level for now.
+3. Tertiary: **What faculty are you in?** Engineering, Physical and Earth Sciences, Life Sciences, Health Professions, Medical Sciences or Clinical Sciences.
+4. **What are you studying for?**
    - SS students: **My school exams**, **Only UTME or O' Level** or **Just for fun**.
-   - Others: **An exam**, **School** or **Just for fun**.
-3. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin; they don't tick anything.
-4. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
-5. SS students: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level or both (with **Only UTME or O' Level**: **Which exam?**).
-6. **Your UTME / O' Level date:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
+   - Finished secondary school: **UTME or O' Level** or **Just for fun**.
+   - Tertiary: **An exam**, **School** or **Just for fun**.
+5. **Which term are you in?** 1st, 2nd or 3rd term (SS students studying for school). Their courses' topics for that term are picked for them from the terms set in Admin; they don't tick anything.
+6. **When is your school exam?** (school) The student picks the date, or types how many weeks they have left (for example 11), since term dates differ from school to school.
+7. SS students: **Are you also preparing for UTME or O' Level?** No, UTME, O' Level or both. Studying only for UTME or O' Level: **Which exam?**
+8. **Your UTME / O' Level date:** the dates set in Admin are shown. Stride uses them, and the student doesn't type anything.
+
+Students only see the pages that apply to them (an SS 2 student studying for school and also for UTME sees 7; a tertiary student studying for fun sees 4).
 
 What the answers set:
 - **School:** daily targets cover the topics of the student's term (from the terms set in Admin) and finish them before their school exam. A course with no terms set covers all its topics. Students outside SS tick the topics they're doing this term for each course. Those topics are listed first on the course page (every topic still opens). Once the date passes, home asks them to set the next date. When a new term starts, they change their term in **My courses** (or How I study) and set the new exam date.
@@ -323,9 +328,11 @@ What the answers set:
 - **Just for fun:** no deadline and no daily targets (they can still set their own date).
 - **Game extras:** off for students studying only for an exam and on for everyone else (it can be changed in How I study).
 
-**Category picked for them.** After the questions, SS students are put in their class's category (`SS 1`, `SS1`, `SSS 1` …) if you have one. If not, a student studying only for UTME or O' Level goes into that exam's category (`UTME`, `O' Level` / `WAEC` / `NECO`, `UTME & O' Level`), otherwise a general `Senior Secondary` one if you have it. Capital letters, spaces and "&" versus "and" don't matter.
+**Category picked for them.** After the questions, tertiary students are put in their level's category (`100 Level`; also `100L`), and see that level's courses for their faculty (see *Faculties* below). SS students are put in their class's category (`SS 1`, `SS1`, `SSS 1` …) if you have one. If not, a student studying only for UTME or O' Level goes into that exam's category (`UTME`, `O' Level` / `WAEC` / `NECO`, `UTME & O' Level`), otherwise a general `Senior Secondary` one if you have it. Capital letters, spaces and "&" versus "and" don't matter.
 
-If no category matches, they pick one themselves on the next screen, as before.
+A tertiary or SS student is put in their level or class even before it has any courses, so they're ready when you add them. Until then (or if no course is for their faculty), the courses page tells them: "There are no courses for 300 Level Life Sciences yet. New courses are being added, so check back soon." Students who finished secondary school go into the category of the exam they chose. If no category matches, they pick one themselves on the next screen.
+
+**Faculties (admin).** University courses (any category that isn't SS or an exam) have **Faculties** boxes in Admin. Tick the faculties a course is for; tick none for a course every faculty takes (such as Use of English). A 100 Level Engineering student sees the 100 Level courses ticked for Engineering and those with no faculty ticked. Leaderboards stay per level. Faculties need the `facs` column, so run `supabase/schema.sql` again (it's safe to re-run); until then, saving a course with faculties ticked asks you to. Admin → Students shows each student's faculty (and SS term) once the file has been run.
 
 **Then courses, then level.** The student registers their courses. For each course, a page then asks **"How do you feel about [course]?"**:
 - **New to it** → Beginner
