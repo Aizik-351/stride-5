@@ -3687,7 +3687,9 @@ async function setCategory(c){chk(await SB.from('profiles').update({category:c})
   const keep=S.plan.subs.filter(id=>{const x=SUBS.find(s=>s.id===id);return x&&(x.cat===c||(secLike(prof())&&exCat(x.cat)))});if(keep.length!==S.plan.subs.length){S.plan.subs=keep;save()}}
 function renderReg(onb){
   const my=PROFILE.category,cats0=my&&!catList().includes(my)?[...catList(),my].sort(catSort):catList(),
-    cats=prof()&&prof().inst==='ter'?cats0.filter(c=>c===my||!(catKind(c).cls||exCat(c)||/^(senior secondary( school)?|secondary|sss)$/.test(catNorm(c)))):cats0,list=SUBS.filter(s=>s.cat===my&&s.units.length&&facOK(s)),p=prof()||{};
+    secCat=c=>!!(catKind(c).cls||exCat(c)||/^(senior secondary( school)?|secondary|sss)$/.test(catNorm(c))),
+    // tertiary students don't see the secondary categories, and secondary students don't see the tertiary ones
+    cats=prof()&&prof().inst==='ter'?cats0.filter(c=>c===my||!secCat(c)):secLike(prof())?cats0.filter(c=>c===my||secCat(c)):cats0,list=SUBS.filter(s=>s.cat===my&&s.units.length&&facOK(s)),p=prof()||{};
   const fac=p.inst==='ter'&&p.fac&&!exCat(my)?facName(p.fac):'';
   // secondary students: the UTME and O' Level courses too, the exams they prepare for first
   // the exam they prepare for: UTME and O' Level students get the combined courses only, so no subject is studied twice
