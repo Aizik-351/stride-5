@@ -343,6 +343,8 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .fbox textarea{min-height:70px;margin-bottom:12px}.fbox .linkb{display:block;margin:12px auto 0}
 .flist{margin:8px 0 0;padding-left:20px}.flist li{margin:0 0 4px}.flist small{color:var(--mute)}
 .qflag{float:right;font-size:14px}
+.aidb{display:inline-flex;align-items:center;gap:8px;background:var(--sel);color:var(--blue2);border:0;border-radius:999px;font:700 14px/1 Nunito,sans-serif;padding:9px 12px 9px 14px;cursor:pointer}.aidb i{font-style:normal;background:var(--blue2);color:var(--card);border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px}
+.aids{display:grid;gap:8px;margin:6px 0 10px}.aid{display:block;text-align:left;width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer;font:inherit}.aid b{display:block;font:600 16px/1.3 Fredoka,sans-serif}.aid small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.aidn{cursor:default}.aidn span{display:flex;gap:8px;margin-top:8px}.aidn .chip{min-height:36px}.aidbox .linkb{display:block;margin:0 auto}
 .xnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-size:14px;color:var(--mute)}.xnl .linkb{font-size:14px;padding:4px 0;min-height:0}
 #xn .subhead h1{font-size:20px}
 .xcard{background:var(--card);border:2px solid var(--line);border-radius:20px;margin:0 14px 14px;padding:18px 0 6px}
@@ -1533,7 +1535,7 @@ function shortcut(){const m=/[?&]go=(study|review|plan)\b/.exec(location.search)
 
 function tcard(t){const p=P(t.id),lv=Math.min(p.lvl,maxL(t)),tot=totalFacts(t),ln=learned(t),calc=t.unit&&t.unit.calc;
   if(t.unit&&!t.sub.builtin){const s=t.sub,u=t.unit,n=uSess(u),pr=uProg(s,u),dn=Math.floor(pr+1e-9),part=Math.round((pr-dn)*100);
-    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions done${part>0?` · ${part}% into the next`:''} · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${pastLink(t)}${preLink(t)}${xnLinks(t)}${fxLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
+    return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${quizPassed(t.id)?`Mastered · quiz best ${S.quiz[t.id].best}%`:quizReady(t)?'All sessions done · Topic quiz ready':n===0?`Extra topic, not in daily targets · Level ${lv} of 3`:dn>=n?`All ${n} sessions done · Level ${lv} of 3`:`${dn} of ${n} sessions · Level ${lv}`}</small><span class="prog"><i style="width:${n?Math.round(100*Math.min(1,pr/n)):Math.round(100*Math.min(1,ln/Math.max(1,tot)))}%"></i></span>${aidsLink(t)}${updLinks(t)}</span>${CHEV}</div>`}
   return `<div class="tcard" role="button" tabindex="0" data-t="${t.id}"><span class="badge" style="background:${t.color}">${initial(t.title)}</span><span><b>${esc(t.title)}${calc?'<span class="flag">Calculations</span>':''}</b><small>${mastered(t)?'Mastered · practise to keep it fresh':`Level ${lv} of ${maxL(t)} · ${ln} of ${tot} learned`}</small><span class="prog"><i style="width:${Math.round(100*Math.min(1,ln/tot))}%"></i></span>${pastLink(t)}</span>${t.custom&&!t.sub?`<button class="del" data-del="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`:CHEV}</div>`}
 function subjStats(s){const ts=s.units.map(u=>unitT(s,u));const ln=ts.reduce((n,t)=>n+learned(t),0),tot=ts.reduce((n,t)=>n+totalFacts(t),0);return{ln,tot:Math.max(tot,1)}}
 function paceRows(){const rows=[['easy','Easy questions'],['medium','Medium questions'],['hard','Hard questions']].map(([d,l])=>{const [sum,n]=S.tm[TMK[d]]||[0,0];if(!n)return`<div class="prow none"><b>${l}</b><p>No answers yet. Limit: ${tlim(d)}s per question.</p></div>`;const avg=sum/n,[c,m]=pace(avg,d);return`<div class="prow ${c}"><b>${l}: ${fmtS(avg)} average</b> <small>(limit ${tlim(d)}s, ${n} answered)</small><p>${m}</p></div>`});return rows.join('')}
@@ -1591,6 +1593,7 @@ function listClicks(root){
     if(del){e.stopPropagation();if(!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Remove?';return}S.custom=S.custom.filter(t=>t.id!==del.dataset.del);delete S.tp[del.dataset.del];save();renderHome();return}
     if(e.target.closest('[data-plan]')){renderPlan();return}
     if(e.target.closest('[data-reg]')){renderReg(false);return}
+    const ai=e.target.closest('[data-aids]');if(ai){e.stopPropagation();const t=byId(ai.dataset.aids);if(t)openAids(t,root);return}
     const pl=e.target.closest('[data-past]');if(pl){e.stopPropagation();const t=byId(pl.dataset.past);if(t)redoGo(t,()=>askPast(t));return}
     const pr=e.target.closest('[data-pre]');if(pr){e.stopPropagation();const t=byId(pr.dataset.pre);if(t)openPrereq(t,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
     const xn=e.target.closest('[data-xn]');if(xn){e.stopPropagation();const [id,L]=xn.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome});return}
@@ -2902,6 +2905,22 @@ async function downloadNotes(t,L){const md=NOTES[xnKey(t,L)];if(!md)return;loadi
     let pdf;try{await pdfMath(el);pdf=await pdfMake(el,logo,`Extra notes: ${t.title} · Level ${L}`,['tr','li','img','figure','h2','h3','h4','blockquote','pre','mjx-container[display="true"]'])}finally{wrap.remove()}
     pdf.save(pdfFile(`Stride notes - ${t.sub?t.sub.title+' - ':''}${t.title} - Level ${L}`));loading(false);toast('Notes downloaded.')}
   catch(e){loading(false);pdfErr(e)}}
+// A topic card's extras (past lessons, refresher, extra notes, formulas) sit behind one button, opened as a list
+function aidsList(t){const xs=[];if(pastLink(t))xs.push(`<button class="aid" data-past="${t.id}"><b>Past lessons</b><small>Go over a lesson you've done</small></button>`);
+  if(preLink(t))xs.push(`<button class="aid" data-pre="${t.id}"><b>What you need first</b><small>A quick refresher of what this topic builds on</small></button>`);
+  const ls=t.unit&&!t.sub.builtin?[1,2,3].filter(L=>NOTES[xnKey(t,L)]):[];if(ls.length)xs.push(`<div class="aid aidn"><b>Extra notes</b><small>Optional reading for each level</small><span>${ls.map(L=>`<button class="chip" data-xn="${t.id}|${L}">Level ${L}</button>`).join('')}</span></div>`);
+  if(fxLink(t))xs.push(`<button class="aid" data-fx="${t.id}"><b>Formulas (PDF)</b><small>Every formula in this topic, to download</small></button>`);return xs}
+function aidsLink(t){const n=aidsList(t).length;return n?`<span class="xnl"><button class="aidb" data-aids="${t.id}" aria-label="Notes and extras for ${esc(t.title)}">Notes and extras<i>${n}</i></button></span>`:''}
+function openAids(t,root){const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','aidh');
+  m.innerHTML=`<div class="mbox pop aidbox"><h3 id="aidh">${esc(t.title)}</h3><div class="aids">${aidsList(t).join('')}</div><button class="linkb" id="aidx">Close</button></div>`;
+  const close=()=>{m.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};
+  m.addEventListener('click',e=>{if(e.target===m||e.target.id==='aidx')return close();const b=e.target.closest('[data-past],[data-pre],[data-xn],[data-fx]');if(!b)return;close();aidGo(b,root)});
+  document.addEventListener('keydown',k);document.body.appendChild(m);const f=m.querySelector('.aid,button');if(f)f.focus()}
+function aidGo(el,root){const back=t=>root&&root.id==='subj'&&t.sub?()=>renderSubj(t.sub.id):goHome;
+  if(el.dataset.past){const t=byId(el.dataset.past);if(t)redoGo(t,()=>askPast(t))}
+  else if(el.dataset.pre){const t=byId(el.dataset.pre);if(t)openPrereq(t,{next:back(t)})}
+  else if(el.dataset.xn){const [id,L]=el.dataset.xn.split('|'),t=byId(id);if(t)openNotes(t,+L,{next:back(t)})}
+  else if(el.dataset.fx){const t=byId(el.dataset.fx);if(t&&t.sub)downloadFormulas(t.sub,[t])}}
 function fxLink(t){return fxHas(t)?`<span class="xnl"><button class="linkb" data-fx="${t.id}" aria-label="Download the formulas for ${esc(t.title)} as a PDF">Formulas (PDF)</button></span>`:''}
 function preLink(t){return t.unit&&!t.sub.builtin&&t.unit.prereq?`<span class="xnl"><button class="linkb" data-pre="${t.id}" aria-label="What you need first for ${esc(t.title)}">What you need first</button></span>`:''}
 // A topic's refresher ("prereq"): shown before its first lesson (auto) and from the topic card.
