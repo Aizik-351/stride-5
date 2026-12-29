@@ -825,7 +825,7 @@ function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem=
   // for today's evening reminders: what skipping costs and the streak at risk
   if(out[k0]){const c=skipCost(),sr=streakRisk();if(c)out[k0].sk={l:c.l,f:c.from,t:c.to};if(sr)out[k0].sr=sr}
   return out}
-function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
+function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=23*60?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (11 pm)
 function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=tUnits(r.s).find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
   for(const s of planSubs()){const u=tUnits(s).find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6)||s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
 function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&R.lt)R.tm[prev.t.id]=(R.tm[prev.t.id]||0)+Math.min(now-R.lt,prev.q&&prev.q.k==='th'?1200000:180000);R.lt=now;R.pi=R.i}

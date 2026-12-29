@@ -1,7 +1,7 @@
 // Sends escalating daily reminders. Supabase calls this every 15 minutes (see supabase/reminders.sql).
 // For each student with reminders on, it checks today's target in their own time zone. Up to 5 reminders a day,
 // each more urgent than the last (see stageTimes):
-//   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 10:30 pm).
+//   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 11 pm).
 //   If the student set a study time, the reminder for that part of the day comes at their study time instead.
 // The day's first notification also carries the quote of the day (public/quotes.js, the same one the app shows).
 // On a day with nothing to remind about (not a study day, or the target already met), the quote comes on its own
@@ -32,7 +32,7 @@ const STAGES = 5;
 // The local time (minutes after midnight) each reminder is due from. study: the student's study time, or null.
 // Morning is before noon, afternoon before 5 pm, evening before 8 pm, night after that.
 function stageTimes(study) {
-  const t = [8 * 60, 13 * 60, 18 * 60, 21 * 60, 22 * 60 + 30];
+  const t = [8 * 60, 13 * 60, 18 * 60, 21 * 60, 23 * 60];
   if (study != null) {
     const i = study < 12 * 60 ? 0 : study < 17 * 60 ? 1 : study < 20 * 60 ? 2 : 3;
     t[i] = study;
