@@ -1,7 +1,7 @@
 // Sends escalating daily reminders. Supabase calls this every 15 minutes (see supabase/reminders.sql).
 // For each student with reminders on, it checks today's target in their own time zone. Up to 5 reminders a day,
 // each more urgent than the last (see stageTimes):
-//   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 10:30 pm).
+//   1 morning (8 am), 2 afternoon (1 pm), 3 evening (6 pm), 4 and 5 night (9 pm, then the last call at 11 pm).
 //   If the student set a study time, the reminder for that part of the day comes at their study time instead.
 // The day's first notification also carries the quote of the day (public/quotes.js, the same one the app shows).
 // On a day with nothing to remind about (not a study day, or the target already met), the quote comes on its own
@@ -32,7 +32,7 @@ const STAGES = 5;
 // The local time (minutes after midnight) each reminder is due from. study: the student's study time, or null.
 // Morning is before noon, afternoon before 5 pm, evening before 8 pm, night after that.
 function stageTimes(study) {
-  const t = [8 * 60, 13 * 60, 18 * 60, 21 * 60, 22 * 60 + 30];
+  const t = [8 * 60, 13 * 60, 18 * 60, 21 * 60, 23 * 60];
   if (study != null) {
     const i = study < 12 * 60 ? 0 : study < 17 * 60 ? 1 : study < 20 * 60 ? 2 : 3;
     t[i] = study;
@@ -41,16 +41,25 @@ function stageTimes(study) {
   return t.map((m) => Math.min(m, 23 * 60 + 30));
 }
 const ses = (n) => `${n} session${n === 1 ? '' : 's'}`;
-function message(stage, pct, left, target, mins) {
+// The cost of skipping and the streak at risk, from today's schedule entry (sent by the app)
+function stakes(entry) {
+  const sk = entry && entry.sk, sr = entry && Number(entry.sr) > 0 ? Number(entry.sr) : 0, out = [];
+  if (sk && Number(sk.t) > Number(sk.f)) out.push(`Skip it and ${String(sk.l || 'tomorrow').slice(0, 20)}'s target goes up from ${Number(sk.f)} to ${ses(Number(sk.t))}.`);
+  if (sr) out.push(`Your ${sr}-day streak ends at midnight if you don't study.`);
+  return out.join(' ');
+}
+
+function message(stage, pct, left, target, mins, entry) {
+  const st = stakes(entry), mn = mins && target ? Math.round((mins * left) / target) : 0;
   if (stage === 1) return pct > 0
     ? { title: 'Good start', body: `You're already ${pct}% through today's target. ${ses(left)} to go.` }
     : { title: 'Good morning', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. An early start makes the day easier.` };
   if (stage === 2) return pct > 0
     ? { title: 'Keep going', body: `You're ${pct}% through today's study target. ${ses(left)} to go.` }
     : { title: 'Time to study', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. Start your first one this afternoon.` };
-  if (stage === 3) return { title: `Only ${pct}% of today's target done`, body: `The evening is here and you still have ${ses(left)} to do to stay on track for your exam.` };
-  if (stage === 4) return { title: `Don't fall behind: ${pct}% done`, body: `${ses(left)} left today. Every session you skip makes tomorrow's target bigger.` };
-  return { title: `Last call: ${pct}% of today's target`, body: "The day is almost over. Even one session now keeps you closer to your goal." };
+  if (stage === 3) return { title: `${ses(left)} left today${mn ? ` (about ${mn} min)` : ''}`, body: `Only ${pct}% of today's target is done. ${st || 'Start one now to stay on track for your exam.'}` };
+  if (stage === 4) return { title: `Don't fall behind: ${ses(left)} left`, body: st || `Every session you skip makes tomorrow's target bigger.` };
+  return { title: `Last chance today: ${ses(left)} left`, body: st ? `${st} Even one session now helps.` : 'The day is almost over. Even one session now keeps you closer to your goal.' };
 }
 
 // The countdown to the nearest exam, from the day's schedule ("x": [{ n: course, d: days }], sent by the app).
@@ -110,6 +119,17 @@ function why(err) {
 }
 const device = (endpoint) => /fcm\.googleapis|android\.googleapis/.test(endpoint) ? 'Chrome or Android' : /push\.apple\.com/.test(endpoint) ? 'iPhone, iPad or Mac (Safari)' : /mozilla|push\.services/.test(endpoint) ? 'Firefox' : /notify\.windows/.test(endpoint) ? 'Edge on Windows' : 'Browser';
 
+// One device (endpoint) can be saved for several accounts when they take turns signing in on it. Only the account
+// that signed in there most recently (the newest created_at, refreshed on every start) gets reminders on it; the
+// older rows are removed.
+async function ownersOnly(subs) {
+  const best = new Map();
+  for (const s of subs || []) { const b = best.get(s.endpoint); if (!b || String(s.created_at || '') > String(b.created_at || '')) best.set(s.endpoint, s); }
+  const stale = (subs || []).filter((s) => best.get(s.endpoint) !== s);
+  for (const s of stale) await admin.from('push_subs').delete().eq('user_id', s.user_id).eq('endpoint', s.endpoint);
+  return (subs || []).filter((s) => best.get(s.endpoint) === s);
+}
+
 async function sendTest(req, res) {
   const who = await requireUser(req, res);
   if (!who) return;
@@ -117,7 +137,7 @@ async function sendTest(req, res) {
   if (!process.env.CRON_SECRET) problems.push('CRON_SECRET is not set in Vercel, so the timer in Supabase can\'t run the daily reminders.');
   const uid = who.user.id;
   const [{ data: subs }, { data: p }] = await Promise.all([
-    admin.from('push_subs').select('endpoint,sub').eq('user_id', uid),
+    admin.from('push_subs').select('user_id,endpoint,sub,created_at').eq('user_id', uid),
     admin.from('profiles').select('tz,sched,today').eq('id', uid).maybeSingle(),
   ]);
   // Today's plan, as the daily reminders see it
@@ -129,6 +149,12 @@ async function sendTest(req, res) {
   else {
     const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
     plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.${examLine(entry) ? ' ' + examLine(entry) : ''}` };
+  }
+  // drop devices another account has signed in on since (they get that account's reminders now)
+  if (subs && subs.length) {
+    const { data: all } = await admin.from('push_subs').select('user_id,endpoint,created_at').in('endpoint', subs.map((s) => s.endpoint));
+    const mine = new Set((await ownersOnly(all)).filter((s) => s.user_id === uid).map((s) => s.endpoint));
+    for (let i = subs.length - 1; i >= 0; i--) if (!mine.has(subs[i].endpoint)) subs.splice(i, 1);
   }
   const out = [];
   if (!problems.length) {
@@ -154,8 +180,9 @@ export default async function handler(req, res) {
   const problems = setup();
   if (problems.length) return res.status(500).json({ code: 'not_configured', problems });
 
-  const { data: subs, error } = await admin.from('push_subs').select('user_id,endpoint,sub');
+  const { data: all, error } = await admin.from('push_subs').select('user_id,endpoint,sub,created_at');
   if (error) return res.status(500).json({ code: 'db', why: error.message });
+  const subs = await ownersOnly(all);
   const byUser = new Map();
   for (const s of subs || []) (byUser.get(s.user_id) || byUser.set(s.user_id, []).get(s.user_id)).push(s);
   const ids = [...byUser.keys()];
@@ -193,7 +220,7 @@ export default async function handler(req, res) {
       if (!stage || sentStage >= stage) continue;
       const pct = Math.floor((100 * done) / entry.m);
       const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
-      const msg = message(stage, pct, left, entry.m, entry.mins), ex = examLine(entry);
+      const msg = message(stage, pct, left, entry.m, entry.mins, entry), ex = examLine(entry);
       if (ex) msg.body += ' ' + ex;
       if (!sentStage) msg.body += '\n\n' + quoteFor(now.d);   // the day's first reminder brings the quote
       payload = JSON.stringify({ ...msg, stage, last: stage === STAGES, tag: 'stride-daily', badge: left });
