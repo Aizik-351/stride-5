@@ -103,7 +103,17 @@ input.ans{background:var(--card);font-size:19px}
 .htgt summary span{display:inline-block;width:10px;text-align:center;transition:transform .2s}.htgt[open] summary span{transform:rotate(90deg)}
 .htgt .tgs{color:#fff}.htgt .tgs em{color:rgba(255,255,255,.85)}.htgt .tgs.done em{color:#b9ffd9}.htgt .tgs .tgb{background:rgba(255,255,255,.25)}.htgt .tgs .tgb i{background:var(--sun)}
 .htgt>p{margin:6px 0 0;font-size:13.5px;opacity:.9}
-.hnudge.urg{display:grid;gap:3px;background:#e5484d;color:#fff;padding:9px 12px;border-radius:12px;font-weight:700}.hnudge.urg b{font-size:15px}.hnudge.urg span{font-weight:600;font-size:13.5px}.hnudge.last{background:#b4232a;animation:hpulse 2s ease-in-out 2}@keyframes hpulse{50%{transform:scale(1.02)}}@media (prefers-reduced-motion:reduce){.hnudge.last{animation:none}}
+.hnudge.urg{color:#fff;font-weight:700}.hnudge.urg b{font-size:15px;display:block}.hnudge.urg .altx>span{display:block;font-weight:600;font-size:13.5px;margin-top:3px}
+.hnudge.alarm{grid-column:1/-1;margin:0!important;position:relative;overflow:hidden;display:grid!important;grid-template-columns:auto 1fr;gap:10px;align-items:center;background:linear-gradient(135deg,#ff5a5f,#d9232e)!important;border:2px solid #ffc2c4;border-radius:14px!important;padding:10px 12px!important;animation:alglow 1.6s ease-out infinite}
+@keyframes alglow{0%{box-shadow:0 0 0 0 rgba(255,90,95,.8)}70%{box-shadow:0 0 0 14px rgba(255,90,95,0)}100%{box-shadow:0 0 0 0 rgba(255,90,95,0)}}
+.alic{align-self:start;padding-top:2px}.alic svg{width:44px;height:44px;display:block;transform-origin:50% 55%;animation:alring 2.4s ease-in-out infinite}
+@keyframes alring{0%,45%,100%{transform:rotate(0)}5%,15%,25%,35%{transform:rotate(-15deg)}10%,20%,30%,40%{transform:rotate(15deg)}}
+.alcd{display:inline-block!important;margin-top:6px!important;background:rgba(0,0,0,.25);border-radius:99px;padding:2px 10px;font-size:13px!important}.alcd time{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:.02em}
+.hnudge.alarm.last{background:linear-gradient(135deg,#ff2a2a,#8f0d16)!important;border-color:#ffd24a;padding-top:16px!important;animation:alglow .9s ease-out infinite,alflash .9s steps(1) infinite}
+.hnudge.alarm.last::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,#ffd24a 0 10px,#1b1e4b 10px 20px);background-size:28px 6px;animation:alstripe .6s linear infinite}
+.hnudge.alarm.last .alic svg{animation-duration:1.2s}
+@keyframes alstripe{to{background-position:28px 0}}@keyframes alflash{50%{border-color:#fff}}
+@media (prefers-reduced-motion:reduce){.hnudge.alarm,.hnudge.alarm.last,.hnudge.alarm.last::before,.alic svg{animation:none!important}}
 .hnudge{margin:10px 0 0!important;font-weight:800;font-size:14px;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:10px;opacity:1!important}
 details.updcard{display:block}.updcard summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.updcard summary::-webkit-details-marker{display:none}.updcard summary p{margin:0}.updcard summary b{color:var(--ink)}
 .qmore{font-size:20px;color:var(--mute);transition:transform .2s}.updcard[open] .qmore{transform:rotate(90deg)}
@@ -832,6 +842,11 @@ function accrue(){if(!R)return;const now=Date.now(),prev=R.steps[R.pi];if(prev&&
 function credit(){if(!R)return false;const k=today();if(!S.day||S.day.d!==k)S.day={d:k,u:{},sp0:{}};
   let addM=0;Object.entries(R.tm||{}).forEach(([tid,ms])=>{const m=Math.round(ms/6000)/10;if(m<=0)return;addM+=m;S.um[tid]=Math.round(((S.um[tid]||0)+m)*10)/10;S.day.u[tid]=Math.round(((S.day.u[tid]||0)+m)*10)/10});R.tm={};logStudy(k,addM);
   const tp=todayPlan();if(tp.tm&&tp.pct>=1&&!S.tmet[k]){S.tmet[k]=1;S.tdays=(S.tdays||0)+1;Object.keys(S.tmet).forEach(x=>{if(x<addDays(k,-120))delete S.tmet[x]});return true}return false}
+// The evening alarm on the home page: a ringing clock and a live countdown to midnight
+const ALARM_SVG='<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13a7 7 0 0 1 10-6M40 13a7 7 0 0 0-10-6" /><circle cx="24" cy="27" r="14" fill="rgba(255,255,255,.18)"/><path d="M24 19v8l5 4M14 41l3-4M34 41l-3-4"/></svg>';
+const dayLeft=()=>{const n=new Date(),e=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((e-n)/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
+let ALARM_T=null;
+function alarmTick(){clearInterval(ALARM_T);if(!document.querySelector('[data-cd]'))return;ALARM_T=setInterval(()=>{const els=document.querySelectorAll('[data-cd]');if(!els.length){clearInterval(ALARM_T);return}const t=dayLeft();els.forEach(e=>e.textContent=t)},1000)}
 // Today's target inside the blue top card: "Today's plan" opens each course's sessions for today and a nudge
 function targetBanner(tp){
   if(!tp.tm)return '';const pc=Math.round(tp.pct*100);
@@ -839,10 +854,13 @@ function targetBanner(tp){
     return `<li><button class="tgs${ok?' done':''}" data-s="${r.s.id}"><span class="dot" style="background:${r.s.color}" aria-hidden="true"></span><b>${esc(r.s.title)}</b><em>${ok?'✓ ':''}${d} of ${r.tgt} session${r.tgt===1?'':'s'}</em><span class="tgb" aria-hidden="true"><i style="width:${Math.round(100*Math.min(1,r.done/r.tgt))}%"></i></span></button></li>`}).join('')}</ul>`;
   const st=dayStage(),sl=`${tp.left} session${tp.left===1?'':'s'}`;
   const p=tp.pct>=1?'You\'re on track for your exams. Extra sessions put you ahead.':st===1?`${sl} to go today. Each session is a set of facts and questions to get right, usually about ${Math.round(tp.mins/Math.max(1,tp.tm))} minutes.`:st===2?`The day is slipping away and you still have ${sl} to do. Start one now to stay on track.`:`Last call: the day is almost over and you're behind. Even one session now keeps you closer to your exam goal.`;
-  const c=st>1?skipCost():null,sr=st>1?streakRisk():0,mn=Math.round(tp.left*tp.mins/Math.max(1,tp.tm));
-  const nudge=tp.pct<1&&st>1?`<div class="hnudge urg${st===3?' last':''}" role="status"><b>${st===2?`${sl} left today (about ${mn} min)`:`Last chance today: ${sl} left`}</b>${c?`<span>${esc(skipTxt(c))}</span>`:''}${sr?`<span>Your ${sr}-day streak ends at midnight if you don't study.</span>`:''}${!c&&!sr?`<span>Only ${pc}% done. Start a session now to stay on track.</span>`:''}</div>`:'';
-  return `${nudge}<details class="htgt"><summary><u>Today's plan</u><span aria-hidden="true">›</span></summary>${list}<p>${p}</p></details>`;
+  return `<details class="htgt"><summary><u>Today's plan</u><span aria-hidden="true">›</span></summary>${list}<p>${p}</p></details>`;
 }
+// The evening alarm across the blue top card (from 6 pm, and louder from 11 pm) while today's target isn't done
+function alarmBox(tp){const st=dayStage(),pc=Math.round(tp.pct*100),sl=`${tp.left} session${tp.left===1?'':'s'}`;
+  const c=st>1?skipCost():null,sr=st>1?streakRisk():0,mn=Math.round(tp.left*tp.mins/Math.max(1,tp.tm));
+  const nudge=tp.pct<1&&st>1?`<div class="hnudge urg alarm${st===3?' last':''}" role="status"><span class="alic" aria-hidden="true">${ALARM_SVG}</span><div class="altx"><b>${st===2?`${sl} left today (about ${mn} min)`:`Last chance today: ${sl} left`}</b>${c?`<span>${esc(skipTxt(c))}</span>`:''}${sr?`<span>Your ${sr}-day streak ends at midnight if you don't study.</span>`:''}${!c&&!sr?`<span>Only ${pc}% done. Start a session now to stay on track.</span>`:''}<span class="alcd">Today ends in <time data-cd>${dayLeft()}</time></span></div></div>`:'';
+  if(nudge)setTimeout(alarmTick,0);return nudge}
 
 
 /* ---------- study time: today, week, month, all time, best day and best week ---------- */
@@ -1578,6 +1596,7 @@ function renderHome(){
   <section class="hero">
     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="50"/><circle class="val" cx="60" cy="60" r="50" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-pct)}"/></svg><div class="rtxt"><b>${usePlan?Math.round(tp.pct*100)+'%':xpT}</b><span>${usePlan?'of today\'s target':'of '+g+' XP'}</span></div></div>
     <div><h1>${cur?title:'Register your courses to start'}</h1><p>${cur?`Next up: ${esc(cur.title)}`:'Pick your category and the courses you\'re taking.'}</p><button class="btn sun" id="go">${!cur?'Register courses':S.n?'Continue':'Start learning'}</button>${targetBanner(tp)}</div>
+    ${usePlan?alarmBox(tp):''}
     <div class="week">${week}</div>
   </section>
   ${quoteCard()}
