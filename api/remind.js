@@ -41,16 +41,25 @@ function stageTimes(study) {
   return t.map((m) => Math.min(m, 23 * 60 + 30));
 }
 const ses = (n) => `${n} session${n === 1 ? '' : 's'}`;
-function message(stage, pct, left, target, mins) {
+// The cost of skipping and the streak at risk, from today's schedule entry (sent by the app)
+function stakes(entry) {
+  const sk = entry && entry.sk, sr = entry && Number(entry.sr) > 0 ? Number(entry.sr) : 0, out = [];
+  if (sk && Number(sk.t) > Number(sk.f)) out.push(`Skip it and ${String(sk.l || 'tomorrow').slice(0, 20)}'s target goes up from ${Number(sk.f)} to ${ses(Number(sk.t))}.`);
+  if (sr) out.push(`Your ${sr}-day streak ends at midnight if you don't study.`);
+  return out.join(' ');
+}
+
+function message(stage, pct, left, target, mins, entry) {
+  const st = stakes(entry), mn = mins && target ? Math.round((mins * left) / target) : 0;
   if (stage === 1) return pct > 0
     ? { title: 'Good start', body: `You're already ${pct}% through today's target. ${ses(left)} to go.` }
     : { title: 'Good morning', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. An early start makes the day easier.` };
   if (stage === 2) return pct > 0
     ? { title: 'Keep going', body: `You're ${pct}% through today's study target. ${ses(left)} to go.` }
     : { title: 'Time to study', body: `Today's target is ${ses(target)}${mins ? `, about ${mins} minutes` : ''}. Start your first one this afternoon.` };
-  if (stage === 3) return { title: `Only ${pct}% of today's target done`, body: `The evening is here and you still have ${ses(left)} to do to stay on track for your exam.` };
-  if (stage === 4) return { title: `Don't fall behind: ${pct}% done`, body: `${ses(left)} left today. Every session you skip makes tomorrow's target bigger.` };
-  return { title: `Last call: ${pct}% of today's target`, body: "The day is almost over. Even one session now keeps you closer to your goal." };
+  if (stage === 3) return { title: `${ses(left)} left today${mn ? ` (about ${mn} min)` : ''}`, body: `Only ${pct}% of today's target is done. ${st || 'Start one now to stay on track for your exam.'}` };
+  if (stage === 4) return { title: `Don't fall behind: ${ses(left)} left`, body: st || `Every session you skip makes tomorrow's target bigger.` };
+  return { title: `Last chance today: ${ses(left)} left`, body: st ? `${st} Even one session now helps.` : 'The day is almost over. Even one session now keeps you closer to your goal.' };
 }
 
 // The countdown to the nearest exam, from the day's schedule ("x": [{ n: course, d: days }], sent by the app).
@@ -211,7 +220,7 @@ export default async function handler(req, res) {
       if (!stage || sentStage >= stage) continue;
       const pct = Math.floor((100 * done) / entry.m);
       const left = Math.max(1, Math.ceil(entry.m - done - 1e-6));
-      const msg = message(stage, pct, left, entry.m, entry.mins), ex = examLine(entry);
+      const msg = message(stage, pct, left, entry.m, entry.mins, entry), ex = examLine(entry);
       if (ex) msg.body += ' ' + ex;
       if (!sentStage) msg.body += '\n\n' + quoteFor(now.d);   // the day's first reminder brings the quote
       payload = JSON.stringify({ ...msg, stage, last: stage === STAGES, tag: 'stride-daily', badge: left });

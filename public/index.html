@@ -103,6 +103,7 @@ input.ans{background:var(--card);font-size:19px}
 .htgt summary span{display:inline-block;width:10px;text-align:center;transition:transform .2s}.htgt[open] summary span{transform:rotate(90deg)}
 .htgt .tgs{color:#fff}.htgt .tgs em{color:rgba(255,255,255,.85)}.htgt .tgs.done em{color:#b9ffd9}.htgt .tgs .tgb{background:rgba(255,255,255,.25)}.htgt .tgs .tgb i{background:var(--sun)}
 .htgt>p{margin:6px 0 0;font-size:13.5px;opacity:.9}
+.hnudge.urg{display:grid;gap:3px;background:#e5484d;color:#fff;padding:9px 12px;border-radius:12px;font-weight:700}.hnudge.urg b{font-size:15px}.hnudge.urg span{font-weight:600;font-size:13.5px}.hnudge.last{background:#b4232a;animation:hpulse 2s ease-in-out 2}@keyframes hpulse{50%{transform:scale(1.02)}}@media (prefers-reduced-motion:reduce){.hnudge.last{animation:none}}
 .hnudge{margin:10px 0 0!important;font-weight:800;font-size:14px;background:rgba(0,0,0,.18);padding:6px 10px;border-radius:10px;opacity:1!important}
 details.updcard{display:block}.updcard summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.updcard summary::-webkit-details-marker{display:none}.updcard summary p{margin:0}.updcard summary b{color:var(--ink)}
 .qmore{font-size:20px;color:var(--mute);transition:transform .2s}.updcard[open] .qmore{transform:rotate(90deg)}
@@ -807,10 +808,23 @@ function sTarget(s,k,rem){if(!activeS(s)||!onDay(s.id,k)||rem<.01)return 0;const
 // Today's target and progress, in sessions of content. tm = sessions due today, dm = sessions covered today.
 function todayPlan(){const k=today();const rows=planSubs().filter(activeS).map(s=>{const tgt=sTarget(s,k,sRemain(s,true)),done=tUnits(s).reduce((n,u)=>n+Math.max(0,uProg(s,u)-uStart(s,u)),0);const dn=Math.min(done,tgt);return{s,tgt,done:dn,left:tgt?Math.max(0,Math.ceil(tgt-dn-1e-6)):0}});
   const tm=rows.reduce((n,r)=>n+r.tgt,0),dm=Math.round(rows.reduce((n,r)=>n+r.done,0)*100)/100;return{rows,tm,dm,pct:tm?Math.min(1,dm/tm):1,left:rows.reduce((n,r)=>n+r.left,0),mins:rows.reduce((n,r)=>n+r.tgt*sLen(r.s),0)}}
+// What skipping the rest of today's target costs: the next study day's target if nothing more is done today,
+// against what it would be with today's target met. {k: that day, l: "tomorrow" or "on Monday", from, to} or null.
+function skipCost(){const k0=today(),subs=planSubs().filter(activeS);if(!todayPlan().left)return null;
+  let k=null;for(let i=1;i<15&&!k;i++){const d=addDays(k0,i);if(subs.some(s=>onDay(s.id,d)&&sRemain(s,false)>.01))k=d}if(!k)return null;
+  const from=subs.reduce((n,s)=>n+sTarget(s,k,Math.min(sRemain(s,false),Math.max(0,sRemain(s,true)-sTarget(s,k0,sRemain(s,true))))),0),to=subs.reduce((n,s)=>n+sTarget(s,k,sRemain(s,false)),0);
+  if(to<=from)return null;const [y,m,d]=k.split('-').map(Number);
+  return{k,l:k===addDays(k0,1)?'tomorrow':'on '+new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long'}),from,to}}
+// The streak that ends tonight if the student doesn't study today (0 if it's safe or there is none)
+const streakRisk=()=>S.last!==today()&&curStreak()>0?curStreak():0;
+const skipTxt=c=>c?`Skip it and ${c.l}'s target goes up from ${c.from} to ${c.to} session${c.to===1?'':'s'}.`:'';
 function schedule(){const out={},k0=today(),subs=planSubs().filter(activeS),rem={};subs.forEach(s=>rem[s.id]=sRemain(s,true));
   for(let i=0;i<14;i++){const k=addDays(k0,i);let m=0,mins=0;subs.forEach(s=>{const t=sTarget(s,k,rem[s.id]);m+=t;mins+=t*sLen(s);rem[s.id]=Math.max(0,rem[s.id]-t)});const r=S.plan.tt[dow(k)];if(m){out[k]={m,mins,t:r&&r.time||null};
     // the nearest exams from that day, for the reminders' countdown
-    const x=subs.map(s=>({n:s.title,d:exDays(s,k)})).filter(e=>e.d!=null).sort((a,b)=>a.d-b.d).slice(0,2);if(x.length)out[k].x=x}}return out}
+    const x=subs.map(s=>({n:s.title,d:exDays(s,k)})).filter(e=>e.d!=null).sort((a,b)=>a.d-b.d).slice(0,2);if(x.length)out[k].x=x}}
+  // for today's evening reminders: what skipping costs and the streak at risk
+  if(out[k0]){const c=skipCost(),sr=streakRisk();if(c)out[k0].sk={l:c.l,f:c.from,t:c.to};if(sr)out[k0].sr=sr}
+  return out}
 function dayStage(){const t=new Date(),m=t.getHours()*60+t.getMinutes();return m>=22*60+30?3:m>=18*60?2:1}   // matches the evening reminder (6 pm) and the last call (10:30 pm)
 function nextUnit(){const tp=todayPlan();for(const r of tp.rows)if(r.left>0){const u=tUnits(r.s).find(u=>uSess(u)&&uProg(r.s,u)<uSess(u)-1e-6);if(u)return u.id}
   for(const s of planSubs()){const u=tUnits(s).find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6)||s.units.find(u=>uSess(u)&&uProg(s,u)<uSess(u)-1e-6);if(u)return u.id}return null}
@@ -825,7 +839,8 @@ function targetBanner(tp){
     return `<li><button class="tgs${ok?' done':''}" data-s="${r.s.id}"><span class="dot" style="background:${r.s.color}" aria-hidden="true"></span><b>${esc(r.s.title)}</b><em>${ok?'✓ ':''}${d} of ${r.tgt} session${r.tgt===1?'':'s'}</em><span class="tgb" aria-hidden="true"><i style="width:${Math.round(100*Math.min(1,r.done/r.tgt))}%"></i></span></button></li>`}).join('')}</ul>`;
   const st=dayStage(),sl=`${tp.left} session${tp.left===1?'':'s'}`;
   const p=tp.pct>=1?'You\'re on track for your exams. Extra sessions put you ahead.':st===1?`${sl} to go today. Each session is a set of facts and questions to get right, usually about ${Math.round(tp.mins/Math.max(1,tp.tm))} minutes.`:st===2?`The day is slipping away and you still have ${sl} to do. Start one now to stay on track.`:`Last call: the day is almost over and you're behind. Even one session now keeps you closer to your exam goal.`;
-  const nudge=tp.pct<1&&st>1?`<p class="hnudge">${st===2?`Only ${pc}% done. Start a session now to stay on track.`:`Last call: ${pc}% done. Even one session helps.`}</p>`:'';
+  const c=st>1?skipCost():null,sr=st>1?streakRisk():0,mn=Math.round(tp.left*tp.mins/Math.max(1,tp.tm));
+  const nudge=tp.pct<1&&st>1?`<div class="hnudge urg${st===3?' last':''}" role="status"><b>${st===2?`${sl} left today (about ${mn} min)`:`Last chance today: ${sl} left`}</b>${c?`<span>${esc(skipTxt(c))}</span>`:''}${sr?`<span>Your ${sr}-day streak ends at midnight if you don't study.</span>`:''}${!c&&!sr?`<span>Only ${pc}% done. Start a session now to stay on track.</span>`:''}</div>`:'';
   return `${nudge}<details class="htgt"><summary><u>Today's plan</u><span aria-hidden="true">›</span></summary>${list}<p>${p}</p></details>`;
 }
 
