@@ -345,6 +345,12 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .qflag{float:right;font-size:14px}
 .aidb{display:inline-flex;align-items:center;gap:8px;background:var(--sel);color:var(--blue2);border:0;border-radius:999px;font:700 14px/1 Nunito,sans-serif;padding:9px 12px 9px 14px;cursor:pointer}.aidb i{font-style:normal;background:var(--blue2);color:var(--card);border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px}
 .aids{display:grid;gap:8px;margin:6px 0 10px}.aid{display:block;text-align:left;width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);cursor:pointer;font:inherit}.aid b{display:block;font:600 16px/1.3 Fredoka,sans-serif}.aid small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.aidn{cursor:default}.aidn span{display:flex;gap:8px;margin-top:8px}.aidn .chip{min-height:36px}.aidbox .linkb{display:block;margin:0 auto}
+.facd summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:48px}.facd summary::-webkit-details-marker{display:none}.facd .lbl{margin:0}.facsum{flex:1;color:var(--mute);font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.facd .qmore{transition:transform .2s}.facd[open] .qmore{transform:rotate(90deg)}.facd[open] summary{margin-bottom:8px}
+.admtabs{margin:0 14px 6px;display:flex;width:auto;max-width:none}.admtabs button{flex:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:2px}.admtabs i{font-style:normal;font-size:12px;background:var(--sel);color:var(--blue2);border-radius:99px;padding:1px 7px;margin-left:4px}.admtabs .on i{background:rgba(255,255,255,.25);color:inherit}
+.admnote{margin:0 18px 12px!important}.admcat{margin:18px 16px 8px;font:600 17px Fredoka,sans-serif;color:var(--mute)}
+.admx>summary,.adms>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.admx>summary::-webkit-details-marker,.adms>summary::-webkit-details-marker{display:none}.admx,.adms{margin-bottom:12px}.admx[open]>summary,.adms[open]>summary{margin-bottom:10px}.admx>summary b{flex:none}.admx .facsum{flex:1}
+.admx[open] .qmore,.adms[open]>summary .qmore{transform:rotate(90deg)}.admh{flex:1;min-width:0}.admh b{font:600 19px Fredoka,sans-serif;color:var(--ink);display:block}.admst{display:block;color:var(--mute);margin-top:2px;font-weight:600;font-size:14px}.admx>summary,.adms>summary{color:var(--ink)}.adms>summary .qmore,.admx>summary .qmore{font-size:24px}
+.admsh{margin:18px 0 8px;font:600 15px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);border-top:2px solid var(--line);padding-top:14px}.adms .btn.danger{color:var(--bad)}
 .xnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-size:14px;color:var(--mute)}.xnl .linkb{font-size:14px;padding:4px 0;min-height:0}
 #xn .subhead h1{font-size:20px}
 .xcard{background:var(--card);border:2px solid var(--line);border-radius:20px;margin:0 14px 14px;padding:18px 0 6px}
@@ -631,6 +637,8 @@ let KICKED=false;
 // Sign out on this device. Supabase keeps the saved session if its sign-out request fails (offline, server error),
 // which made the reload sign the user straight back in, so the saved session is also removed here directly.
 async function signOutHere(){
+  // this device stops getting this account's reminders (the next account to sign in here claims it)
+  try{const sub=await Promise.race([currentSub(),new Promise(ok=>setTimeout(()=>ok(null),2000))]);if(sub&&UID)await Promise.race([SB.from('push_subs').delete().eq('user_id',UID).eq('endpoint',sub.endpoint),new Promise(ok=>setTimeout(ok,3000))])}catch(e){}
   try{await Promise.race([SB.auth.signOut({scope:'local'}),new Promise(ok=>setTimeout(ok,5000))])}catch(e){}
   try{for(const k of Object.keys(localStorage))if(/^sb-.*-auth-token/.test(k)||k===SB.auth.storageKey||k===SB.auth.storageKey+'-code-verifier')localStorage.removeItem(k)}catch(e){}
   try{window.google&&google.accounts&&google.accounts.id&&google.accounts.id.disableAutoSelect()}catch(e){}}
@@ -1633,68 +1641,83 @@ function renderAdmin(){
   if(!ADMIN)return goHome();
   $('#admin').innerHTML=`<div class="subhead"><button class="back" id="aback" aria-label="Back">${BACK}</button><h1>Admin</h1></div>
   <div style="margin:0 14px 14px"><button class="btn blue" id="toStu" style="width:100%">Students and activity</button></div>
-  <h2>UTME and O' Level dates</h2><form class="panel" id="exf"><p class="help">Courses in the UTME, O' Level and UTME &amp; O' Level categories, and students preparing for these exams, get daily targets that finish before the date you set here. A UTME &amp; O' Level course follows whichever comes first.</p>
+  <div class="viewtog admtabs" role="tablist" aria-label="Admin section">${[['sec','Secondary'],['ter','University'],['tools','Tools']].map(([k,l])=>{const n=k==='tools'?0:SUBS.filter(s=>admTabOf(s.cat)===k).length;return `<button role="tab" data-atab="${k}" class="${ADMTAB===k?'on':''}" aria-selected="${ADMTAB===k}">${l}${n?` <i>${n}</i>`:''}</button>`}).join('')}</div>
+  <p class="sync admnote">${ADMTAB==='sec'?'SS 1 to SS 3, UTME, O\' Level, and UTME &amp; O\' Level courses.':ADMTAB==='ter'?'100 Level to 600 Level, and any other category you type.':'Import course files, the general AI prompt and reminder setup.'}</p>
+  ${ADMTAB==='sec'?`<details class="panel admx" id="exd"><summary><span class="admh"><b>UTME and O' Level dates</b><small class="admst">${[EXAMS.utme&&'UTME '+exShort(EXAMS.utme),EXAMS.waec&&'O\' Level '+exShort(EXAMS.waec)].filter(Boolean).join(' · ')||'Not set yet'}</small></span><span class="qmore">›</span></summary><form id="exf"><p class="help">Courses in the UTME, O' Level and UTME &amp; O' Level categories, and students preparing for these exams, get daily targets that finish before the date you set here. A UTME &amp; O' Level course follows whichever comes first.</p>
    <div class="field"><label for="exu">UTME date</label><input type="date" class="txt" id="exu" value="${EXAMS.utme||''}"></div>
    <div class="field"><label for="exw">O' Level date (WAEC or NECO)</label><input type="date" class="txt" id="exw" value="${EXAMS.waec||''}"></div>
-   <button class="btn blue">Save dates</button></form>
-  <p class="sync" style="margin:0 18px 14px">Only admins can see this page. Subjects, materials and prepared lessons here are shared with every student.${AION()?'':' AI is switched off (no Claude API key is set), so lessons and past questions come from imported course files.'}</p>
-  <div class="admsearch" id="admsearch" hidden><div class="mrow"><input class="txt" id="admq" type="search" autocomplete="off" placeholder="Search subjects by name or category" aria-label="Search subjects" aria-describedby="admqn" style="flex:2 1 0"><select class="txt" id="admcat" aria-label="Show category" style="flex:1 1 0"><option value="">All categories</option>${catList().map(c=>`<option${ADMCAT===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div><p class="help" id="admqn" aria-live="polite"></p></div>
-  <div id="addsec"><h2 style="margin-top:6px">Add a subject</h2>
-  <form class="panel" id="addf">
+   <button class="btn blue">Save dates</button></form></details>`:''}
+  
+  ${ADMTAB==='tools'?'':`<div class="admsearch" id="admsearch" hidden><div class="mrow"><input class="txt" id="admq" type="search" autocomplete="off" placeholder="Search subjects by name or category" aria-label="Search subjects" aria-describedby="admqn" style="flex:2 1 0"><select class="txt" id="admcat" aria-label="Show category" style="flex:1 1 0"><option value="">All categories</option>${catList().filter(c=>admTabOf(c)===ADMTAB).map(c=>`<option${ADMCAT===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div><p class="help" id="admqn" aria-live="polite"></p></div>
+  <div id="addsec"><details class="panel admx" id="addd"><summary><span class="admh"><b>＋ Add a ${ADMTAB==='sec'?'secondary':'university'} subject</b></span><span class="qmore">›</span></summary>
+  <form id="addf">
    <div class="field"><label for="an">Subject</label><input class="txt" id="an" required maxlength="50" placeholder="e.g. Chemistry"></div>
    <div class="field"><label for="ac">Category</label><p class="help">Students choose one category and see only its courses: SS 1, SS 2 and SS 3 for each class's three terms (set each topic's term under Units), UTME, O' Level or UTME &amp; O' Level for exam preparation (SS students can take these as well as their class's), or a university level. Pick from the list so the spelling matches.</p><input class="txt" id="ac" required maxlength="40" list="cats" placeholder="e.g. SS 1"><datalist id="cats">${[...new Set([...STD_CATS,...catList()])].sort(catSort).map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
    ${AION()?`<div class="field"><label for="as">Syllabus</label><p class="help">Upload the syllabus as PDF, Word, text, JSON or photos. Claude turns it into study units in order.</p><input type="file" id="as" multiple accept=".pdf,.docx,.txt,.md,.json,application/json,image/*"><p class="help" style="margin-top:8px">Or paste it:</p><textarea class="txt" id="ap" placeholder="Paste the syllabus topics and objectives here"></textarea></div>`
    :`<div class="field"><label for="ap">Topics (optional)</label><p class="help">One per line, in syllabus order. You can leave this empty: topics also come from an imported course file.</p><textarea class="txt" id="ap" placeholder="Atomic structure&#10;Chemical bonding&#10;…"></textarea></div>`}
    <div class="field"><label for="am">Study materials (optional)</label><p class="help">${AION()?'Textbook chapters, notes or past questions. Facts are taken from these first. You can add more later.':'PDF or Word files. Their pictures are cropped out and saved, and their text goes into “Download for AI”. You can add more later.'}</p><input type="file" id="am" multiple accept=".pdf,.docx,.txt,.md,.json,application/json,image/*"></div>
    <button class="btn blue" style="width:100%">Create subject</button>
-  </form></div>
-  <h2>Manage subjects</h2>
-  <div id="admList"></div>
-  ${importPanel()}
-  <h2>Reminder setup</h2><div class="panel keys">${CFG.vapid?'<p class="help" style="margin:0">Phone reminders are set up. Students can turn them on from My study plan.</p>':`<p class="help">Reminders need three settings in Vercel. Generate them here, copy each into Vercel (Settings → Environment Variables), then redeploy. The README explains each step.</p><button class="btn blue" id="genKeys" style="width:100%">Generate reminder keys</button><div id="keysOut"></div>`}</div>`;
+  </form></details></div>
+  <div id="admList"></div>`}
+  ${ADMTAB==='tools'?`<p class="sync" style="margin:0 18px 14px">Only admins can see this page. Subjects, materials and prepared lessons here are shared with every student.${AION()?'':' AI is switched off (no Claude API key is set), so lessons and past questions come from imported course files.'}</p>${importPanel()}
+  <h2>Reminder setup</h2><div class="panel keys">${CFG.vapid?'<p class="help" style="margin:0">Phone reminders are set up. Students can turn them on from My study plan.</p>':`<p class="help">Reminders need three settings in Vercel. Generate them here, copy each into Vercel (Settings → Environment Variables), then redeploy. The README explains each step.</p><button class="btn blue" id="genKeys" style="width:100%">Generate reminder keys</button><div id="keysOut"></div>`}</div>`:''}`;
   const gk=$('#genKeys');if(gk)gk.onclick=genKeys;
-  $('#aback').onclick=goHome;$('#toStu').onclick=renderStudents;$('#exf').onsubmit=saveExams;$('#impgo').onclick=runImport;$('#impprompt').onclick=()=>exportForAI(null);
-  $('#addf').onsubmit=async e=>{e.preventDefault();await createSubject($('#an').value.trim(),$('#ac').value.trim(),$('#as')?[...$('#as').files]:[],$('#ap').value.trim(),[...$('#am').files])};
-  const q=$('#admq');q.value=ADMQ;q.oninput=()=>{ADMQ=q.value;filterAdmin()};$('#admcat').onchange=e=>{ADMCAT=e.target.value;filterAdmin()};
+  $('#aback').onclick=goHome;$('#toStu').onclick=renderStudents;document.querySelectorAll('[data-atab]').forEach(t=>t.onclick=()=>{ADMTAB=t.dataset.atab;renderAdmin();window.scrollTo(0,0)});
+  if($('#exf'))$('#exf').onsubmit=saveExams;if($('#impgo')){$('#impgo').onclick=runImport;$('#impprompt').onclick=()=>exportForAI(null)}
+  if($('#addf'))$('#addf').onsubmit=async e=>{e.preventDefault();await createSubject($('#an').value.trim(),$('#ac').value.trim(),$('#as')?[...$('#as').files]:[],$('#ap').value.trim(),[...$('#am').files])};
+  const q=$('#admq');if(q){q.value=ADMQ;q.oninput=()=>{ADMQ=q.value;filterAdmin()};$('#admcat').onchange=e=>{ADMCAT=e.target.value;filterAdmin()}}
   renderAdminList();show('admin');
   flagCounts().then(()=>document.querySelectorAll('[data-fc]').forEach(b=>{const n=FLAGN[b.dataset.fc];b.textContent='Flagged by students'+(n?` (${n})`:'')}));
 }
 let FLAGN={};   // open flags per subject, counted per item
 async function flagCounts(){try{const r=await SB.from('flags').select('subject_id,item').eq('status','open');if(r.error)return;const g={};(r.data||[]).forEach(x=>{(g[x.subject_id]=g[x.subject_id]||new Set()).add(x.item)});FLAGN={};Object.keys(g).forEach(k=>FLAGN[k]=g[k].size)}catch(e){}}
 // Search in Manage subjects: shows only subjects whose name or category contains every word typed.
-let ADMQ='',ADMCAT='';
+let ADMQ='',ADMCAT='',ADMTAB='sec';const ADMOPEN=new Set();   // Admin tab (sec, ter, tools) and the subjects left open
+// Secondary: SS 1 to SS 3 and the UTME / O' Level exams. University: 100 to 600 Level and any other category.
+const admTabOf=c=>catKind(c).cls||exCat(c)?'sec':'ter';
+const exShort=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
 // The term picker on an SS course's unit row in Admin.
 const termSel=(t,name)=>`<select class="txt tsel" data-ut aria-label="Term for ${esc(name)}"><option value="">No term</option>${[1,2,3].map(k=>`<option value="${k}"${+t===k?' selected':''}>${termName(k)}</option>`).join('')}</select>`;
 function filterAdmin(){const box=$('#admList'),n=$('#admqn');if(!box||!n)return;
-  $('#admsearch').hidden=SUBS.length<2;if(ADMCAT&&!catList().includes(ADMCAT))ADMCAT='';
+  $('#admsearch').hidden=SUBS.filter(s=>admTabOf(s.cat)===ADMTAB).length<2;if(ADMCAT&&(!catList().includes(ADMCAT)||admTabOf(ADMCAT)!==ADMTAB))ADMCAT='';
   const words=ADMQ.toLowerCase().split(/\s+/).filter(Boolean),ps=[...box.querySelectorAll('[data-sq]')];let shown=0;
   ps.forEach(el=>{const ok=words.every(w=>el.dataset.sq.includes(w))&&(!ADMCAT||el.dataset.cat===ADMCAT);el.hidden=!ok;if(ok)shown++});
+  box.querySelectorAll('[data-cath]').forEach(h=>h.hidden=!ps.some(el=>!el.hidden&&el.dataset.cat===h.dataset.cath));
   const on=words.length||ADMCAT;$('#addsec').hidden=!!on;   // while searching, the matches sit right under the search box
   n.textContent=!on?'':shown?`${shown} of ${ps.length} subjects`:words.length?`No subjects match “${ADMQ.trim()}”${ADMCAT?` in ${ADMCAT}`:''}.`:`No subjects in ${ADMCAT}.`}
+// The faculties picker on a course in Admin folds to one line showing what's ticked
+const facSum=f=>f.length?f.map(facName).join(', '):'Every faculty';
 function renderAdminList(){
   const box=$('#admList');if(!box)return;
-  box.innerHTML=SUBS.length?SUBS.slice().sort((a,c)=>catSort(a.cat,c.cat)||a.title.localeCompare(c.title)).map(s=>{const tsel=!!catKind(s.cat).cls,fsel=!tsel&&!exCat(s.cat),tc=[1,2,3].map(t=>s.units.filter(u=>+u.term===t).length),tn=s.units.filter(u=>!u.term).length;const ready=s.units.reduce((n,u)=>n+[1,2,3].filter(L=>LESIDS.has(u.id+'-L'+L)).length,0);
-    return `<div class="panel" style="margin-bottom:12px" data-sq="${esc((s.title+' '+s.cat).toLowerCase())}" data-cat="${esc(s.cat)}"><b style="font:600 19px Fredoka,sans-serif">${esc(s.title)}</b> <span class="flag">${esc(s.cat)}</span>${fsel&&sFacs(s).length?` <small class="help">${sFacs(s).map(facName).join(', ')}</small>`:''}
-    <p class="help" style="margin-top:6px">${s.units.length} units · ${ready} of ${s.units.length*3} lesson levels prepared. ${AION()?"Levels you don't prepare are written the first time a student reaches them, just for that student.":"Levels that aren't prepared show as “not ready yet” to students."}${s.units.length?'':' Students won\'t see this course until it has topics.'}</p>
+  const inTab=SUBS.filter(s=>admTabOf(s.cat)===ADMTAB).sort((a,c)=>catSort(a.cat,c.cat)||a.title.localeCompare(c.title));let lastCat=null;
+  box.innerHTML=inTab.length?inTab.map(s=>{const hd=s.cat!==lastCat?`<h3 class="admcat" data-cath="${esc(s.cat)}">${esc(s.cat)}</h3>`:'';lastCat=s.cat;const tsel=!!catKind(s.cat).cls,fsel=!tsel&&!exCat(s.cat),tc=[1,2,3].map(t=>s.units.filter(u=>+u.term===t).length),tn=s.units.filter(u=>!u.term).length;const ready=s.units.reduce((n,u)=>n+[1,2,3].filter(L=>LESIDS.has(u.id+'-L'+L)).length,0);
+    return hd+`<details class="panel adms" data-sid="${s.id}"${ADMOPEN.has(s.id)?' open':''} data-sq="${esc((s.title+' '+s.cat).toLowerCase())}" data-cat="${esc(s.cat)}"><summary><span class="admh"><b>${esc(s.title)}</b>${fsel&&sFacs(s).length?` <small class="help">${sFacs(s).map(facName).join(', ')}</small>`:''}
+    <small class="admst">${s.units.length} units · ${ready} of ${s.units.length*3} levels prepared${FLAGN[s.id]?` · <b class="warnt">${FLAGN[s.id]} flagged</b>`:''}</small></span><span class="qmore">›</span></summary><p class="help" style="margin-top:4px">${AION()?"Levels you don't prepare are written the first time a student reaches them, just for that student.":"Levels that aren't prepared show as “not ready yet” to students."}${s.units.length?'':' Students won\'t see this course until it has topics.'}</p>
+    <h4 class="admsh">Lessons and questions</h4>
+    ${AION()?`<div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn blue" data-gen1="${s.id}" style="flex:1">Prepare level 1</button><button class="btn ghost" data-genall="${s.id}" style="flex:1">Prepare all levels</button></div>`:''}
+    <div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn ${AION()?'ghost':'blue'}" data-exp="${s.id}" style="flex:1">Download for AI</button><button class="btn ghost" data-impto="${s.id}" style="flex:1">Import into this course</button></div>
+    <div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn ghost" data-rv="lessons|${s.id}" style="flex:1">Review lessons</button><button class="btn ghost" data-rv="images|${s.id}" style="flex:1">Images</button><button class="btn ghost" data-rv="pq|${s.id}" style="flex:1 1 100%">Past questions</button><button class="btn ghost" data-rv="flags|${s.id}" data-fc="${s.id}" style="flex:1 1 100%">Flagged by students${FLAGN[s.id]?` (${FLAGN[s.id]})`:''}</button></div>
+    <h4 class="admsh">Course settings</h4>
     <div class="field"><label for="cat-${s.id}">Category</label><input class="txt" id="cat-${s.id}" list="cats" maxlength="40" value="${esc(s.cat)}" style="margin-bottom:12px"><label for="ed-${s.id}">Finish-by date (not shown to students)</label><p class="help">Students' daily targets are set so they finish the course by this date, unless they choose their own exam time in their study plan. They see how many weeks away it is, not the date.</p><input type="date" class="txt" id="ed-${s.id}" value="${s.exam_date||''}"></div>
-    ${fsel?`<div class="field"><span class="lbl">Faculties</span><p class="help">Tertiary students see their level's courses for their faculty. Tick the faculties this course is for, or none for every faculty (a course everyone takes).</p><div class="chips">${FACS.map(([v,l])=>`<label class="chip fchip"><input type="checkbox" data-fac="${s.id}" value="${v}"${sFacs(s).includes(v)?' checked':''}> ${l}</label>`).join('')}</div></div>`:''}
+    ${fsel?`<details class="field facd" data-facd="${s.id}"><summary><span class="lbl">Faculties</span><span class="facsum">${facSum(sFacs(s))}</span><span class="qmore">›</span></summary><p class="help">Tertiary students see their level's courses for their faculty. Tick the faculties this course is for, or none for every faculty (a course everyone takes).</p><div class="chips">${FACS.map(([v,l])=>`<label class="chip fchip"><input type="checkbox" data-fac="${s.id}" value="${v}"${sFacs(s).includes(v)?' checked':''}> ${l}</label>`).join('')}</div><button type="button" class="btn ghost facdone" style="width:100%;margin-top:10px">Done</button></details>`:''}
     <div class="field"><label for="sl-${s.id}">Typical session length</label><p class="help">Used for time estimates students see. Sessions are completed by content, not time.</p><select class="txt" id="sl-${s.id}" data-sl="${s.id}" data-old="${sLen(s)}">${[10,15,20,25,30].map(m=>`<option value="${m}" ${sLen(s)===m?'selected':''}>${m} minutes</option>`).join('')}</select></div>
     ${tsel?`<p class="help" data-tcount="${s.id}">Topics by term: ${tc.map((n,i)=>`${termName(i+1)} ${n}`).join(' · ')}${tn?` · <b class="warnt">no term ${tn}</b>`:''}. Students in ${esc(s.cat)} studying for school get their term's topics ticked for them.</p>`:''}
     <details class="field"><summary>Units${tsel?', terms':''} and sessions (<span id="st-${s.id}">${sTotal(s)}</span> sessions in total)</summary><p class="help">Rename, remove or add units, and set how many sessions each needs. A unit's content (all 3 levels) is split evenly across its sessions, and a session is complete when its share is answered correctly. Set 0 to keep a unit for practice but leave it out of students' daily targets.${tsel?' Choose the term each unit is taught in: a student\'s daily targets cover the units of their term. A unit with no term is left out of every term\'s targets, but students can still open it.':''}</p>
     ${s.units.map(u=>`<div class="urow${tsel?' t':''}" data-urow="${s.id}" data-uid="${u.id}"><input class="txt" data-un value="${esc(u.name)}" maxlength="80" aria-label="Unit name">${tsel?termSel(u.term,u.name):''}<input type="number" min="0" max="40" class="txt num" data-us="${s.id}" value="${uSess(u)}" aria-label="Sessions for ${esc(u.name)}"><button class="del" data-udel>Remove</button></div>`).join('')}
     <div class="urow${tsel?' t':''}" id="uadd-${s.id}"><input class="txt" id="nu-${s.id}" placeholder="New unit name" maxlength="80" aria-label="New unit name">${tsel?termSel(0,'the new unit').replace('data-ut','id="nut-'+s.id+'"'):''}<input type="number" class="txt num" id="nus-${s.id}" min="0" max="40" value="3" aria-label="Sessions for the new unit"><button class="btn ghost" data-uadd="${s.id}" style="min-height:44px;padding:6px 8px;font-size:15px">Add</button></div></details>
     <button class="btn ghost" data-psave="${s.id}" style="width:100%;margin-bottom:16px">Save category, date and units</button>
-    ${AION()?`<div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn blue" data-gen1="${s.id}" style="flex:1">Prepare level 1</button><button class="btn ghost" data-genall="${s.id}" style="flex:1">Prepare all levels</button></div>`:''}
-    <div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn ${AION()?'ghost':'blue'}" data-exp="${s.id}" style="flex:1">Download for AI</button><button class="btn ghost" data-impto="${s.id}" style="flex:1">Import into this course</button></div>
-    <div class="mrow" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn ghost" data-rv="lessons|${s.id}" style="flex:1">Review lessons</button><button class="btn ghost" data-rv="images|${s.id}" style="flex:1">Images</button><button class="btn ghost" data-rv="pq|${s.id}" style="flex:1 1 100%">Past questions</button><button class="btn ghost" data-rv="flags|${s.id}" data-fc="${s.id}" style="flex:1 1 100%">Flagged by students${FLAGN[s.id]?` (${FLAGN[s.id]})`:''}</button></div>
-    <span class="lbl">Study materials</span>${s.mats.length?`<ul class="mats">${s.mats.map(m=>`<li><span>${esc(m.name)}<br><small>${m.pages?`${m.pages} pages · `:''}${m.chars<1000?m.chars:Math.round(m.chars/1000)+'k'} characters</small></span><button class="linkb" data-mdel="${s.id}|${m.id}">Remove</button></li>`).join('')}</ul>`:'<p class="help">None yet, so lessons use standard textbook knowledge for the syllabus.</p>'}
+    <h4 class="admsh">Study materials</h4>
+    ${s.mats.length?`<ul class="mats">${s.mats.map(m=>`<li><span>${esc(m.name)}<br><small>${m.pages?`${m.pages} pages · `:''}${m.chars<1000?m.chars:Math.round(m.chars/1000)+'k'} characters</small></span><button class="linkb" data-mdel="${s.id}|${m.id}">Remove</button></li>`).join('')}</ul>`:'<p class="help">None yet, so lessons use standard textbook knowledge for the syllabus.</p>'}
     <label for="mf-${s.id}">Add materials</label><input type="file" id="mf-${s.id}" data-mf="${s.id}" multiple accept=".pdf,.docx,.txt,.md,.json,application/json,image/*">
-    <button class="btn ghost" data-rm="${s.id}" style="width:100%;margin-top:14px">Remove subject</button></div>`}).join(''):'<p class="sync" style="margin-top:0">No subjects yet. Add one above.</p>';
+    <button class="btn ghost danger" data-rm="${s.id}" style="width:100%;margin-top:18px">Remove subject</button></details>`}).join(''):`<p class="sync" style="margin-top:0">No ${ADMTAB==='sec'?'secondary':'university'} subjects yet. Add one above.</p>`;
+  box.querySelectorAll('[data-sid]').forEach(d=>d.addEventListener('toggle',()=>{d.open?ADMOPEN.add(d.dataset.sid):ADMOPEN.delete(d.dataset.sid)}));
   filterAdmin();
   box.querySelectorAll('[data-sl]').forEach(sel=>sel.onchange=()=>{const old=+sel.dataset.old,nw=+sel.value;box.querySelectorAll(`[data-us="${sel.dataset.sl}"]`).forEach(i=>{if(+i.value>0)i.value=Math.max(1,Math.round(+i.value*old/nw))});sel.dataset.old=nw;sumS(sel.dataset.sl)});
   const sumS=id=>{const el=$('#st-'+id);if(el)el.textContent=[...box.querySelectorAll(`[data-us="${id}"]`)].filter(i=>!i.closest('.gone')).reduce((n,i)=>n+(+i.value||0),0)};
   const bindRow=r=>{r.querySelector('[data-udel]').onclick=()=>{const g=r.classList.toggle('gone');r.querySelector('[data-udel]').textContent=g?'Undo':'Remove';r.querySelectorAll('input,select').forEach(x=>x.disabled=g);sumS(r.dataset.urow)};r.querySelector('[data-us]').oninput=()=>sumS(r.dataset.urow)};
   box.querySelectorAll('[data-urow]').forEach(bindRow);
+  box.querySelectorAll('[data-facd]').forEach(d=>{const sum=()=>d.querySelector('.facsum').textContent=facSum([...d.querySelectorAll('[data-fac]')].filter(x=>x.checked).map(x=>x.value));
+    d.addEventListener('change',sum);d.querySelector('.facdone').onclick=()=>{d.open=false;d.querySelector('summary').focus()}});
   box.querySelectorAll('[data-uadd]').forEach(b=>b.onclick=()=>{const sid=b.dataset.uadd,nm=$('#nu-'+sid).value.trim();if(!nm){$('#nu-'+sid).focus();return}
     const nt=$('#nut-'+sid),r=document.createElement('div');r.className='urow'+(nt?' t':'');r.dataset.urow=sid;r.dataset.uid='';r.innerHTML=`<input class="txt" data-un maxlength="80" aria-label="Unit name">${nt?termSel(+nt.value,nm):''}<input type="number" min="0" max="40" class="txt num" data-us="${sid}" aria-label="Sessions"><button class="del" data-udel>Remove</button>`;
     r.querySelector('[data-un]').value=nm;r.querySelector('[data-us]').value=Math.max(0,Math.min(40,Math.round(+$('#nus-'+sid).value||0)));$('#uadd-'+sid).before(r);bindRow(r);$('#nu-'+sid).value='';sumS(sid);toast('Unit added. Tap Save to keep it.')});
@@ -1726,7 +1749,7 @@ function renderAdminList(){
     loading(false);renderAdminList()});
   box.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const [m,id]=b.dataset.rv.split('|');renderReview(id,m)});
   box.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>exportForAI(SUBS.find(x=>x.id===b.dataset.exp)));
-  box.querySelectorAll('[data-impto]').forEach(b=>b.onclick=()=>{const sel=$('#impto');if(!sel)return;sel.value=b.dataset.impto;$('#impbox').scrollIntoView({behavior:'smooth',block:'start'})});
+  box.querySelectorAll('[data-impto]').forEach(b=>b.onclick=()=>{const id=b.dataset.impto;ADMTAB='tools';renderAdmin();const sel=$('#impto');if(!sel)return;sel.value=id;$('#impbox').scrollIntoView({block:'start'})});   // the import panel is on the Tools tab
   box.querySelectorAll('[data-mf]').forEach(inp=>inp.onchange=async()=>{const s=SUBS.find(x=>x.id===inp.dataset.mf);if(s){await addMats(s,[...inp.files]);renderAdminList()}});
   box.querySelectorAll('[data-gen1],[data-genall]').forEach(b=>b.onclick=()=>{const s=SUBS.find(x=>x.id===(b.dataset.gen1||b.dataset.genall));if(s)prepare(s,b.dataset.gen1?1:3)});
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to remove it for everyone';return}
@@ -4226,7 +4249,8 @@ async function ensureSub(){
   if(cur&&(cur.length!==key.length||cur.some((v,i)=>v!==key[i]))){
     try{await SB.from('push_subs').delete().eq('user_id',UID).eq('endpoint',sub.endpoint)}catch(e){}
     await sub.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
-  chk(await SB.from('push_subs').upsert({user_id:UID,endpoint:sub.endpoint,sub:sub.toJSON()}));
+  // created_at = now: the account that last opened Stride on this device gets its reminders (api/remind.js)
+  chk(await SB.from('push_subs').upsert({user_id:UID,endpoint:sub.endpoint,sub:sub.toJSON(),created_at:new Date().toISOString()}));
   if(!S.plan.remind){S.plan.remind=true;save()}return sub}
 async function testReminder(){
   const out=$('#rtres'),b=$('#rtest');if(!out)return;b.disabled=true;b.textContent='Sending…';out.hidden=false;out.innerHTML='';
@@ -4256,7 +4280,7 @@ async function paintReminder(){
 async function enableReminders(){
   try{const reg=await swReg();if(!reg)throw 0;const perm=await Notification.requestPermission();if(perm!=='granted'){paintReminder();return}
     const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapid)});
-    chk(await SB.from('push_subs').upsert({user_id:UID,endpoint:sub.endpoint,sub:sub.toJSON()}));S.plan.remind=true;save();await pushBoard();toast('Reminders are on.')}
+    chk(await SB.from('push_subs').upsert({user_id:UID,endpoint:sub.endpoint,sub:sub.toJSON(),created_at:new Date().toISOString()}));S.plan.remind=true;save();await pushBoard();toast('Reminders are on.')}
   catch(e){toast('Could not turn on reminders on this device.')}
   paintReminder();
 }

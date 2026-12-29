@@ -110,6 +110,17 @@ function why(err) {
 }
 const device = (endpoint) => /fcm\.googleapis|android\.googleapis/.test(endpoint) ? 'Chrome or Android' : /push\.apple\.com/.test(endpoint) ? 'iPhone, iPad or Mac (Safari)' : /mozilla|push\.services/.test(endpoint) ? 'Firefox' : /notify\.windows/.test(endpoint) ? 'Edge on Windows' : 'Browser';
 
+// One device (endpoint) can be saved for several accounts when they take turns signing in on it. Only the account
+// that signed in there most recently (the newest created_at, refreshed on every start) gets reminders on it; the
+// older rows are removed.
+async function ownersOnly(subs) {
+  const best = new Map();
+  for (const s of subs || []) { const b = best.get(s.endpoint); if (!b || String(s.created_at || '') > String(b.created_at || '')) best.set(s.endpoint, s); }
+  const stale = (subs || []).filter((s) => best.get(s.endpoint) !== s);
+  for (const s of stale) await admin.from('push_subs').delete().eq('user_id', s.user_id).eq('endpoint', s.endpoint);
+  return (subs || []).filter((s) => best.get(s.endpoint) === s);
+}
+
 async function sendTest(req, res) {
   const who = await requireUser(req, res);
   if (!who) return;
@@ -117,7 +128,7 @@ async function sendTest(req, res) {
   if (!process.env.CRON_SECRET) problems.push('CRON_SECRET is not set in Vercel, so the timer in Supabase can\'t run the daily reminders.');
   const uid = who.user.id;
   const [{ data: subs }, { data: p }] = await Promise.all([
-    admin.from('push_subs').select('endpoint,sub').eq('user_id', uid),
+    admin.from('push_subs').select('user_id,endpoint,sub,created_at').eq('user_id', uid),
     admin.from('profiles').select('tz,sched,today').eq('id', uid).maybeSingle(),
   ]);
   // Today's plan, as the daily reminders see it
@@ -129,6 +140,12 @@ async function sendTest(req, res) {
   else {
     const ts = [...new Set(stageTimes(entry.t ? hm(entry.t) : null))].map(fmtHM);
     plan = { due: true, why: `Today's reminders: ${ts.slice(0, -1).join(', ')} and ${ts[ts.length - 1]} (${(p && p.tz) || 'UTC'} time), until the target is done.${examLine(entry) ? ' ' + examLine(entry) : ''}` };
+  }
+  // drop devices another account has signed in on since (they get that account's reminders now)
+  if (subs && subs.length) {
+    const { data: all } = await admin.from('push_subs').select('user_id,endpoint,created_at').in('endpoint', subs.map((s) => s.endpoint));
+    const mine = new Set((await ownersOnly(all)).filter((s) => s.user_id === uid).map((s) => s.endpoint));
+    for (let i = subs.length - 1; i >= 0; i--) if (!mine.has(subs[i].endpoint)) subs.splice(i, 1);
   }
   const out = [];
   if (!problems.length) {
@@ -154,8 +171,9 @@ export default async function handler(req, res) {
   const problems = setup();
   if (problems.length) return res.status(500).json({ code: 'not_configured', problems });
 
-  const { data: subs, error } = await admin.from('push_subs').select('user_id,endpoint,sub');
+  const { data: all, error } = await admin.from('push_subs').select('user_id,endpoint,sub,created_at');
   if (error) return res.status(500).json({ code: 'db', why: error.message });
+  const subs = await ownersOnly(all);
   const byUser = new Map();
   for (const s of subs || []) (byUser.get(s.user_id) || byUser.set(s.user_id, []).get(s.user_id)).push(s);
   const ids = [...byUser.keys()];
