@@ -395,7 +395,7 @@ figure.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 .tfans{font:600 20px Fredoka,sans-serif;text-align:center;background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0 6px}.tfans.right{border-color:var(--ok);background:#e8f8ef}.tfans.wrong{border-color:var(--bad);background:#fdecea}
 .gapopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gapopts .opt{margin:0;text-align:center}
 .deck{position:relative;min-height:240px;touch-action:pan-y;margin:6px 0 4px}
-.fcard{position:absolute;inset:0;border-radius:22px;padding:22px 18px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:var(--sel);border:2px solid var(--line);box-shadow:0 5px 0 var(--line);cursor:pointer;user-select:none;text-align:center;transition:transform .25s}
+.fcard{position:relative;min-height:240px;border-radius:22px;padding:48px 18px 22px;display:flex;flex-direction:column;justify-content:center;gap:12px;background:var(--sel);border:2px solid var(--line);box-shadow:0 5px 0 var(--line);cursor:pointer;user-select:none;text-align:center;transition:transform .25s}
 .fcard:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.ffront{font:600 21px/1.25 Fredoka,sans-serif}.fans{display:none;font-size:16px}.fans b{display:block;font:700 20px Fredoka,sans-serif;color:var(--blue)}.fsol{color:var(--mute);font-size:14px;margin-top:6px}
 .fcard.open .fans{display:block}.fhint{font-size:13px;color:var(--mute);font-weight:800}.fcard.gk{border-color:#12a160}.fcard.gs{border-color:var(--coral)}
 .stamp{position:absolute;top:12px;font:700 14px Fredoka,sans-serif;padding:4px 10px;border-radius:10px;opacity:0;transition:opacity .15s}.stamp.k{right:12px;background:#12a160;color:#fff}.stamp.s{left:12px;background:var(--coral);color:#fff}
@@ -1135,7 +1135,7 @@ function matchPairs(pool){const seenP=new Set(),seenA=new Set(),out=[];
     const ka=a.toLowerCase(),kp=pr.toLowerCase();if(seenA.has(ka)||seenP.has(kp))return;seenA.add(ka);seenP.add(kp);out.push({ref,p:pr,a})});return out}
 let MT=null;
 function fxPairs(){const out=[],seen=new Set();planSubs().filter(s=>s.builtin||LOADED.has(s.id)).flatMap(s=>s.units.map(u=>unitT(s,u))).forEach(t=>{const p=S.tp[t.id];if(!p)return;
-  [...new Set(allFacts(t).filter(f=>p.f[f.id]).map(f=>f.L))].forEach(L=>fxList(t,L).forEach(x=>{const k=fxNorm(x.formula);if(!k||seen.has(k))return;seen.add(k);out.push({ref:null,p:String(x.name),a:String(x.formula),tex:true})}))});return out}
+  [...new Set(allFacts(t).filter(f=>p.f[f.id]).map(f=>f.L))].forEach(L=>fxLearned(t,L).forEach(x=>{const k=fxNorm(x.formula);if(!k||seen.has(k))return;seen.add(k);out.push({ref:null,p:String(x.name),a:String(x.formula),tex:true})}))});return out}
 const allPairs=()=>{const fx=fxPairs(),names=new Set(fx.map(x=>x.p.toLowerCase()));return shuffle(fx.concat(matchPairs(metPool()).filter(x=>!names.has(x.p.toLowerCase()))))};
 async function playMatch(){fromHere();await loadPlanLessons();const pairs=allPairs();
   if(pairs.length<4){toast('Learn a few more facts first: Match up uses questions from lessons you\'ve done.');return}
@@ -1175,7 +1175,7 @@ function matchEnd(quit){const M=MT;if(!M)return;clearInterval(M.tick);MT=null;$(
 const MIX=[['ord','🪜','Put the steps in order','Worked examples: tap the steps in order'],['gap','✏️','Tap the missing word','Facts with a word missing'],['card','🃏','Flashcards','Flip, then say if you knew it'],['match','🧩','Match up','Formulas and answers: connect each pair against the clock']],MIX_N=8;
 function mixPool(ty){const ts=planSubs().filter(s=>s.builtin||LOADED.has(s.id)).flatMap(s=>s.units.map(u=>unitT(s,u))),out=[];
   ts.forEach(t=>{const p=S.tp[t.id];if(!p)return;const fs=allFacts(t).filter(f=>p.f[f.id]&&f.q&&f.q.length);
-    if(ty==='fx'){const seen=new Set();fs.forEach(f=>{if(seen.has(f.L))return;seen.add(f.L);if(fxList(t,f.L).length>=3)out.push({t,f,q:f.q[0]})});return}
+    if(ty==='fx'){const seen=new Set();fs.forEach(f=>{if(seen.has(f.L))return;seen.add(f.L);if(fxLearned(t,f.L).length>=3)out.push({t,f,q:f.q[0]})});return}
     fs.forEach(f=>{const c=shuffle(f.q).map(q=>({k:'ask',t,f,q})).filter(s=>usableQ(s.q)&&(ty==='ord'?ordOK(s):ty==='gap'?gapOK(s):cardOK(s)));if(c.length)out.push(c[0])})});return out}
 async function renderMix(){await loadPlanLessons();RESBACK=null;const c={};MIX.forEach(([k])=>c[k]=k==='match'?allPairs().length:mixPool(k).length);
   playShell('Question mix',`<p class="sync" style="margin:0 18px 10px">Pick a way to answer. Each round uses facts you've learned and works like a review: right answers earn XP (more from the third in a row) and move facts further out in your reviews.</p>
@@ -2228,10 +2228,11 @@ function begin(learn,rev,key,meta){
   wk.forEach(x=>{if(!x.placed)steps.push(...wkSteps(x));delete x.placed});
   rev.forEach(x=>pool.push(ask(x,x.f.q[Math.random()*x.f.q.length|0],{rev:true})));
   const fun=!(meta&&meta.boss)&&learn.concat(rev).some(x=>isFunT(x.t));
+  const lids=new Set(learn.map(x=>x.f.id));
   if(fun){funModes(steps.concat(pool));const pr=pairsStep(learn.concat(rev));if(pr)pool.push(pr);
-    const fx=learn.concat(rev).filter(x=>x.f.q&&x.f.q.length&&fxList(x.t,x.f.L).length>=3);if(fx.length){const x=fx[Math.random()*fx.length|0];pool.push(ask(x,x.f.q[0],{ty:'fx'}))}}
+    const fx=learn.concat(rev).filter(x=>x.f.q&&x.f.q.length&&fxLearned(x.t,x.f.L,lids).length>=3);if(fx.length){const x=fx[Math.random()*fx.length|0];pool.push(ask(x,x.f.q[0],{ty:'fx'}))}}
   else if(!(meta&&meta.boss)){pool.forEach(s=>{if(Math.random()>=ALT_P)return;const ok=altTypes(s);if(ok.length)s.ty=ok[Math.random()*ok.length|0]});
-    const fx=learn.concat(rev).filter(x=>x.f.q&&x.f.q.length&&fxList(x.t,x.f.L).length>=3);if(fx.length&&Math.random()<ALT_P){const x=fx[Math.random()*fx.length|0];pool.push(ask(x,x.f.q[0],{ty:'fx'}))}}
+    const fx=learn.concat(rev).filter(x=>x.f.q&&x.f.q.length&&fxLearned(x.t,x.f.L,lids).length>=3);if(fx.length&&Math.random()<ALT_P){const x=fx[Math.random()*fx.length|0];pool.push(ask(x,x.f.q[0],{ty:'fx'}))}}
   const prs=pool.filter(s=>s.ty==='pairs');steps.push(...shuffle(pool.filter(s=>s.ty!=='pairs')),...prs);   // Match the pairs ends the lesson
   runSteps(steps,key,meta);
 }
@@ -2526,17 +2527,27 @@ function gapOK(s){const q=s.q,f=s.f;if(!q||q.k!=='mc'||!f||f.w||!f.t||f.t.length
 function cardOK(s){const q=s.q;return !!q&&(q.k==='mc'&&Array.isArray(q.o)||q.k==='in'&&Array.isArray(q.a))&&!q.img&&!q.ctx&&String(q.p||'').length<=220}
 const altTypes=s=>s.k==='ask'&&!s.pq&&!s.practice?[ordOK(s)&&'ord',gapOK(s)&&'gap',cardOK(s)&&'card'].filter(Boolean):[];
 function fxList(t,L){return (FORMS[t.id+'-L'+L]||[]).filter(x=>x&&x.name&&x.formula&&String(x.name).length<=60&&String(x.formula).length<=90)}
+// The level's formulas the student has been taught: a formula counts once a learned fact (or one taught in this
+// lesson, ids in also) shows it or names it. When every fact in the level is learned, all its formulas count.
+const fxTxt=f=>[f.t,f.why,f.ex,f.symbols,f.reveal,f.situation,f.w&&f.w.steps&&f.w.steps.join(' '),f.w&&f.w.ans].filter(Boolean).join(' ');
+function fxLearned(t,L,also){const list=fxList(t,L);if(!list.length)return list;const pf=(S.tp[t.id]||{f:{}}).f||{},fs=facts(t,L),got=fs.filter(f=>pf[f.id]||(also&&also.has(f.id)));
+  if(!got.length)return [];if(got.length>=fs.length)return list;
+  const raw=got.map(fxTxt).join(' '),norm=fxNorm(raw),low=raw.toLowerCase();
+  return list.filter(x=>{const k=fxNorm(x.formula),nm=String(x.name).toLowerCase().trim();return (k.length>=3&&norm.includes(k))||(nm.length>=4&&low.includes(nm))})}
+// formulas for a Formula match step: in a lesson, also those taught earlier in it
+const lessonIds=()=>R&&R.steps?new Set(R.steps.filter(x=>x.k==='learn'&&x.f).map(x=>x.f.id)):null;
+const fxFor=s=>fxLearned(s.t,s.f.L,lessonIds());
 const fxTex=x=>`\\(${esc(x.formula)}\\)`;
 function altSummary(s){const q=s.q,f=s.f;
   if(s.ty==='ord')return `<p class="big">${esc(f.t)}</p><ol class="steps wsteps">${f.w.steps.map(x=>{const [a,...r]=String(x).split('\n');return `<li><b>${esc(a)}</b>${r.length?`<span class="wnote">${esc(r.join(' '))}</span>`:''}</li>`}).join('')}</ol><p class="ansline">Answer: ${esc(f.w.ans)}</p>`;
   if(s.ty==='gap'){const a=String(q.o[q.a]).trim(),m=gapAt(f.t,a)||{i:0,len:0};return `<p class="big">${esc(f.t.slice(0,m.i))}<span class="blank right">${esc(f.t.substr(m.i,m.len))}</span>${esc(f.t.slice(m.i+m.len))}</p>`}
   if(s.ty==='card')return `<p class="big">${esc(q.p)}</p><p class="ansline">Answer: ${esc(q.k==='mc'?q.o[q.a]:q.a[0])}</p>${q.sol?`<div class="sec">${rich(q.sol)}</div>`:''}`;
   if(s.ty==='tfq')return `<p class="big">${esc(q.p)}</p><p class="ansline">Answer: ${esc(q.o[q.a])}</p>${q.sol?`<div class="sec">${rich(q.sol)}</div>`:''}`;
-  const pz=s.ty==='pairs',list=pz?s.prs:fxList(s.t,f.L);return `<div class="fxpairs">${(s.fxi||list.map((_,i)=>i)).filter(i=>list[i]).map(i=>`<div><b>${esc(list[i].name)}</b><span>${pz?esc(list[i].formula):fxTex(list[i])}</span></div>`).join('')}</div>`}
+  const pz=s.ty==='pairs',list=pz?s.prs:fxFor(s);return `<div class="fxpairs">${(s.fxi||list.map((_,i)=>i)).filter(i=>list[i]).map(i=>`<div><b>${esc(list[i].name)}</b><span>${pz?esc(list[i].formula):fxTex(list[i])}</span></div>`).join('')}</div>`}
 function altStep(s){
   const q=s.q,d=diffOf(q,s.f,s.t),a=$('#act'),st0=$('#stage');s.d=d;pick=null;a.className='act';
   const head=(lim,nolim)=>`<span class="kind">${s.retry?'Second try · ':R.meta&&R.meta.mix?'':s.rev?'Review · ':''}${ALT_NAME[s.ty]}<em>${d}</em>${nolim?'':`<em class="tlim">${limTxt(lim)}</em>`}</span>`;
-  if(s.ty==='fx'&&fxList(s.t,s.f.L).length<3){delete s.ty;return step()}   // the formulas were taken away: an ordinary question
+  if(s.ty==='fx'&&fxFor(s).length<3){delete s.ty;return step()}   // the formulas were taken away: an ordinary question
   if(s.ty==='ord'){const st=wSteps(s.f),lim=Math.max(30,st.length*15);
     if(!s.sord||s.sord.length!==st.length){let o;do o=shuffle(st.map((_,i)=>i));while(o.every((v,i)=>v===i));s.sord=o;s.pl=[]}s.pl=s.pl||[];
     a.innerHTML='<button class="btn blue" id="chk" disabled>Check</button>';
@@ -2580,7 +2591,7 @@ function altStep(s){
     c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}else if(e.key==='ArrowRight')grade(true);else if(e.key==='ArrowLeft')grade(false)};
     $('#cyes').onclick=()=>grade(true);$('#cno').onclick=()=>grade(false);startTimer(null,s.el||0);return}
   // formula match
-  const pz=s.ty==='pairs',list=pz?s.prs:fxList(s.t,s.f.L);if(!s.fxi||s.fxi.some(i=>!list[i]))s.fxi=shuffle(list.map((_,i)=>i)).slice(0,4);
+  const pz=s.ty==='pairs',list=pz?s.prs:fxFor(s);if(!s.fxi||s.fxi.some(i=>!list[i]))s.fxi=shuffle(list.map((_,i)=>i)).slice(0,4);
   const ids=s.fxi,n=ids.length,lim=10+n*8,L=shuffle(ids),Rr=shuffle(ids),M={sel:null,got:0,miss:0};
   st0.innerHTML=`<div class="pop">${head(lim)}<p class="qp">${pz?'Match each question to its answer':'Match each formula to its name'}</p><p class="mthelp">${pz?'Tap a question, then its answer (or the other way round).':'Tap a name, then its formula (or the other way round).'}</p>
     <div class="mtgrid fxgrid"><div class="mtcol">${L.map(i=>`<button class="mtc" data-side="n" data-i="${i}">${esc(list[i].name)}</button>`).join('')}</div><div class="mtcol">${Rr.map(i=>`<button class="mtc${pz?'':' mtf'}" data-side="f" data-i="${i}">${pz?esc(list[i].formula):fxTex(list[i])}</button>`).join('')}</div></div></div>`;math(st0);
@@ -2664,26 +2675,32 @@ function check(auto){auto=auto===true;   // true only from the timer; a click pa
 const livePos=()=>R.closed?R.steps.length:R.i+(R.steps[R.i]&&R.steps[R.i].ans?1:0);
 // inside a difficult idea taught in parts (Situation, Guess, Demo…), back goes to the previous part first
 const inParts=()=>{const s=R&&R.v==null&&R.steps[R.i];return s&&s.k==='learn'&&(s.ph||0)>0&&richF(s.f)&&$('#stage .fact .tag')&&/ · \d+ of \d+/.test($('#stage .fact .tag').textContent)?s:null};
-function setBack(){const b=$('#lback');if(b)b.hidden=!(R&&!QZ&&(R.v!=null?R.v>0:livePos()>0||!!inParts()))}
+function setBack(){const b=$('#lback');if(b)b.hidden=!(R&&!QZ&&(R.v!=null?R.v>0||R.vph>0:livePos()>0||!!inParts()))}
 $('#lback').onclick=()=>{
   if(!R||QZ)return;
-  if(R.v!=null)return R.v>0&&viewStep(R.v-1);
+  if(R.v!=null){if(R.vph>0)return viewStep(R.v,R.vph-1);return R.v>0&&viewStep(R.v-1,'end')}
   const sp=inParts();if(sp){stopDemo();sp.ph--;sp.tshow=false;step();return}
   const s=R.steps[R.i];
   if(s&&s.ans)R.i++;                                   // answered: move past it, then show it
   else if(s&&s.k==='ask'&&T&&T.id)s.el=elapsed();      // unanswered: pause its timer until they return
   if(s&&!s.ans&&s.q&&s.q.k==='th'){const ta=$('#tha');if(ta)s.txt=ta.value}
-  stopTimer();if(R.i>0)viewStep(R.i-1);
+  stopTimer();if(R.i>0)viewStep(R.i-1,'end');
 };
-function viewStep(idx){
+// ph: for a difficult idea taught in parts, which part to show ('end' = its last part, when going back into it)
+function viewStep(idx,ph){
   const s=R.steps[idx];if(!s)return backToLive();setFlag(flagTarget(s.t,s.f,s.q));
   if(R.closed)R.lt=null;else{accrue();R.pi=idx}
-  R.v=idx;stopTimer();$('#tmr').hidden=true;show('lesson');bar(R.closed?R.steps.length:R.i);setBack();
-  const last=idx+1>=livePos(),nextTxt=last?(R.closed?'Back to results':'Back to where I was'):'Next';
+  const pf=s.k==='learn'?forStyle(s.f,s.t):null,parts=pf&&richF(pf)?fPhases(pf):null;
+  R.vph=parts?(ph==='end'?parts.length-1:Math.max(0,Math.min(parts.length-1,+ph||0))):0;
+  R.v=idx;stopTimer();stopDemo();$('#tmr').hidden=true;show('lesson');bar(R.closed?R.steps.length:R.i);setBack();
+  const lastPart=!parts||R.vph>=parts.length-1,last=idx+1>=livePos()&&lastPart,nextTxt=last?(R.closed?'Back to results':'Back to where I was'):'Next';
   const a=$('#act');a.className='act';
-  const nav=()=>{$('#vn').onclick=()=>last?backToLive():viewStep(idx+1)};
+  const nav=()=>{$('#vn').onclick=()=>last?backToLive():!lastPart?viewStep(idx,R.vph+1):viewStep(idx+1,0)};
+  if(parts){const k=parts[R.vph],f=pf;
+    $('#stage').innerHTML=`<div class="fact pop"><span class="tag">Looking back · ${PH_L[k]} · ${R.vph+1} of ${parts.length} · Level ${f.L}</span><span class="ttl">${esc(s.t.title)}</span>${phaseHtml(f,k,{tshow:true},true)}</div>`;
+    math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return}
   if(s.k==='learn'){
-    const f=forStyle(s.f,s.t),tag=`Looking back · ${f.w?'Worked example':'Fact'} · Level ${f.L}`;
+    const f=pf,tag=`Looking back · ${f.w?'Worked example':'Fact'} · Level ${f.L}`;
     $('#stage').innerHTML=`<div class="fact pop"><span class="tag">${tag}</span><span class="ttl">${esc(s.t.title)}</span>${f.w?wkBlock(f,f.w.steps.length,figR):richF(f)?richAll(f):`<p class="big">${esc(f.t)}</p>${figR(f.img)}${factBody(f)}`}</div>`;
     math($('#stage'));bindDemo($('#stage'),f.demo);a.innerHTML=`<button class="btn blue" id="vn">${nextTxt}</button>`;nav();return;
   }
@@ -2708,7 +2725,7 @@ function viewStep(idx){
   $('#stage').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{$('#stage').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=b.dataset.v;$('#chk').disabled=false});
   const inp=$('#ans');if(inp){inp.oninput=()=>$('#chk').disabled=!inp.value.trim();inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim()&&!inp.disabled)go()};inp.focus()}
 }
-function backToLive(){R.v=null;if(R.closed){$('#lback').hidden=true;show('done');return}step()}
+function backToLive(){R.v=null;R.vph=0;if(R.closed){$('#lback').hidden=true;show('done');return}step()}
 // Records one answered fact or past question (spaced repetition and past-question stats).
 function recSeen(fid,wrong,d){if(fid.startsWith('pq:')){const id=fid.slice(3),o=S.pqs[id]||{n:0,ok:0};o.n++;if(!wrong)o.ok++;o.last=wrong?0:1;S.pqs[id]=o;return}
   const tid=fid.split(':')[0],p=P(tid),old=p.f[fid];const b=wrong?0:old?Math.min(old.b+1,5):1;p.f[fid]={b,due:addDays(d,wrong?1:INT[b]),e:(old&&old.e)||(wrong?0:1)}}
